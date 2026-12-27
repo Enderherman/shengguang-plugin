@@ -389,6 +389,9 @@ final class Daily implements Listener {
             }
             roll(p, kind, b, now);
             d.dirty = true;
+            if (!first) {
+                d.save(pl.dataDir);   // 补发过的马上存盘，免得崩服后再补一遍
+            }
             if (kind.equals(DAY)) {
                 announce(p, b);
             }
@@ -396,7 +399,10 @@ final class Daily implements Listener {
         return b;
     }
 
-    /** 上一期做完了忘记领的，换期时自动发。 */
+    /**
+     * 上一期做完了忘记领的，换期时自动发；每日委托也照样算进连续天数，全做完没开的幸运箱帮忙开掉。
+     * 这时 b.period 还是上一期，所以隔几天才上线也是按做完的那天算。
+     */
     private void payLeftover(Player p, String kind, Board b) {
         for (Entry e : b.entries) {
             Task t = task(kind, e);
@@ -407,6 +413,13 @@ final class Daily implements Listener {
                     GuildHook.activity(p, "weituo", 1);
                 }
                 p.sendMessage(Text.c("&a上次的委托「&e" + t.name + "&a」做完没领，奖励补给你了。"));
+            }
+        }
+        if (kind.equals(DAY)) {
+            streak(p, b);
+            if (chestReady(b)) {
+                p.sendMessage(Text.c("&a上次的幸运箱忘了开，帮你打开了。"));
+                giveChest(p, b);
             }
         }
     }
@@ -876,7 +889,8 @@ final class Daily implements Listener {
         int limit = cfg.getInt(kind + ".reroll", 2);
         inv.setItem(4, Text.icon(day ? Material.CLOCK : Material.CHEST_MINECART, day ? "&2&l今天的委托" : "&3&l这周的大单", List.of(
                 "&f进度从接到的时候开始数",
-                "&f做完点一下领奖，忘了领下次自动补",
+                "&f做完点一下领奖，忘了领换新后自动补",
+                "&f要交东西的要自己点，换新前没交就作废",
                 "&f不想做的，&e右键&f换一个（还能换 &e" + Math.max(0, limit - b.rerolls) + " &f次）",
                 "", "&f换新还要 &e" + Text.dur(left(kind))), false));
         int[] at = b.entries.size() <= 4 ? FOUR : SIX;
@@ -976,7 +990,7 @@ final class Daily implements Listener {
 
     private ItemStack chestIcon(Board b) {
         long done = b.entries.stream().filter(e -> e.claimed).count();
-        List<String> lore = new ArrayList<>(List.of("&f今天的委托全部做完就能开", "&f可能开出：", ""));
+        List<String> lore = new ArrayList<>(List.of("&f今天的委托全部做完、领完就能开", "&f忘了开，换新后自动帮你开", "", "&f可能开出："));
         for (Prize z : chest) {
             lore.add("&7 · " + z.name);
         }
@@ -1001,7 +1015,7 @@ final class Daily implements Listener {
         int need = cfg.getInt("daily.streak.need", 4);
         long day = period(DAY);
         int s = b.streakDay >= day - 1 ? b.streak : 0;
-        List<String> lore = new ArrayList<>(List.of("&f一天做完 &e" + need + " &f个委托算一天", "&f断一天从头来", ""));
+        List<String> lore = new ArrayList<>(List.of("&f一天做完 &e" + need + " &f个委托算一天", "&f做完忘了领也算，断一天从头来", "&f要交东西的，换新前交掉才算", ""));
         ConfigurationSection rs = cfg.getConfigurationSection("daily.streak.rewards");
         int cycle = cycle(rs);
         int in = s == 0 ? 0 : (s - 1) % cycle + 1;
@@ -1158,10 +1172,20 @@ final class Daily implements Listener {
 
     private void openChest(Player p) {
         Board b = board(p, DAY);
-        if (b.chest || b.entries.isEmpty() || b.entries.stream().anyMatch(e -> !e.claimed) || chest.isEmpty()) {
+        if (!chestReady(b)) {
             bad(p, b.chest ? "&7今天开过了，明天再来" : "&e先把今天的委托都做完");
             return;
         }
+        giveChest(p, b);
+        pl.data(p).save(pl.dataDir);
+    }
+
+    /** 全部委托都领了、箱子还没开。 */
+    private boolean chestReady(Board b) {
+        return !b.chest && !b.entries.isEmpty() && b.entries.stream().allMatch(e -> e.claimed) && !chest.isEmpty();
+    }
+
+    private void giveChest(Player p, Board b) {
         b.chest = true;
         pl.data(p).dirty = true;
         int sum = chest.stream().mapToInt(Prize::weight).sum();
@@ -1176,11 +1200,10 @@ final class Daily implements Listener {
         }
         got.reward.give(pl, p);
         chestBonus.give(pl, p);
-        pl.data(p).save(pl.dataDir);
         p.sendMessage(Text.c("&d幸运箱开出了 " + got.name + "&d！"));
         p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
         if (got.broadcast) {
-            QuestPlugin.broadcast("&d[幸运箱] &e" + p.getName() + " &f做完今天全部委托，开出了 " + got.name + "&f！");
+            QuestPlugin.broadcast("&d[幸运箱] &e" + p.getName() + " &f做完一天的全部委托，开出了 " + got.name + "&f！");
         }
     }
 
