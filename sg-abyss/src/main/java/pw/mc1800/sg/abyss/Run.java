@@ -378,7 +378,7 @@ final class Run {
         for (Member m : members) {
             m.player.showTitle(Title.title(Text.c((b ? "&c" : "&5") + "第 " + floor + " 层"), Text.c(sub),
                     Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(1400), Duration.ofMillis(300))));
-            m.player.playSound(m.player, b ? Sound.ENTITY_WITHER_SPAWN : Sound.BLOCK_END_PORTAL_FRAME_FILL, 0.6f, 0.8f);
+            m.player.playSound(m.player, b ? Sound.ENTITY_WITHER_SPAWN : Sound.BLOCK_END_PORTAL_FRAME_FILL, b ? 0.18f : 0.6f, 0.8f);
         }
         if (first) {
             first = false;
