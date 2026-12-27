@@ -84,8 +84,21 @@ final class Project {
             if (cr != null) {
                 cr.getKeys(false).forEach(k -> p.credit.put(UUID.fromString(k), cr.getDouble(k)));
             }
+            fixCredit(p, ps.getConfigurationSection(id + ".credit-fix"));
             packs.put(id, p);
         }
+    }
+
+    /** 中途把要的数量调低后，把以前按旧数量记的出力补上：credit-fix 里写 玩家 UUID: 加多少，只加一次，交满了的不动。 */
+    private void fixCredit(Pack p, ConfigurationSection fix) {
+        String done = "phase." + phase + ".packs." + p.id + ".credit-fixed";
+        if (fix == null || p.done() || state.getBoolean(done)) {
+            return;
+        }
+        fix.getKeys(false).forEach(k -> p.credit.merge(UUID.fromString(k), fix.getDouble(k), Double::sum));
+        state.set(done, true);
+        save(p);
+        plugin.getLogger().info("「" + p.name + "」的出力已按新数量补上：" + p.credit);
     }
 
     /** 开工和完工的时间。1.1.0 以前没记，第一次读到时补成现在。 */

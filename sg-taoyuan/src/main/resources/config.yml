@@ -41,7 +41,7 @@ phases:
       - '&6[共建] &f食肆开张！进门找厨娘，或者输入 &a/chufang &f做菜。'
       - '&6[共建] &f亲手收成熟的庄稼，有机会掉 &a优质作物&f，做菜就用它。'
     packs:
-      shiliao: {name: '石料', icon: STONE_BRICKS, need: ['COBBLESTONE 60000', 'STONE_BRICKS 3000']}
+      shiliao: {name: '石料', icon: STONE_BRICKS, need: ['COBBLESTONE 30000', 'STONE_BRICKS 3000']}
       jinshu: {name: '金属', icon: IRON_INGOT, need: ['IRON_INGOT 15000', 'COPPER_INGOT 2000']}
       tianyuan: {name: '田园', icon: WHEAT, need: ['WHEAT 2000', 'PUMPKIN 1000', 'HONEY_BOTTLE 100']}
       shuichan: {name: '水产', icon: COD, need: ['COD 400', 'SALMON 200', 'TROPICAL_FISH 30']}
