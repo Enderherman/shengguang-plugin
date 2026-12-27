@@ -163,7 +163,7 @@ final class Gems implements Listener {
         disabledWorlds = Set.copyOf(y.getStringList("disabled-worlds"));
         elite = Pattern.compile(y.getString("elite-pattern", "(?!)"));
         immune = Pattern.compile(y.getString("immune-pattern", "(?!)"));
-        removeGold = y.getDouble("remove-gold", 10000);
+        removeGold = y.getDouble("remove-gold", 5000);
         randomItem = y.getString("random-item", "");
         chooseItem = y.getString("choose-item", "");
         infoLore = y.isList("info-lore") ? y.getStringList("info-lore") : INFO_LORE;
