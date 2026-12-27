@@ -83,7 +83,7 @@ Minecraft 服务器「圣光之城」用到的自写插件、部署脚本和给�
 |---|---|---|---|---|
 | SG-Surv | 演武场、资源世界复活和定时重置、随机传送 | 生存 | `data.yml` | `/rtp` `/yanwu` `/jianzhu` |
 | SG-Board | 主城告示亭：租牌子给店铺打广告 | 生存 | 本区库 | `/ggl` |
-| SG-Lingdi | 领地面板、地皮面板、领地飞行 | 生存 | | `/ldgl` `/dpgl` |
+| SG-Lingdi | 领地面板、地皮面板、领地飞行、领地漏斗上限 | 生存 | | `/ldgl` `/dpgl` |
 | SG-Visit | 随机参观别人的公开地皮，清理路面下的草径 | 生存 | | `/guangdipi` |
 | SG-Taoyuan | 共建桃花源（交材料一截一截盖主城建筑）、农夫厨房（做菜、每日订单）、酒坊加成、万物图鉴、温泉、每月主题 | 生存 | `state.yml` | `/gongjian` `/chufang` `/jiufang` `/zhenbao` |
 | SG-Yu | 各水域不同的钓鱼加成、40 种鱼、鱼类图鉴、鱼王榜 | 生存 | `codex.yml` | `/yutu` `/yuwang` |

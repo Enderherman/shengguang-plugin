@@ -126,6 +126,7 @@ final class ResPanel {
             l.add("&7大小：&f" + a.getXSize() + " × " + a.getZSize() + "，高 " + a.getYSize());
             l.add("&7位置：&f" + lo.getBlockX() + ", " + lo.getBlockZ() + " 到 " + hi.getBlockX() + ", " + hi.getBlockZ());
         }
+        l.addAll(LingdiPlugin.hoppers().line(r));
         l.add("&7成员：&f" + r.getTrustedPlayers().size() + " 人   &7现在里面有：&f" + r.getPlayersInResidence().size() + " 人");
         return l;
     }
@@ -201,7 +202,8 @@ final class ResPanel {
     static void one(Player p, ClaimedResidence r) {
         String n = r.getResidenceName();
         Panel g = new Panel(5, "&2领地：" + n);
-        g.put(4, icon(r.getWorldName()), "&a&l" + n, facts(r), null);
+        g.put(4, icon(r.getWorldName()), "&a&l" + n, plus(facts(r), "", "&7漏斗整块领地一起算，领地越大能放的越多：",
+                "&7最小 10×10 是 " + LingdiPlugin.hoppers().base() + " 个，最多 " + LingdiPlugin.hoppers().cap() + " 个"), null);
         g.put(10, Material.ENDER_PEARL, "&b&l传送过去", List.of("传到这块领地的传送点"), q -> run(q, "res tp " + n));
         g.put(11, Material.RED_BED, "&b&l把传送点设在脚下", List.of("要先站在这块领地里", "公告栏的领地店也用这个点"), q -> with(q, n, x -> {
             ClaimedResidence in = here(q);

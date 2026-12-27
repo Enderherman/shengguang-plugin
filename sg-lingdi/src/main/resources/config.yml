@@ -19,3 +19,16 @@ fly:
 select:
   tool: WOODEN_HOE
   max-side: 200
+
+# 漏斗上限：整块领地共用一个总数，子领地算进主领地。只拦新放的，已放的不动；漏斗矿车不算
+#   上限 = base + factor ×（面积 − base-area）的 power 次方，向下取整，最多 max
+#   10×10 = 128，30×30 = 316，50×50 = 420，100×100 = 643，150×150 = 842，200×200 = 1024
+hopper:
+  worlds: [lingdi, lingdi_nether, lingdi_the_end]
+  base: 128
+  base-area: 100
+  factor: 13
+  power: 0.4
+  max: 1024
+  # 没圈的野地：每个区块（16×16）最多几个
+  wild-chunk: 64
