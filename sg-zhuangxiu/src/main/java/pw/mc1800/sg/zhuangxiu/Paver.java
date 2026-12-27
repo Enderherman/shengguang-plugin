@@ -63,7 +63,7 @@ final class Paver implements Listener {
     }
 
     double blockPrice() {
-        return plugin.getConfig().getDouble("pave.block-price", 0.5);
+        return plugin.getConfig().getDouble("pave.block-price", 0.1);
     }
 
     boolean on(Player p) {
@@ -114,7 +114,7 @@ final class Paver implements Listener {
 
     private void settle(Player p, Run r) {
         if (r.owed > 0) {
-            double cost = Math.min(r.owed * blockPrice(), plugin.economy().getBalance(p));
+            double cost = Math.min(Math.round(r.owed * blockPrice() * 100) / 100.0, plugin.economy().getBalance(p));
             r.owed = 0;
             if (cost > 0) {
                 plugin.economy().withdrawPlayer(p, cost);

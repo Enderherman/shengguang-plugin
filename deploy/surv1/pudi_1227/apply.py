@@ -21,7 +21,7 @@ PAVE = '''# 跑步铺地 /pudi：疾跑时把手里的方块铺到脚下空的�
 pave:
   enabled: true
   open-price: 100
-  block-price: 0.5
+  block-price: 0.1
   ahead: 2
 '''
 texts, copies = [], []
@@ -62,7 +62,7 @@ def menu(a, b):
     return a == b
 
 
-LINE = '&d跑步铺地&f：&e/pudi &f开关，疾跑时自动铺脚下空的地方，100 金币一次，每块 0.5'
+LINE = '&d跑步铺地&f：&e/pudi &f开关，疾跑时自动铺脚下空的地方，100 金币一次，每块 0.1'
 STAND = '        - "&b盔甲架&f：蹲下空手右键，摆姿势、装手臂、隐身、缩小、挪位置"\n'
 jars = glob.glob(os.path.join(P, 'SG-Zhuangxiu*.jar'))
 if len(jars) != 1 or hashlib.sha256(open(jars[0], 'rb').read()).hexdigest() != OLD:
