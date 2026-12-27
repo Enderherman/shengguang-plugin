@@ -14,7 +14,7 @@ difficulty:
   damage-growth-late: 1.12
   late-floor: 30
   # 首领 / 精英 = 同层小怪的多少倍
-  boss-hp: 16.0
+  boss-hp: 24.0
   boss-damage: 1.4
   elite-hp: 5.0
   # 每波怪数 = base + 层数/step，最多 max；到 third-wave-floor 层起每层 3 波，之前 2 波
@@ -42,12 +42,17 @@ doors:
   elite: 55
   quiet: 40
 
-# 塔币（只在这一局有用）
+# 塔币（只在这一局有用）。relic-full 遗物拿齐后改给多少；bless-step 商人的祝福每买一个，后面的贵多少；
+# per-shard 局终剩的塔币多少个换 1 碎片（0 = 不换），shards-max 每局最多换几个碎片
 coins:
   kill: 2
   elite: 25
   boss: 40
   floor: 12
+  relic-full: 20
+  bless-step: 10
+  per-shard: 50
+  shards-max: 20
 
 # 势如破竹：这么多秒内清完一层战斗，直接跳过下一层，奖励和祝福照给；首领层和首领前一层不跳。0 = 关
 skip-seconds: 20
