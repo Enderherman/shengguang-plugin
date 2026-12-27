@@ -1,0 +1,4 @@
+# 把声音名字以 sound 开头的原版声音调小，times 是几倍。改完 /sgyinliang reload。
+# category 是客户端的声音分类：生物自己发的铁傀儡声音是 neutral（友好生物），BOSS 技能借用的不是，不受影响。
+rules:
+  - {sound: entity.iron_golem., category: neutral, times: 0.05}

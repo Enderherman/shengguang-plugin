@@ -36,6 +36,7 @@ include(
     "sg-title",
     "sg-visit",
     "sg-yewai",
+    "sg-yinliang",
     "sg-zhuangxiu",
 )
 
