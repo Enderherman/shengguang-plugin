@@ -14,7 +14,7 @@ difficulty:
   damage-growth-late: 1.12
   late-floor: 30
   # 首领 / 精英 = 同层小怪的多少倍
-  boss-hp: 24.0
+  boss-hp: 19.0
   boss-damage: 1.4
   elite-hp: 5.0
   # 每波怪数 = base + 层数/step，最多 max；到 third-wave-floor 层起每层 3 波，之前 2 波
@@ -49,8 +49,8 @@ coins:
   elite: 25
   boss: 40
   floor: 12
-  relic-full: 20
-  bless-step: 10
+  relic-full: 40
+  bless-step: 5
   per-shard: 50
   shards-max: 20
 
