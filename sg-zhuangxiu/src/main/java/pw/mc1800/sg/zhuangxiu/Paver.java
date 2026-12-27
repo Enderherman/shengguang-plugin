@@ -30,7 +30,7 @@ import java.util.UUID;
 /**
  * 跑步铺地：疾跑时把手里的方块铺到脚下和前面几格的空处（空气、水、岩浆、草丛），已有的地面不动。
  * 每块都发一次 BlockPlaceEvent，领地、地皮、公会地、主城的保护和放置记录照常管用。
- * 手续费攒着一起扣，免得一秒写好几笔流水。
+ * 手续费攒着，每 10 秒扣一次整数部分：金币没有小数（OpenEco 小数位数是 0），也免得一秒写好几笔流水。关掉时不满 1 金币的零头不收。
  */
 final class Paver implements Listener {
 
@@ -38,7 +38,8 @@ final class Paver implements Listener {
         /** 正在铺的那一层的 y；跳起来时不变，没站稳过就是 MIN_VALUE */
         int level = Integer.MIN_VALUE;
         String world = "";
-        int owed;
+        double owed;
+        long paid;
         int total;
         boolean usedUp;
         long pausedUntil;
@@ -80,7 +81,7 @@ final class Paver implements Listener {
             return;
         }
         double price = openPrice();
-        if (!plugin.economy().has(p, price + blockPrice()) || !plugin.economy().withdrawPlayer(p, price).transactionSuccess()) {
+        if (!plugin.economy().has(p, price + 1) || !plugin.economy().withdrawPlayer(p, price).transactionSuccess()) {
             p.sendMessage(Text.c("&c金币不够，开一次要 " + num(price) + " 金币，另外每铺一块 " + num(blockPrice()) + " 金币"));
             return;
         }
@@ -91,7 +92,7 @@ final class Paver implements Listener {
         }
         runs.put(p.getUniqueId(), r);
         p.sendMessage(Text.c("&a跑步铺地开了，收 &6" + num(price) + " &a金币。&f手里拿完整的方块向前疾跑，脚下空的地方会自动铺上，每块 &6"
-                + num(blockPrice()) + " &f金币"));
+                + num(blockPrice()) + " &f金币，满 1 金币扣一次"));
         p.sendMessage(Text.c("&f不跑就不铺。再输 &e/pudi &f关掉，下线也会关"));
     }
 
@@ -108,16 +109,17 @@ final class Paver implements Listener {
         }
         settle(p, r);
         if (msg != null) {
-            p.sendMessage(Text.c(msg + (r.total == 0 ? "" : "&f，这次铺了 &e" + r.total + " &f块，手续费 &6" + num(r.total * blockPrice()) + " &f金币")));
+            p.sendMessage(Text.c(msg + (r.total == 0 ? "" : "&f，这次铺了 &e" + r.total + " &f块，手续费 &6" + num(r.paid) + " &f金币")));
         }
     }
 
     private void settle(Player p, Run r) {
-        if (r.owed > 0) {
-            double cost = Math.min(Math.round(r.owed * blockPrice() * 100) / 100.0, plugin.economy().getBalance(p));
-            r.owed = 0;
-            if (cost > 0) {
-                plugin.economy().withdrawPlayer(p, cost);
+        long cost = (long) Math.floor(r.owed + 1e-6);
+        if (cost > 0) {
+            r.owed = Math.max(0, r.owed - cost);
+            cost = Math.min(cost, (long) plugin.economy().getBalance(p));
+            if (cost > 0 && plugin.economy().withdrawPlayer(p, cost).transactionSuccess()) {
+                r.paid += cost;
             }
         }
     }
@@ -198,7 +200,7 @@ final class Paver implements Listener {
         if (!w.getWorldBorder().isInside(b.getLocation()) || !w.getNearbyEntities(BoundingBox.of(b)).isEmpty()) {
             return true;
         }
-        if (!plugin.economy().has(p, (r.owed + 1) * blockPrice())) {
+        if (!plugin.economy().has(p, r.owed + blockPrice())) {
             stop(p, "&c金币不够了，跑步铺地自动关掉");
             return false;
         }
@@ -213,7 +215,7 @@ final class Paver implements Listener {
         if (p.getGameMode() != GameMode.CREATIVE) {
             r.usedUp = take(inv, hand);
         }
-        r.owed++;
+        r.owed += blockPrice();
         r.total++;
         w.playSound(b.getLocation(), data.getSoundGroup().getPlaceSound(), 0.6f, 1);
         return true;
