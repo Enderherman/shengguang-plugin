@@ -49,6 +49,17 @@ final class ShopMenu extends Menu {
         }
         put(49, Text.icon(Material.GOLD_INGOT, "&f我的金币：&6" + String.format("%,d", (long) plugin.economy().getBalance(p)), false,
                 "&f头颅放下后可以挖回来，名字还在", "&f也能戴在头上，或者放到盔甲架上"), null);
+        if (plugin.getConfig().getBoolean("pave.enabled", false)) {
+            boolean on = plugin.paver().on(p);
+            put(51, Text.icon(Material.BRICKS, "&b&l跑步铺地 " + (on ? "&a已开" : "&7没开"), on,
+                    "&f手里拿完整的方块向前疾跑，", "&f脚下空的地方（悬空、水面、坑）自动铺上", "&f已有的地面不会动，背包里同样的方块会接着用",
+                    "&f只能在自己能盖东西的地方铺", "",
+                    "&f开一次 &6" + Paver.num(plugin.paver().openPrice()) + " &f金币，每铺一块 &6" + Paver.num(plugin.paver().blockPrice()) + " &f金币",
+                    "&f一直有效，到你关掉或下线", "", on ? "&e点击关掉 &f(/pudi)" : "&e点击打开 &f(/pudi)"), t -> {
+                plugin.paver().toggle(p);
+                refresh(p);
+            });
+        }
         if (page + 1 < pages) {
             put(53, Text.icon(Material.ARROW, "&e下一页 &f" + (page + 1) + "/" + pages, false), t -> turn(p, 1));
         }

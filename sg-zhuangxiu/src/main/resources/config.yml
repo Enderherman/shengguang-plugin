@@ -3,3 +3,9 @@ locked-worlds: [zhucheng, shuaguai, shenyuan]
 # 杂货铺老板：世界 x y z 朝向。留空就不放。
 npc: zhucheng 44.5 65 -3.5 0
 npc-name: '&6&l杂货铺 &f装饰头颅'
+# 跑步铺地 /pudi：疾跑时把手里的方块铺到脚下空的地方。open-price 开一次的价，block-price 每块的手续费，ahead 往前多铺几格
+pave:
+  enabled: false
+  open-price: 100
+  block-price: 0.5
+  ahead: 2

@@ -33,6 +33,7 @@ public final class ZhuangxiuPlugin extends JavaPlugin implements Listener {
     private Land land;
     private List<Heads.Shelf> shelves = List.of();
     private Villager npc;
+    private Paver paver;
 
     @Override
     public void onEnable() {
@@ -47,12 +48,17 @@ public final class ZhuangxiuPlugin extends JavaPlugin implements Listener {
         }
         land = new Land(this);
         read();
+        paver = new Paver(this);
         getServer().getPluginManager().registerEvents(this, this);
+        getServer().getPluginManager().registerEvents(paver, this);
         getServer().getScheduler().runTaskTimer(this, this::keepNpc, 40, 100);
     }
 
     @Override
     public void onDisable() {
+        if (paver != null) {
+            paver.stopAll();
+        }
         for (Player p : getServer().getOnlinePlayers()) {
             if (p.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu) {
                 p.closeInventory();
@@ -75,6 +81,10 @@ public final class ZhuangxiuPlugin extends JavaPlugin implements Listener {
 
     Economy economy() {
         return economy;
+    }
+
+    Paver paver() {
+        return paver;
     }
 
     Map<UUID, int[]> copied() {
@@ -104,6 +114,8 @@ public final class ZhuangxiuPlugin extends JavaPlugin implements Listener {
         }
         if (!(s instanceof Player p)) {
             s.sendMessage("只能玩家用");
+        } else if (c.getName().equals("pudi")) {
+            paver.toggle(p);
         } else if (economy == null || shelves.isEmpty()) {
             p.sendMessage(Text.c("&c杂货铺今天没开门"));
         } else {

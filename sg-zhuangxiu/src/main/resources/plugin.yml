@@ -11,6 +11,10 @@ commands:
     description: 杂货铺，买装饰头颅
     usage: /zahuo
     aliases: [杂货铺, touluo]
+  pudi:
+    description: 跑步铺地，开或关
+    usage: /pudi
+    aliases: [铺地]
   sgzhuangxiu:
     description: 重读杂货铺的货架
     permission: sg.zhuangxiu.admin

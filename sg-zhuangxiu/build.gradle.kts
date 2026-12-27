@@ -1,5 +1,5 @@
 // SG-Zhuangxiu：盔甲架摆姿势的界面和头颅杂货铺。坐下、躺下用现成的 GSit。
-version = "1.0.3"
+version = "1.1.0"
 
 repositories {
     maven("https://repo.codemc.org/repository/bentoboxworld/")
