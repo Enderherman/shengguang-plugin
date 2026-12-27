@@ -9,7 +9,7 @@ holes: { 3: 1, 6: 2 }
 disabled-worlds: [shenyuan, zhucheng]
 
 # 拆下一颗要多少金币，宝石还给玩家
-remove-gold: 10000
+remove-gold: 5000
 
 # 合成：需要 gems 颗低一级的同种宝石，加金币和 MythicMobs 材料
 upgrade:
