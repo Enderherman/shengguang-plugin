@@ -57,6 +57,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * 4. /jianzhu /yanwu 传送点；
  * 5. 资源世界每两周定时重置（MV regen），提前几天公告、进服也提醒；重置后还在资源世界里下线的玩家上线时送回主城。
  * 6. 拍卖行上架数量超过手上那一叠时从背包凑（{@link AuctionBulk}）。
+ * 7. 关着 PVP 时，自己扔的伤害药水照样伤到自己（{@link SelfPotion}）。
  */
 public final class SurvPlugin extends JavaPlugin implements Listener {
 
@@ -82,6 +83,7 @@ public final class SurvPlugin extends JavaPlugin implements Listener {
         lastReset = data.getLong("last-reset", 0L);
         lastNotice = data.getString("last-notice", "");
         getServer().getPluginManager().registerEvents(this, this);
+        getServer().getPluginManager().registerEvents(new SelfPotion(), this);
         if (getServer().getPluginManager().isPluginEnabled("zAuctionHouse")) {
             getServer().getPluginManager().registerEvents(new AuctionBulk(this), this);
         }
