@@ -21,6 +21,7 @@ import org.bukkit.entity.AreaEffectCloud;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.AreaEffectCloudApplyEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.PotionSplashEvent;
 import org.bukkit.event.block.Action;
@@ -57,7 +58,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * 4. /jianzhu /yanwu 传送点；
  * 5. 资源世界每两周定时重置（MV regen），提前几天公告、进服也提醒；重置后还在资源世界里下线的玩家上线时送回主城。
  * 6. 拍卖行上架数量超过手上那一叠时从背包凑（{@link AuctionBulk}）。
- * 7. 关着 PVP 时，自己扔的伤害药水照样伤到自己（{@link SelfPotion}）。
+ * 7. 自己扔的负面药水照样对自己生效（{@link SelfPotion}）。
  */
 public final class SurvPlugin extends JavaPlugin implements Listener {
 
@@ -170,6 +171,15 @@ public final class SurvPlugin extends JavaPlugin implements Listener {
                 e.setIntensity(le, 0);
             }
         }
+    }
+
+    /** 滞留药水留下的云同样不能拿来害别的玩家；增益的云不管。 */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onCloud(AreaEffectCloudApplyEvent e) {
+        AreaEffectCloud cloud = e.getEntity();
+        if (!(cloud.getSource() instanceof Player att) || !SelfPotion.harmful(SelfPotion.effects(cloud))) return;
+        e.getAffectedEntities().removeIf(le -> le instanceof Player v && !v.equals(att)
+                && !(inArena(v.getLocation()) && inArena(att.getLocation())));
     }
 
     /** 刚打过架还要等几秒才能传送；0 = 可以走。 */
