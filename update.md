@@ -1169,7 +1169,7 @@
 
 ### [1.4.4] - 2026-12-28
 #### 变更
-- 血月期间，首领掉的王者之核、圣光之心也翻倍（配置 `events.types.xueyue.extra-items`，不写用默认）。连杀、词缀怪的加成仍不管这两样。部署包 `deploy/surv1/xueyue_1228`。
+- 血月期间，首领掉的王者之核、圣光之心也翻倍（配置 `events.types.xueyue.extra-items`，不写用默认）。连杀、词缀怪的加成仍不管这两样。部署包 `deploy/surv1/xueyue_1228`，空岛、酸岛 `deploy/islands/xueyue_1228`。
 
 ### [1.4.3] - 2026-12-26
 #### 修复
