@@ -34,6 +34,7 @@ public final class RpgPlugin extends JavaPlugin implements Predicate<EntityDamag
     private Weapons weapons;
     private Gems gems;
     private GemMenu gemMenu;
+    private Talents talents;
 
     /** 给 SG-Abyss 用：玩家要被这一下打倒时，先看圣佑拦不拦。 */
     @Override
@@ -103,6 +104,9 @@ public final class RpgPlugin extends JavaPlugin implements Predicate<EntityDamag
             gems = new Gems(this);
             gems.load();
             getServer().getPluginManager().registerEvents(gems, this);
+            talents = new Talents(this);
+            talents.load();
+            getServer().getPluginManager().registerEvents(talents, this);
             gemMenu = new GemMenu(this);
             getServer().getPluginManager().registerEvents(gemMenu, this);
             exchange = new ExchangeMenu(this);
@@ -260,6 +264,12 @@ public final class RpgPlugin extends JavaPlugin implements Predicate<EntityDamag
         if (command.getName().equalsIgnoreCase("dh")) {
             return onExchange(sender, args);
         }
+        if (command.getName().equalsIgnoreCase("tianfu")) {
+            if (talents != null && sender instanceof Player p) {
+                talents.open(p);
+            }
+            return true;
+        }
         if (args.length > 0 && args[0].equalsIgnoreCase("reload")) {
             if (!sender.hasPermission("sg.rpg.admin")) {
                 send(sender, "<red>没有权限");
@@ -273,8 +283,9 @@ public final class RpgPlugin extends JavaPlugin implements Predicate<EntityDamag
                 loadGear();
                 tickets.load();
                 gems.load();
+                talents.load();
             }
-            send(sender, "<green>SG-RPG 配置已重载（含 gear.yml、skill-tickets.yml、gems.yml）");
+            send(sender, "<green>SG-RPG 配置已重载（含 gear.yml、skill-tickets.yml、gems.yml、talents.yml）");
             return true;
         }
         if (args.length > 0 && args[0].equalsIgnoreCase("worldboss")) {

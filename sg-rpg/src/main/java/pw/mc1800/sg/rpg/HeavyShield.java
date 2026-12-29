@@ -51,7 +51,7 @@ final class HeavyShield implements Listener {
     }
 
     @SuppressWarnings("deprecation")   // 被盾挡掉多少只有 DamageModifier 能读到
-    private static boolean blocked(EntityDamageEvent e) {
+    static boolean blocked(EntityDamageEvent e) {
         return e.isApplicable(EntityDamageEvent.DamageModifier.BLOCKING)
                 && e.getDamage(EntityDamageEvent.DamageModifier.BLOCKING) < 0;
     }

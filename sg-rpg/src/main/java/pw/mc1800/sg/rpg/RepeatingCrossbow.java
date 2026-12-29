@@ -2,7 +2,6 @@ package pw.mc1800.sg.rpg;
 
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
-import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Arrow;
 import org.bukkit.entity.Entity;
@@ -70,7 +69,7 @@ final class RepeatingCrossbow implements Listener {
         int gap = Math.max(1, (int) piece.num("burst-interval", 3));
         ItemStack bow = p.getInventory().getItem(e.getHand());
         p.setCooldown(bow, left * gap);   // 射完才能再上弦
-        int pierce = bow.getEnchantmentLevel(Enchantment.PIERCING);
+        int pierce = first.getPierceLevel();   // 附魔和天赋都算在里面
         new Volley(p, e.getHand(), piece.id(), left, pierce).runTaskTimer(plugin, gap, gap);
     }
 
