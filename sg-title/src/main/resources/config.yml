@@ -104,4 +104,4 @@ titles:
 chat-parts:
   guild: {name: "公会名称", icon: SHIELD, text: "%sgguild_chat_name%", default: true}
   rank: {name: "军衔等级", icon: GOLDEN_SWORD, text: "%sgrank_prefix% ", default: true}
-  marry: {name: "已婚/未婚", icon: POPPY, text: "%marriagemaster_ismarried% ", default: true}
+  marry: {name: "已婚/未婚", icon: POPPY, text: "%marriagemaster_ismarried% ", default: false}

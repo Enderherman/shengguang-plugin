@@ -24,7 +24,7 @@ OLD = {'guild': '%sgguild_chat_name%', 'rank': '%sgrank_prefix% ', 'marry': '%ma
 PART = {
     'guild': '  guild: {name: "公会名称", icon: SHIELD, text: "%sgguild_chat_name%", default: true}\n',
     'rank': '  rank: {name: "军衔等级", icon: GOLDEN_SWORD, text: "%sgrank_prefix% ", default: true}\n',
-    'marry': '  marry: {name: "已婚/未婚", icon: POPPY, text: "%marriagemaster_ismarried% ", default: true}\n',
+    'marry': '  marry: {name: "已婚/未婚", icon: POPPY, text: "%marriagemaster_ismarried% ", default: false}\n',
 }
 HEAD = ('\n# 聊天里名字前面、玩家能自己开关的几段（/qianzhui）。SG-Hub 的聊天格式里写 %sgtitle_chat_<id>%，关掉就是空\n'
         '# text 是显示的内容（带末尾空格）；default 是没设置过的人显示不显示。各区只写本区有的\nchat-parts:\n')
