@@ -7,4 +7,4 @@
 - 控制台：`list`、`off 名字`、`on 名字`、`stop`。本人要上号先 `off`，代理不许同名重复登录。
 - 26.3 每发一次位置要跟一个 ClientTickEnd，不然会被当成异常移动踢掉；完全不发位置会被当成飞行踢掉。
 - 登录失败 3 次就停，不再试。
-- 名单上的「挂机」：TAB 的 `groups.yml` 把 `tabsuffix`、`tagsuffix` 设成 `%essentials_afk%`，`config.yml` 的 `placeholder-output-replacements` 把 `yes` 换成 ` &7[挂机]`、`no` 换成空；要装 PlaceholderAPI 的 Essentials 扩展。
+- 放在用户本机 `D:\data\claude\shengguang\guaji`，经局域网连小主机的代理。用户定不标「挂机」，所以 after-join 留空，不发 /afk。
