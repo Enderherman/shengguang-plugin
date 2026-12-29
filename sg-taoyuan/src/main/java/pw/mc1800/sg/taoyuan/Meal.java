@@ -8,4 +8,13 @@ interface Meal {
     String name();
 
     Buffs.Kind kind();
+
+    /** 珍馐才有的第二种效果，没有是 null。 */
+    default Buffs.Kind with() {
+        return null;
+    }
+
+    default boolean has(Buffs.Kind k) {
+        return kind() == k || with() == k;
+    }
 }

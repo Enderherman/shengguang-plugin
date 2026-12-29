@@ -22,8 +22,8 @@ final class Orders {
     /** drinks 是酒坊开了以后才有的，没开传空表：每两天有一张换成要酒的。 */
     static List<Order> of(LocalDate day, List<Dish> dishes, List<Drink> drinks, int count) {
         Random r = new Random(day.toEpochDay() * 7919 + 1225);
-        List<Dish> common = new ArrayList<>(dishes.stream().filter(d -> d.scroll() == null).toList());
-        List<Dish> rare = new ArrayList<>(dishes.stream().filter(d -> d.scroll() != null).toList());
+        List<Dish> common = new ArrayList<>(dishes.stream().filter(d -> d.scroll() == null && !d.fine()).toList());
+        List<Dish> rare = new ArrayList<>(dishes.stream().filter(d -> d.scroll() != null && !d.fine()).toList());
         Collections.shuffle(common, r);
         Collections.shuffle(rare, r);
         List<Order> out = new ArrayList<>();
@@ -44,6 +44,13 @@ final class Orders {
 
     private static Order dish(Dish d, int n) {
         return new Order(Map.of("dish:" + d.id(), n), d.value() * n, false);
+    }
+
+    /** 每周的珍馐订单：只由周一是哪天决定，每张要一份不同的珍馐。 */
+    static List<Order> fine(LocalDate day, List<Dish> dishes, int count) {
+        List<Dish> all = new ArrayList<>(dishes.stream().filter(Dish::fine).toList());
+        Collections.shuffle(all, new Random(LocalDate.parse(week(day)).toEpochDay() * 7919 + 1229));
+        return all.stream().limit(count).map(d -> dish(d, 1)).toList();
     }
 
     /** 当月主题订单：从主题菜里按天轮着来；feast 是年夜饭，酒坊开了就再配一壶酒。 */

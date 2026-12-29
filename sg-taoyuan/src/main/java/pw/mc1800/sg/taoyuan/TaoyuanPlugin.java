@@ -69,6 +69,7 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
     private Builder builder;
     private Project project;
     private Kitchen kitchen;
+    private Crops crops;
     private final Map<String, Dish> dishes = new LinkedHashMap<>();
     private boolean dirty;
     private BukkitTask task;
@@ -101,6 +102,8 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
         loadDrinks();
         project = new Project(this, state);
         kitchen = new Kitchen(this, state);
+        crops = new Crops(this);
+        getServer().getScheduler().runTaskTimer(this, crops::minute, 1200, 1200);
         season = new Season(this, state);
         museum = new Museum(this, state);
         bath = new Bath(this);
@@ -140,6 +143,9 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
         if (state != null && dirty) {
             saveNow();
         }
+        if (crops != null) {
+            crops.save();
+        }
     }
 
     private void loadDishes() {
@@ -158,7 +164,7 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
                     cost.put(a[0], Integer.parseInt(a[1]));
                 }
                 dishes.put(id, new Dish(id, s.getString("name", id), Material.valueOf(s.getString("look")), Buffs.Kind.valueOf(s.getString("kind")),
-                        s.getInt("minutes", 60) * 60, cost, s.getLong("value"), s.getString("scroll"), s.getStringList("story")));
+                        s.getString("with") == null ? null : Buffs.Kind.valueOf(s.getString("with")), s.getInt("minutes", 60) * 60, cost, s.getLong("value"), s.getString("scroll"), s.getStringList("story")));
             } catch (RuntimeException e) {
                 getLogger().warning("菜 " + id + " 写错了，先不上：" + e.getMessage());
             }
@@ -199,6 +205,10 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
 
     Kitchen kitchen() {
         return kitchen;
+    }
+
+    Crops crops() {
+        return crops;
     }
 
     Season season() {
@@ -259,6 +269,11 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
 
     Location gate(String phase) {
         return point(phase, "gate");
+    }
+
+    /** 一道菜或一杯酒的全部效果。 */
+    String effect(Meal m) {
+        return effect(m.kind()) + (m.with() == null ? "" : "&f，" + effect(m.with()));
     }
 
     String effect(Buffs.Kind k) {
@@ -593,7 +608,7 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
         Gui g = gui(6, "&8桃源食肆");
         closeAct(g, 49, p);
         back(g, 48, p);
-        List<Dish> list = dishes.values().stream().sorted(java.util.Comparator.comparing(Dish::kind)).toList();
+        List<Dish> list = dishes.values().stream().filter(d -> !d.fine()).sorted(java.util.Comparator.comparing(Dish::kind)).toList();
         int[] slots = {9, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20, 23, 24, 27, 28, 29};
         int i = 0;
         for (Dish d : list) {
@@ -616,6 +631,27 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
                 openKitchen(p);
             });
         }
+        int fine = 31;
+        for (Dish d : dishes.values().stream().filter(Dish::fine).limit(4).toList()) {
+            g.inv.setItem(fine, kitchen.icon(p, d));
+            g.acts.put(fine++, shift -> {
+                kitchen.cook(p, d, shift ? 16 : 1);
+                openKitchen(p);
+            });
+        }
+        List<Orders.Order> fines = kitchen.fineOrders();
+        for (int k = 0; k < fines.size() && k < 2; k++) {
+            int index = k;
+            g.inv.setItem(51 + k, kitchen.fineIcon(p, k, fines.get(k)));
+            g.acts.put(51 + k, s -> {
+                kitchen.deliverFine(p, index);
+                openKitchen(p);
+            });
+        }
+        if (crops.enabled()) {
+            g.inv.setItem(46, Text.icon(Material.WHEAT, Text.c("&a&l农书"), List.of(Text.c("&f种地收到过哪些珍品和作物王"), Text.c("&a点击查看")), false));
+            g.acts.put(46, s -> openCrops(p));
+        }
         List<String> month = season.lines(p);
         if (!month.isEmpty()) {
             g.inv.setItem(0, Text.icon(Material.FIREWORK_ROCKET, Text.c("&d&l本月主题 · " + season.now().getString("name")), month.stream().map(Text::c).toList(), true));
@@ -628,6 +664,7 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
         g.inv.setItem(4, Text.icon(Material.CAMPFIRE, Text.c("&6&l桃源食肆"), List.of(
                 Text.c("&f亲手收成熟的庄稼，偶尔会掉优质作物。"),
                 Text.c("&f凑齐材料点一下就能做菜。"),
+                Text.c("&f右下四道是珍馐，要用珍品做，两种效果一起有。"),
                 Text.c(""),
                 Text.c(now == null ? "&7现在没有菜的效果" : "&f正在生效：" + now.name() + " &7还剩 " + Text.minutes(buffs.left(p, Buffs.Slot.DISH)))), false));
         int goal = getConfig().getInt("kitchen.week-goal", 20);
@@ -673,6 +710,21 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
             }
             g.inv.setItem(at, Text.icon(Material.valueOf("" + m.get("icon")), Text.c("&e" + m.get("name")), lore, false));
             at += 2;
+        }
+        p.openInventory(g.inv);
+    }
+
+    void openCrops(Player p) {
+        if (!crops.enabled()) {
+            p.sendMessage(Text.c("&a[种地] &7农书还没开放。"));
+            return;
+        }
+        Gui g = gui(5, "&8农书 · 珍品和作物王");
+        closeAct(g, 40, p);
+        crops.fill(g.inv, p);
+        if (kitchen.open()) {
+            g.inv.setItem(38, Text.icon(Material.SMOKER, Text.c("&6桃源食肆"), List.of(Text.c("&f珍品拿去做珍馐"), Text.c("&a点击打开")), false));
+            g.acts.put(38, s -> openKitchen(p));
         }
         p.openInventory(g.inv);
     }
@@ -752,6 +804,7 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
                     case "gongjian" -> openProject(p);
                     case "jiufang" -> openDrinks(p);
                     case "zhenbao" -> openMuseum(p, 0, false);
+                    case "nongshu" -> openCrops(p);
                     default -> openKitchen(p);
                 }
             }
@@ -775,12 +828,17 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
                     reloadConfig();
                     loadDishes();
                     loadDrinks();
+                    crops.load();
                     project.load();
                     say(s, "&a已重新读取 config.yml");
                 }
                 case "undo" -> { // undo <期> <截>：把那一截拆回原样，只在盖错时用，从最后一截往前拆
                     boolean ok = builder.undo(a[1], Integer.parseInt(a[2]), world(), () -> say(s, "&a拆完了"));
                     say(s, ok ? "&e正在拆" : "&c没有这一截的备份");
+                }
+                case "crop" -> { // crop <玩家> <编号>：照他亲手收到算，记图鉴、发奖、播报
+                    Player p = Bukkit.getPlayerExact(a[1]);
+                    say(s, p != null && crops.force(p, a[2]) ? "&a已给" : "&c/sgtaoyuan crop <玩家> <编号>");
                 }
                 case "give" -> { // give <玩家> <good:作物|dish:菜> [数量]
                     Player p = Bukkit.getPlayerExact(a[1]);
@@ -793,7 +851,7 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
                         say(s, "&a已给");
                     }
                 }
-                default -> say(s, "&e/sgtaoyuan start|status|reload|undo <期> <截>|give <玩家> <物品> [数量]");
+                default -> say(s, "&e/sgtaoyuan start|status|reload|undo <期> <截>|crop <玩家> <编号>|give <玩家> <物品> [数量]");
             }
         } catch (IOException | RuntimeException e) {
             say(s, "&c没做成：" + e.getMessage());
@@ -808,6 +866,6 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
 
     @Override
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String [] a) {
-        return cmd.getName().equals("sgtaoyuan") && a.length == 1 ? List.of("start", "status", "reload", "undo", "give") : a.length == 2 ? null : List.of();
+        return cmd.getName().equals("sgtaoyuan") && a.length == 1 ? List.of("start", "status", "reload", "undo", "crop", "give") : a.length == 2 ? null : List.of();
     }
 }

@@ -1,0 +1,9 @@
+  # 珍馐：写了 with 就是，两种效果一起有，要用珍品做，人人会做。菜单只放得下 4 道
+  wugu: {name: '&6&l五谷丰登宴', look: GOLDEN_CARROT, kind: FARM, with: ROAD, minutes: 120, value: 200,
+    cost: ['mm:SG_Cai_jinsui 2', 'mm:SG_Cai_shuijing 1', 'mm:SG_Cai_ziyu 1', 'good:WHEAT 6'], story: ['一桌子摆满，都是自家地里的。']}
+  yurong: {name: '&d&l月光玉茸煲', look: RABBIT_STEW, kind: MINE, with: HEART, minutes: 120, value: 200,
+    cost: ['mm:SG_Cai_yueguang 1', 'mm:SG_Cai_renshen 1', 'mm:SG_Cai_ziyu 2', 'good:POTATO 6'], story: ['文火煨到半夜，掀盖满屋香。']}
+  xuetang: {name: '&c&l玛瑙雪糖羹', look: BEETROOT_SOUP, kind: FISH, with: HEART, minutes: 120, value: 200,
+    cost: ['mm:SG_Cai_manao 2', 'mm:SG_Cai_xuetang 1', 'mm:SG_Cai_xinxing 1', 'good:BEETROOT 6'], story: ['下雨天才凑得齐的一碗甜。']}
+  huoshan: {name: '&4&l炼狱可可锅', look: MUSHROOM_STEW, kind: MINE, with: ROAD, minutes: 120, value: 200,
+    cost: ['mm:SG_Cai_huowen 1', 'mm:SG_Cai_youlan 1', 'mm:SG_Cai_baiyu 1', 'mm:SG_Cai_xiangcao 1', 'good:NETHER_WART 6'], story: ['又辣又甜，喝完脚底生风。']}

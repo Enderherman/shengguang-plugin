@@ -23,6 +23,10 @@ commands:
     description: 珍宝阁，万物图鉴
     usage: /zhenbao
     aliases: [wanwu]
+  nongshu:
+    description: 农书，种地的珍品和作物王
+    usage: /nongshu
+    aliases: [caitu]
   sgtaoyuan:
     description: 共建和厨房管理
     permission: sg.taoyuan.admin

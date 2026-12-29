@@ -56,9 +56,11 @@ final class Items {
         ItemStack it = new ItemStack(m, amount);
         ItemMeta meta = it.getItemMeta();
         meta.displayName(Text.c("&a优质").append(Text.name(m)));
-        meta.lore(List.of(Text.c("&7亲手收庄稼时偶尔会掉"), Text.c("&7拿到桃源食肆做菜用，不能种")));
+        meta.lore(List.of(Text.c("&7亲手收庄稼时偶尔会掉"), Text.c("&7拿到桃源食肆做菜用，不能种，也能用 /hs 卖")));
         meta.setEnchantmentGlintOverride(true);
         meta.getPersistentDataContainer().set(key, PersistentDataType.STRING, "good:" + m.name());
+        // 系统回收（SG-Shop）按这个名字认，recycle.yml 里写 SG_Good_作物
+        meta.getPersistentDataContainer().set(new NamespacedKey("mythicmobs", "type"), PersistentDataType.STRING, "SG_Good_" + m.name());
         it.setItemMeta(meta);
         return it;
     }
@@ -71,7 +73,7 @@ final class Items {
         List<Component> lore = new ArrayList<>();
         d.story().forEach(s -> lore.add(Text.c("&7" + s)));
         lore.add(Text.c(""));
-        lore.add(Text.c("&f吃了" + plugin.effect(d.kind())));
+        lore.add(Text.c("&f吃了" + plugin.effect(d)));
         lore.add(Text.c("&f管 &e" + Text.minutes(d.seconds()) + "&f，再吃别的菜会换成新的"));
         lore.add(Text.c("&8演武场和深渊之塔里不生效"));
         meta.lore(lore);

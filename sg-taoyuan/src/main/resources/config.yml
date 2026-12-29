@@ -147,9 +147,31 @@ kitchen:
   good-chance: 0.15             # 亲手收一棵成熟作物掉优质作物的机会
   double-chance: 0.5
   orders-per-day: 5
-  order-multiplier: 3           # 订单给的钱 = value × 份数 × 这个数
+  order-multiplier: 4.8         # 订单给的钱 = value × 份数 × 这个数
+  fine-per-week: 2              # 每周几张珍馐订单，每人每张交一次
+  fine-multiplier: 15           # 珍馐订单给的钱 = value × 这个数
   week-goal: 20
   week-command: 'dh givegem {player} zixuan 1'
+
+# ---------- 种地收集品 ----------
+# 亲手收成熟庄稼才掉，不用等食肆。物品是 MythicMobs 的 SG_Cai_编号（Items/shengguang_cai.yml），回收价在 SG-Shop recycle.yml
+# 写法：珍品「名字 rare [day|night|rain]」，作物王「名字 king 最轻 最重」（斤）。编号上线后不能改
+crops:
+  enabled: true
+  cooldown-minutes: 10          # 同一格地隔这么久才又算一次，防催熟连刷；优质作物也按这个算
+  rare-chance: 0.01
+  king-chance: 0.0005
+  week-money: 2000              # 每种作物每周最重的那个人给多少金币
+  reward:
+    one: {text: '&d自选宝石袋 ×1&f、&5技能经验券·中 ×1', commands: ['dh givegem {player} zixuan 1', 'dh giveticket {player} zhong 1']}
+    all: {text: '&f称号 &a&l[神农]&f、&d自选宝石袋 ×3', commands: ['sgtitle give {player} shennong', 'dh givegem {player} zixuan 3']}
+  list:
+    xiaomai: {name: 小麦, block: WHEAT, icon: WHEAT, finds: {jinsui: '金穗麦 rare day', yueguang: '月光麦 rare night', jiusui: '九穗麦王 king 3 12'}}
+    huluobo: {name: 胡萝卜, block: CARROTS, icon: CARROT, finds: {shuijing: '水晶萝卜 rare', renshen: '人参萝卜 rare night', qianjin: '千斤萝卜 king 100 1000'}}
+    malingshu: {name: 马铃薯, block: POTATOES, icon: POTATO, finds: {ziyu: '紫玉土豆 rare', xinxing: '心形土豆 rare rain', dawang: '土豆大王 king 20 120'}}
+    tiancai: {name: 甜菜, block: BEETROOTS, icon: BEETROOT, finds: {manao: '玛瑙甜菜 rare', xuetang: '雪糖甜菜 rare rain', zhixin: '甜菜之心 king 15 80'}}
+    keke: {name: 可可豆, block: COCOA, icon: COCOA_BEANS, finds: {baiyu: '白玉可可 rare', xiangcao: '香草可可 rare night', juguo: '可可巨果 king 5 30'}}
+    diyuyou: {name: 地狱疣, block: NETHER_WART, icon: NETHER_WART, finds: {youlan: '幽蓝疣 rare', huowen: '火纹疣 rare', lianyu: '炼狱疣王 king 8 40'}}
 
 # ---------- 酒坊 ----------
 # 配方写在 TheBrewingProject 的 recipes/taoyuan.yml，名字要对得上；这里是喝了有什么用、酒单上怎么写
@@ -255,6 +277,15 @@ dishes:
     cost: ['good:CARROT 4', 'good:WHEAT 1', 'EGG 4'], story: ['兔子看了都走不动路。']}
   nanguapai: {name: '&6南瓜派', look: PUMPKIN_PIE, kind: ROAD, minutes: 60, value: 9,
     cost: ['good:WHEAT 2', 'PUMPKIN 6', 'EGG 4', 'SUGAR 2'], story: ['切成小块，路上分给朋友。']}
+  # 珍馐：写了 with 就是，两种效果一起有，要用珍品做，人人会做。菜单只放得下 4 道
+  wugu: {name: '&6&l五谷丰登宴', look: GOLDEN_CARROT, kind: FARM, with: ROAD, minutes: 120, value: 200,
+    cost: ['mm:SG_Cai_jinsui 2', 'mm:SG_Cai_shuijing 1', 'mm:SG_Cai_ziyu 1', 'good:WHEAT 6'], story: ['一桌子摆满，都是自家地里的。']}
+  yurong: {name: '&d&l月光玉茸煲', look: RABBIT_STEW, kind: MINE, with: HEART, minutes: 120, value: 200,
+    cost: ['mm:SG_Cai_yueguang 1', 'mm:SG_Cai_renshen 1', 'mm:SG_Cai_ziyu 2', 'good:POTATO 6'], story: ['文火煨到半夜，掀盖满屋香。']}
+  xuetang: {name: '&c&l玛瑙雪糖羹', look: BEETROOT_SOUP, kind: FISH, with: HEART, minutes: 120, value: 200,
+    cost: ['mm:SG_Cai_manao 2', 'mm:SG_Cai_xuetang 1', 'mm:SG_Cai_xinxing 1', 'good:BEETROOT 6'], story: ['下雨天才凑得齐的一碗甜。']}
+  huoshan: {name: '&4&l炼狱可可锅', look: MUSHROOM_STEW, kind: MINE, with: ROAD, minutes: 120, value: 200,
+    cost: ['mm:SG_Cai_huowen 1', 'mm:SG_Cai_youlan 1', 'mm:SG_Cai_baiyu 1', 'mm:SG_Cai_xiangcao 1', 'good:NETHER_WART 6'], story: ['又辣又甜，喝完脚底生风。']}
 
 # ---------- 共建菜单 ----------
 # /gongjian 第二行的楼，按顺序，最多 7 座。盖好的点了等于玩家自己输入 command（空着就只是说明），没盖好的显示进度

@@ -38,7 +38,8 @@ final class Kitchen implements Listener {
     /** 收下来的东西和作物方块不是同一个材质，写一张对照表。 */
     private static final Map<Material, Material> CROPS = Map.of(
             Material.WHEAT, Material.WHEAT, Material.CARROTS, Material.CARROT, Material.POTATOES, Material.POTATO,
-            Material.BEETROOTS, Material.BEETROOT, Material.COCOA, Material.COCOA_BEANS);
+            Material.BEETROOTS, Material.BEETROOT, Material.COCOA, Material.COCOA_BEANS,
+            Material.NETHER_WART, Material.NETHER_WART);
 
     private final TaoyuanPlugin plugin;
     private final YamlConfiguration state;
@@ -61,18 +62,25 @@ final class Kitchen implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onHarvest(BlockDropItemEvent e) {
         Material crop = CROPS.get(e.getBlockState().getType());
-        if (crop == null || !open() || e.getPlayer().getGameMode() == GameMode.CREATIVE
+        if (crop == null || e.getPlayer().getGameMode() == GameMode.CREATIVE
                 || !(e.getBlockState().getBlockData() instanceof Ageable a) || a.getAge() < a.getMaximumAge()) {
             return;
         }
         Player p = e.getPlayer();
+        boolean fresh = plugin.crops().fresh(e.getBlock().getLocation());
+        if (fresh) {
+            plugin.crops().harvested(p, e.getBlockState().getType()); // 珍品和作物王不用等食肆
+        }
+        if (!open()) {
+            return;
+        }
         plugin.season().harvested(p);
         ThreadLocalRandom r = ThreadLocalRandom.current();
         more(e, plugin.bath().harvest(p));
         if (plugin.buffs().active(p, Buffs.Kind.FARM) && r.nextDouble() < plugin.getConfig().getDouble("kitchen.double-chance", 0.5)) {
             more(e, 1);
         }
-        if (r.nextDouble() < plugin.getConfig().getDouble("kitchen.good-chance", 0.15)) {
+        if (fresh && r.nextDouble() < plugin.getConfig().getDouble("kitchen.good-chance", 0.15)) {
             e.getBlock().getWorld().dropItemNaturally(e.getBlock().getLocation(), plugin.items().goodCrop(crop, 1));
         }
     }
@@ -117,12 +125,12 @@ final class Kitchen implements Listener {
         }
     }
 
-    /** 优质作物和做好的菜不能拿去普通合成，免得手滑浪费。 */
+    /** 优质作物、珍品和做好的菜不能拿去普通合成，免得手滑浪费。 */
     @EventHandler
     public void onCraft(PrepareItemCraftEvent e) {
         for (ItemStack it : e.getInventory().getMatrix()) {
             String id = plugin.items().id(it);
-            if (id != null && (id.startsWith("good:") || id.startsWith("dish:"))) {
+            if (id != null && (id.startsWith("good:") || id.startsWith("dish:") || id.startsWith("mm:SG_Cai_"))) {
                 e.getInventory().setResult(null);
                 return;
             }
@@ -204,7 +212,7 @@ final class Kitchen implements Listener {
 
     ItemStack icon(Player p, Dish d) {
         List<Component> lore = new ArrayList<>();
-        lore.add(Text.c("&f" + plugin.effect(d.kind()) + "&7，管 " + Text.minutes(d.seconds())));
+        lore.add(Text.c("&f" + plugin.effect(d) + "&7，管 " + Text.minutes(d.seconds())));
         lore.add(Text.c(""));
         boolean enough = true;
         for (var c : d.cost().entrySet()) {
@@ -288,8 +296,51 @@ final class Kitchen implements Listener {
         }
     }
 
+    // ---------- 珍馐订单，每周两张 ----------
+
+    List<Orders.Order> fineOrders() {
+        return Orders.fine(today(), List.copyOf(plugin.dishes().values()), plugin.getConfig().getInt("kitchen.fine-per-week", 2));
+    }
+
+    private long finePay(Orders.Order o) {
+        return Math.round(o.value() * plugin.getConfig().getDouble("kitchen.fine-multiplier", 15));
+    }
+
+    private List<Integer> fineDone(Player p) {
+        return Orders.week(today()).equals(state.getString(at(p) + "fine-week")) ? state.getIntegerList(at(p) + "fine-done") : List.of();
+    }
+
+    void deliverFine(Player p, int index) {
+        List<Orders.Order> all = fineOrders();
+        if (!open() || index >= all.size() || fineDone(p).contains(index)) {
+            return;
+        }
+        Orders.Order o = all.get(index);
+        if (!plugin.items().takeAll(p, o.need(), 1)) {
+            p.sendMessage(Text.c("&6[食肆] &c背包里没有这张订单要的珍馐。"));
+            deny(p);
+            return;
+        }
+        List<Integer> d = new ArrayList<>(fineDone(p));
+        d.add(index);
+        state.set(at(p) + "fine-week", Orders.week(today()));
+        state.set(at(p) + "fine-done", d);
+        plugin.saveNow();
+        plugin.deposit(p, finePay(o));
+        p.sendMessage(Text.c("&6[食肆] &f珍馐订单交了，收到 &6" + Text.num(finePay(o)) + " 金币&f。"));
+        p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_YES, 1f, 1f);
+    }
+
+    ItemStack fineIcon(Player p, int index, Orders.Order o) {
+        return orderIcon(p, o, fineDone(p).contains(index), "这周", finePay(o), Material.GOLD_INGOT, "&6&l珍馐订单 " + (index + 1) + " &7每周一换");
+    }
+
     ItemStack orderIcon(Player p, int index, Orders.Order o) {
-        boolean ok = done(p).contains(index);
+        return orderIcon(p, o, done(p).contains(index), "今天", pay(o), o.theme() ? Material.FIREWORK_ROCKET : Material.PAPER,
+                o.theme() ? "&d主题订单 &7钱多一半" : "&e今日订单 " + (index + 1));
+    }
+
+    private ItemStack orderIcon(Player p, Orders.Order o, boolean ok, String when, long money, Material look, String name) {
         boolean enough = true;
         List<Component> lore = new ArrayList<>();
         for (var n : o.need().entrySet()) {
@@ -297,9 +348,9 @@ final class Kitchen implements Listener {
             enough &= have >= n.getValue();
             lore.add(Text.c("&f要 ").append(plugin.items().label(n.getKey())).append(Text.c(" &e×" + n.getValue() + " &7背包里有 " + have)));
         }
-        lore.add(Text.c("&f给 &6" + Text.num(pay(o)) + " 金币"));
+        lore.add(Text.c("&f给 &6" + Text.num(money) + " 金币"));
         lore.add(Text.c(""));
-        lore.add(Text.c(ok ? "&a✔ 今天这张已经交了" : enough ? "&a点击交货" : "&7凑齐了再来"));
-        return Text.icon(ok ? Material.LIME_DYE : o.theme() ? Material.FIREWORK_ROCKET : Material.PAPER, Text.c(o.theme() ? "&d主题订单 &7钱多一半" : "&e今日订单 " + (index + 1)), lore, !ok && enough);
+        lore.add(Text.c(ok ? "&a✔ " + when + "这张已经交了" : enough ? "&a点击交货" : "&7凑齐了再来"));
+        return Text.icon(ok ? Material.LIME_DYE : look, Text.c(name), lore, !ok && enough);
     }
 }

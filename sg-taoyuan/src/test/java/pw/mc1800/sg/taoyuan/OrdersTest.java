@@ -17,7 +17,7 @@ class OrdersTest {
     private static List<Dish> menu() {
         List<Dish> l = new ArrayList<>();
         for (int i = 0; i < 16; i++) {
-            l.add(new Dish("d" + i, "菜" + i, null, Buffs.Kind.FARM, 3600, Map.of(), 10, i < 4 ? "SG_ShiPu" : null, List.of()));
+            l.add(new Dish("d" + i, "菜" + i, null, Buffs.Kind.FARM, null, 3600, Map.of(), 10, i < 4 ? "SG_ShiPu" : null, List.of()));
         }
         return l;
     }
@@ -51,5 +51,44 @@ class OrdersTest {
     void weekStartsOnMonday() {
         assertEquals("2026-12-21", Orders.week(LocalDate.of(2026, 12, 27)));
         assertEquals("2026-12-28", Orders.week(LocalDate.of(2026, 12, 28)));
+    }
+
+    @Test
+    void fineDishesOnlyShowUpInWeeklyOrders() {
+        List<Dish> l = menu();
+        for (int i = 0; i < 4; i++) {
+            l.add(new Dish("fine" + i, "珍馐" + i, null, Buffs.Kind.FARM, Buffs.Kind.ROAD, 7200, Map.of(), 200, null, List.of()));
+        }
+        LocalDate monday = LocalDate.of(2026, 12, 28);
+        for (int i = 0; i < 60; i++) {
+            assertTrue(Orders.of(monday.plusDays(i), l, List.of(), 5).stream().noneMatch(o -> o.need().toString().contains("fine")));
+        }
+        List<Orders.Order> week = Orders.fine(monday, l, 2);
+        assertEquals(2, week.stream().map(Orders.Order::need).distinct().count());
+        assertEquals(week, Orders.fine(monday.plusDays(6), l, 2));
+        assertTrue(java.util.stream.IntStream.range(1, 6).anyMatch(i -> !week.equals(Orders.fine(monday.plusWeeks(i), l, 2))));
+    }
+
+    @Test
+    void cropFindsFollowTimeAndWeather() {
+        var r = new java.util.Random(1);
+        Crops.Crop c = new Crops.Crop("c", "c", null, null, List.of(new Crops.Find("a", "a", false, "day", 0, 0),
+                new Crops.Find("b", "b", false, "night", 0, 0), new Crops.Find("k", "k", true, "", 3, 12)));
+        int rare = 0;
+        int king = 0;
+        for (int i = 0; i < 1_000_000; i++) {
+            Crops.Find f = c.pick(true, false, 0.01, 0.0005, r);
+            if (f != null) {
+                assertTrue(!f.id().equals("a"));
+                rare += f.king() ? 0 : 1;
+                king += f.king() ? 1 : 0;
+            }
+        }
+        assertEquals(10_000, rare, 500);
+        assertEquals(500, king, 100);
+        for (int i = 0; i < 1000; i++) {
+            double w = c.finds().get(2).roll(r);
+            assertTrue(w >= 3 && w <= 12);
+        }
     }
 }

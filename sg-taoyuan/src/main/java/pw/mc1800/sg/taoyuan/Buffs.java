@@ -94,7 +94,7 @@ final class Buffs {
             endSight(p);
         }
         refresh(p);
-        p.sendMessage(Text.c(s.tag + " &f" + verb + " " + m.name() + "&f：" + plugin.effect(m.kind()) + "&f，管 &e" + Text.minutes(seconds) + "&f。"));
+        p.sendMessage(Text.c(s.tag + " &f" + verb + " " + m.name() + "&f：" + plugin.effect(m) + "&f，管 &e" + Text.minutes(seconds) + "&f。"));
         if (off(p)) {
             p.sendMessage(Text.c("&7演武场和深渊之塔里不生效，出去以后才开始算时间。"));
         }
@@ -111,7 +111,7 @@ final class Buffs {
 
     private boolean active(Player p, Slot s, Kind k) {
         Meal m = current(p, s);
-        return m != null && m.kind() == k && left(p, s) > 0;
+        return m != null && m.has(k) && left(p, s) > 0;
     }
 
     boolean active(Player p, Kind k) {
@@ -196,12 +196,12 @@ final class Buffs {
         }
     }
 
-    /** 每一格同一时间最多一种属性加成：先拿掉不是现在这种的，再补上现在这种。 */
+    /** 先拿掉不是现在这道菜的属性加成，再补上现在的。 */
     void refresh(Player p) {
         boolean off = off(p);
         for (Slot s : Slot.values()) {
             Meal m = off || left(p, s) <= 0 ? null : current(p, s);
-            set(p, s, m == null ? null : m.kind());
+            set(p, s, m);
         }
     }
 
@@ -212,9 +212,10 @@ final class Buffs {
         }
     }
 
-    private void set(Player p, Slot s, Kind want) {
+    private void set(Player p, Slot s, Meal m) {
         for (String name : new String[]{"block_break_speed", "max_health", "luck", "movement_speed"}) {
-            apply(p, key(s.mod), name, want != null && name.equals(want.attribute) ? want : null);
+            Kind k = m == null ? null : name.equals(m.kind().attribute) ? m.kind() : m.with() != null && name.equals(m.with().attribute) ? m.with() : null;
+            apply(p, key(s.mod), name, k);
         }
     }
 
