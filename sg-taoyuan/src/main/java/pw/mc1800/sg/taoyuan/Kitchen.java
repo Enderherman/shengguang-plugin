@@ -206,7 +206,7 @@ final class Kitchen implements Listener {
             deny(p);
             return;
         }
-        int can = d.cost().entrySet().stream().mapToInt(c -> plugin.items().count(p, c.getKey()) / c.getValue()).min().orElse(0);
+        int can = d.cost().entrySet().stream().mapToInt(c -> plugin.items().countAlike(p, c.getKey()) / c.getValue()).min().orElse(0);
         int n = Math.min(times, can);
         if (n <= 0 || !plugin.items().takeAll(p, d.cost(), n)) {
             p.sendMessage(Text.c("&6[食肆] &c材料不够，看看菜单上红色的那几样。"));
@@ -228,11 +228,14 @@ final class Kitchen implements Listener {
         lore.add(Text.c(""));
         boolean enough = true;
         for (var c : d.cost().entrySet()) {
-            int have = plugin.items().count(p, c.getKey());
+            int have = plugin.items().countAlike(p, c.getKey());
             boolean ok = have >= c.getValue();
             enough &= ok;
             lore.add(Text.c(ok ? "&a✔ " : "&c✘ ").append(plugin.items().label(c.getKey()).colorIfAbsent(net.kyori.adventure.text.format.NamedTextColor.WHITE))
                     .append(Text.c(" &7" + have + "/" + c.getValue())));
+            for (String other : plugin.items().alike(c.getKey())) {
+                lore.add(Text.c("&7   ").append(plugin.items().label(other)).append(Text.c("&7也行")));
+            }
         }
         lore.add(Text.c(""));
         if (!knows(p, d)) {

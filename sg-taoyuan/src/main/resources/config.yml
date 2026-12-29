@@ -57,7 +57,7 @@ phases:
       - '&3[码头] &f渔港码头开张！全服每种鱼最大的一条都写在&e鱼王榜&f上，输入 &a/yuwang &f看是谁钓的。'
     packs:
       yuhuo: {name: '鱼获', icon: COD, need: ['COD 1000', 'SALMON 600', 'TROPICAL_FISH 60', 'PUFFERFISH 60']}
-      mucai: {name: '木料', icon: SPRUCE_LOG, need: ['SPRUCE_LOG 8000', 'OAK_LOG 6000']}
+      mucai: {name: '木料', icon: SPRUCE_LOG, need: ['OAK_LOG 14000']}
       haizhen: {name: '海珍', icon: PRISMARINE_SHARD, need: ['KELP 6000', 'PRISMARINE_SHARD 800', 'INK_SAC 300']}
       maogou: {name: '锚与灯', icon: LANTERN, need: ['IRON_INGOT 12000', 'COAL 8000', 'STRING 3000']}
       liemo: {name: '猎魔', icon: IRON_SWORD, need: ['mm:SG_YaoZha 300', 'mm:SG_HuiZhang 200']}
@@ -91,6 +91,62 @@ phases:
       zhumu: {name: '竹木', icon: BAMBOO, need: ['BAMBOO 15000', 'CHERRY_LOG 6000']}
       huacao: {name: '花草', icon: PINK_PETALS, need: ['PINK_PETALS 2000', 'HONEYCOMB 600', 'SUGAR_CANE 8000']}
       liemo: {name: '猎魔', icon: IRON_SWORD, need: ['mm:SG_YuJin 300', 'mm:SG_ShuangPo 200']}
+
+# 同类的也收：左边是 need 里写的东西，右边是下面哪一组。一个顶一个，进度仍记在左边那个名字上
+accept: {COBBLESTONE: stone, BASALT: stone, STONE_BRICKS: brick, SMOOTH_STONE: smooth, OAK_LOG: log, CHERRY_LOG: log, WHEAT: crop, PUMPKIN: gourd, WHITE_WOOL: wool, TERRACOTTA: terracotta, COAL: coal, INK_SAC: ink, LEATHER: hide, PRISMARINE_SHARD: prism, PINK_PETALS: flower, 'mm:SG_CanRen': loot, 'mm:SG_YuJin': loot, 'mm:SG_YaoZha': loot, 'mm:SG_HuiZhang': loot, 'mm:SG_ShuangPo': loot}
+groups:
+  stone:
+    name: '各种石头'
+    text: ['圆石、石头、深板岩、花岗岩、闪长岩、安山岩、凝灰岩', '玄武岩、黑石、方解石、滴水石块、砂岩、下界岩、末地石', '磨平、磨制过的也收；石砖、楼梯、台阶、墙不算']
+    items: [COBBLESTONE, STONE, MOSSY_COBBLESTONE, COBBLED_DEEPSLATE, DEEPSLATE, GRANITE, DIORITE, ANDESITE, TUFF, CALCITE, DRIPSTONE_BLOCK, BASALT, BLACKSTONE, CINNABAR, SULFUR, SANDSTONE, RED_SANDSTONE, NETHERRACK, END_STONE, SMOOTH_STONE, POLISHED_GRANITE, POLISHED_DIORITE, POLISHED_ANDESITE, POLISHED_DEEPSLATE, POLISHED_TUFF, POLISHED_BASALT, POLISHED_BLACKSTONE, POLISHED_CINNABAR, POLISHED_SULFUR, SMOOTH_BASALT, SMOOTH_SANDSTONE, SMOOTH_RED_SANDSTONE]
+  brick:
+    name: '各种石砖'
+    text: ['石砖、深板岩砖和瓦、凝灰岩砖、黑石砖、末地石砖', '下界砖、红砖、泥砖都收，苔石、裂纹、錾制的也收']
+    items: [STONE_BRICKS, MOSSY_STONE_BRICKS, CRACKED_STONE_BRICKS, CHISELED_STONE_BRICKS, DEEPSLATE_BRICKS, DEEPSLATE_TILES, CRACKED_DEEPSLATE_BRICKS, CRACKED_DEEPSLATE_TILES, CHISELED_DEEPSLATE, TUFF_BRICKS, CHISELED_TUFF_BRICKS, POLISHED_BLACKSTONE_BRICKS, CRACKED_POLISHED_BLACKSTONE_BRICKS, END_STONE_BRICKS, NETHER_BRICKS, RED_NETHER_BRICKS, CINNABAR_BRICKS, SULFUR_BRICKS, BRICKS, MUD_BRICKS]
+  smooth:
+    name: '磨平的石头'
+    text: ['平滑石头、平滑玄武岩、平滑砂岩、石砖', '磨制的花岗岩、闪长岩、安山岩、深板岩、凝灰岩、玄武岩、黑石']
+    items: [SMOOTH_STONE, STONE_BRICKS, POLISHED_GRANITE, POLISHED_DIORITE, POLISHED_ANDESITE, POLISHED_DEEPSLATE, POLISHED_TUFF, POLISHED_BASALT, POLISHED_BLACKSTONE, POLISHED_CINNABAR, POLISHED_SULFUR, SMOOTH_BASALT, SMOOTH_SANDSTONE, SMOOTH_RED_SANDSTONE]
+  log:
+    name: '各种原木'
+    text: ['哪种树的都收，去皮的、下界的菌柄也收']
+    items: [ACACIA_LOG, BIRCH_LOG, CHERRY_LOG, CRIMSON_STEM, DARK_OAK_LOG, JUNGLE_LOG, MANGROVE_LOG, OAK_LOG, PALE_OAK_LOG, POPLAR_LOG, SPRUCE_LOG, STRIPPED_ACACIA_LOG, STRIPPED_BIRCH_LOG, STRIPPED_CHERRY_LOG, STRIPPED_CRIMSON_STEM, STRIPPED_DARK_OAK_LOG, STRIPPED_JUNGLE_LOG, STRIPPED_MANGROVE_LOG, STRIPPED_OAK_LOG, STRIPPED_PALE_OAK_LOG, STRIPPED_POPLAR_LOG, STRIPPED_SPRUCE_LOG, STRIPPED_WARPED_STEM, WARPED_STEM]
+  crop:
+    name: '各种庄稼'
+    text: ['小麦、胡萝卜、马铃薯、甜菜根']
+    items: [WHEAT, CARROT, POTATO, BEETROOT]
+  gourd:
+    name: '南瓜或西瓜'
+    text: ['整个的才收，西瓜片不收']
+    items: [PUMPKIN, MELON]
+  wool:
+    name: '各色羊毛'
+    text: ['什么颜色都收']
+    items: [BLACK_WOOL, BLUE_WOOL, BROWN_WOOL, CYAN_WOOL, GRAY_WOOL, GREEN_WOOL, LIGHT_BLUE_WOOL, LIGHT_GRAY_WOOL, LIME_WOOL, MAGENTA_WOOL, ORANGE_WOOL, PINK_WOOL, PURPLE_WOOL, RED_WOOL, WHITE_WOOL, YELLOW_WOOL]
+  terracotta:
+    name: '各色陶瓦'
+    text: ['什么颜色都收，带釉的也收']
+    items: [BLACK_GLAZED_TERRACOTTA, BLACK_TERRACOTTA, BLUE_GLAZED_TERRACOTTA, BLUE_TERRACOTTA, BROWN_GLAZED_TERRACOTTA, BROWN_TERRACOTTA, CYAN_GLAZED_TERRACOTTA, CYAN_TERRACOTTA, GRAY_GLAZED_TERRACOTTA, GRAY_TERRACOTTA, GREEN_GLAZED_TERRACOTTA, GREEN_TERRACOTTA, LIGHT_BLUE_GLAZED_TERRACOTTA, LIGHT_BLUE_TERRACOTTA, LIGHT_GRAY_GLAZED_TERRACOTTA, LIGHT_GRAY_TERRACOTTA, LIME_GLAZED_TERRACOTTA, LIME_TERRACOTTA, MAGENTA_GLAZED_TERRACOTTA, MAGENTA_TERRACOTTA, ORANGE_GLAZED_TERRACOTTA, ORANGE_TERRACOTTA, PINK_GLAZED_TERRACOTTA, PINK_TERRACOTTA, PURPLE_GLAZED_TERRACOTTA, PURPLE_TERRACOTTA, RED_GLAZED_TERRACOTTA, RED_TERRACOTTA, TERRACOTTA, WHITE_GLAZED_TERRACOTTA, WHITE_TERRACOTTA, YELLOW_GLAZED_TERRACOTTA, YELLOW_TERRACOTTA]
+  coal:
+    name: '煤炭或木炭'
+    items: [COAL, CHARCOAL]
+  ink:
+    name: '墨囊'
+    text: ['发光墨囊也收']
+    items: [INK_SAC, GLOW_INK_SAC]
+  hide:
+    name: '皮革或兔子皮'
+    items: [LEATHER, RABBIT_HIDE]
+  prism:
+    name: '海晶碎片或海晶砂粒'
+    items: [PRISMARINE_SHARD, PRISMARINE_CRYSTALS]
+  flower:
+    name: '各种花'
+    text: ['粉红色花簇、野花丛、小花、向日葵这类大花都收']
+    items: [PINK_PETALS, WILDFLOWERS, DANDELION, POPPY, BLUE_ORCHID, ALLIUM, AZURE_BLUET, RED_TULIP, ORANGE_TULIP, WHITE_TULIP, PINK_TULIP, OXEYE_DAISY, CORNFLOWER, LILY_OF_THE_VALLEY, TORCHFLOWER, CACTUS_FLOWER, CLOSED_EYEBLOSSOM, OPEN_EYEBLOSSOM, SUNFLOWER, LILAC, ROSE_BUSH, PEONY]
+  loot:    # 没写 name 就还叫原来的名字
+    text: ['残刃、余烬、药渣、徽章、霜魄可以互相顶']
+    items: ['mm:SG_CanRen', 'mm:SG_YuJin', 'mm:SG_YaoZha', 'mm:SG_HuiZhang', 'mm:SG_ShuangPo']
 
 # 不用交材料的加盖：after 那一期盖好满 days 天，自己盖起来
 extras:
@@ -150,6 +206,7 @@ kitchen:
   need-phase: shisi             # 这一期盖好才开门
   good-chance: 0.15             # 亲手收一棵成熟作物掉优质作物的机会
   double-chance: 0.5
+  accept: {EGG: [BROWN_EGG, BLUE_EGG], BROWN_MUSHROOM: [RED_MUSHROOM]}   # 做菜时右边的能顶左边的
   orders-per-day: 5
   order-multiplier: 4.8         # 订单给的钱 = value × 份数 × 这个数
   fine-per-week: 2              # 每周几张珍馐订单，每人每张交一次

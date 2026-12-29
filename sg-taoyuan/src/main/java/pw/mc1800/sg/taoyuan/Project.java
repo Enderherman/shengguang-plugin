@@ -110,6 +110,55 @@ final class Project {
         return out;
     }
 
+    // ---------- 同类的东西也收 ----------
+
+    private ConfigurationSection group(String item) {
+        String g = plugin.getConfig().getString("accept." + item);
+        return g == null ? null : plugin.getConfig().getConfigurationSection("groups." + g);
+    }
+
+    /** 这一项收哪些东西：先是它自己，再是同组的；open 是这个包里还没交满的几样，它们留着交自己那一项。 */
+    private List<String> kinds(String item, Set<String> open) {
+        List<String> out = new ArrayList<>(List.of(item));
+        ConfigurationSection g = group(item);
+        for (String k : g == null ? List.<String>of() : g.getStringList("items")) {
+            if (!out.contains(k) && !open.contains(k) && (k.contains(":") || Material.getMaterial(k) != null)) {
+                out.add(k);
+            }
+        }
+        return out;
+    }
+
+    private Component label(String item) {
+        ConfigurationSection g = group(item);
+        if (g == null) {
+            return plugin.items().label(item);
+        }
+        return g.contains("name") ? Text.c("&f" + g.getString("name")) : Component.empty().append(plugin.items().label(item)).append(Text.c("&7（或同类）"));
+    }
+
+    private int count(Player p, String item, Set<String> open) {
+        return kinds(item, open).stream().mapToInt(k -> plugin.items().count(p, k)).sum();
+    }
+
+    private int take(Player p, String item, Set<String> open, int amount) {
+        int left = amount;
+        for (String k : kinds(item, open)) {
+            if (left > 0) {
+                left -= plugin.items().take(p, k, left);
+            }
+        }
+        return amount - left;
+    }
+
+    /** 收哪几种，写在材料下面。 */
+    private void kindsLore(String item, List<Component> lore) {
+        ConfigurationSection g = group(item);
+        if (g != null) {
+            g.getStringList("text").forEach(t -> lore.add(Text.c("&7   " + t)));
+        }
+    }
+
     // ---------- 自己交够一份，才能用那座楼 ----------
 
     /** 加盖的房子不用交材料，跟着它前面那一期算。 */
@@ -164,12 +213,12 @@ final class Project {
         Map<String, Integer> need = need(ph, pack);
         List<Component> gave = new ArrayList<>();
         for (var e : need.entrySet()) {
-            int want = Math.min(lack(ph, who, pack, e.getKey()), plugin.items().count(p, e.getKey()));
-            int got = want <= 0 ? 0 : plugin.items().take(p, e.getKey(), want);
+            int want = Math.min(lack(ph, who, pack, e.getKey()), count(p, e.getKey(), Set.of()));
+            int got = want <= 0 ? 0 : take(p, e.getKey(), Set.of(), want);
             if (got > 0) {
                 String at = "phase." + ph + ".makeup." + who;
                 state.set(at, state.getDouble(at) + got / (double) e.getValue() / need.size() / packIds(ph).size());
-                gave.add(Text.c("&f").append(plugin.items().label(e.getKey())).append(Text.c(" &e×" + Text.num(got))));
+                gave.add(Text.c("&f").append(label(e.getKey())).append(Text.c(" &e×" + Text.num(got))));
             }
         }
         if (gave.isEmpty()) {
@@ -205,7 +254,8 @@ final class Project {
         UUID who = viewer.getUniqueId();
         List<Component> lore = new ArrayList<>(List.of(Text.c("&f只交一种也行，还差：")));
         for (String item : need(ph, pack).keySet()) {
-            lore.add(Text.c("&7· ").append(plugin.items().label(item)).append(Text.c(" &e" + Text.num(lack(ph, who, pack, item)) + " 个 &7背包里有 " + Text.num(plugin.items().count(viewer, item)))));
+            lore.add(Text.c("&7· ").append(label(item)).append(Text.c(" &e" + Text.num(lack(ph, who, pack, item)) + " 个 &7背包里有 " + Text.num(count(viewer, item, Set.of())))));
+            kindsLore(item, lore);
         }
         lore.add(Text.c(""));
         lore.add(Text.c("&7按上面的顺序收，够了就停"));
@@ -421,11 +471,11 @@ final class Project {
         boolean before = enough(phase, p.getUniqueId());
         List<Component> gave = new ArrayList<>();
         for (String item : pack.need.keySet()) {
-            int want = Math.min(pack.left(item), plugin.items().count(p, item));
-            int got = want <= 0 ? 0 : plugin.items().take(p, item, want);
+            int want = Math.min(pack.left(item), count(p, item, pack.open()));
+            int got = want <= 0 ? 0 : take(p, item, pack.open(), want);
             if (got > 0) {
                 pack.add(p.getUniqueId(), item, got);
-                gave.add(Text.c("&f").append(plugin.items().label(item)).append(Text.c(" &e×" + Text.num(got))));
+                gave.add(Text.c("&f").append(label(item)).append(Text.c(" &e×" + Text.num(got))));
             }
         }
         if (gave.isEmpty()) {
@@ -642,9 +692,10 @@ final class Project {
         boolean lack = !enough(phase, viewer.getUniqueId());
         for (var e : p.need.entrySet()) {
             int have = p.have.getOrDefault(e.getKey(), 0);
-            lore.add(Text.c(have >= e.getValue() ? "&a✔ " : "&7· ").append(plugin.items().label(e.getKey()))
+            lore.add(Text.c(have >= e.getValue() ? "&a✔ " : "&7· ").append(label(e.getKey()))
                     .append(Text.c(" &e" + Text.num(have) + "&7/" + Text.num(e.getValue()))));
-            int mine = p.done() ? 0 : Math.min(p.left(e.getKey()), plugin.items().count(viewer, e.getKey()));
+            kindsLore(e.getKey(), lore);
+            int mine = p.done() ? 0 : Math.min(p.left(e.getKey()), count(viewer, e.getKey(), p.open()));
             if (mine > 0) {
                 lore.add(Text.c("&a   背包里有 " + Text.num(mine) + " 个可以交"));
             }
