@@ -439,9 +439,12 @@ final class Treasure implements Listener {
         double yaw = Math.toDegrees(Math.atan2(-dx, dz));   // 0 = 南，90 = 西
         String dir = COMPASS[(int) Math.floorMod(Math.round(yaw / 45), 8L)];
         String arrow = ARROWS[(int) Math.floorMod(Math.round((yaw - l.getYaw()) / 45), 8L)];
+        // 走近了才算地面高度：远处的区块可能没加载，不能为了指路去加载它
+        Location top = dist < cfg.getInt("hunt.beam-distance", 100) && p.getWorld().isChunkLoaded(s[0] >> 4, s[1] >> 4)
+                ? surface(p.getWorld(), s[0], s[1]) : null;
         String text;
         if (dist > 12) {
-            text = "&6藏宝图 &e&l" + arrow + " &f" + dir + "方 &e" + (int) dist + " &f格";
+            text = "&6藏宝图 &e&l" + arrow + " &f" + dir + "方 &e" + (int) dist + " &f格" + (top == null ? "" : height(top.getY() - l.getY()));
         } else {
             int need = cfg.getInt("hunt.digs", 3);
             text = "&6藏宝图 &c✘ &f就在这里，往下挖！ &e" + digs.getOrDefault(tag(it, MAP), 0) + "/" + need;
@@ -453,8 +456,29 @@ final class Treasure implements Listener {
         });
         b.name(Text.c(text));
         b.progress((float) Math.max(0, Math.min(1, 1 - dist / 700)));
-        if (dist < 40) {
-            cross(p, surface(p.getWorld(), s[0], s[1]));
+        if (top != null) {
+            beam(p, top);
+            if (dist < 40) {
+                cross(p, top);
+            }
+        }
+    }
+
+    /** 宝藏比人高还是低，差得不多就不说。 */
+    static String height(double dy) {
+        int n = (int) Math.round(dy);
+        return Math.abs(n) < 4 ? "" : n > 0 ? "&f，比你高 &e" + n + " &f格" : "&f，比你低 &e" + -n + " &f格";
+    }
+
+    /** 从地面往上一根金色光柱，只有拿着图的人看得到。 */
+    private static void beam(Player p, Location c) {
+        Particle.DustOptions gold = new Particle.DustOptions(Color.fromRGB(0xFFC83C), 3f);
+        int high = Math.max(48, (int) (p.getLocation().getY() - c.getY()) + 24);
+        for (int y = 0; y < Math.min(high, 160); y += 2) {
+            p.spawnParticle(Particle.DUST, c.getX(), c.getY() + y, c.getZ(), 2, 0.08, 0.6, 0.08, 0, gold, true);
+            if (y % 6 == 0) {
+                p.spawnParticle(Particle.END_ROD, c.getX(), c.getY() + y, c.getZ(), 1, 0.05, 1, 0.05, 0, null, true);
+            }
         }
     }
 
