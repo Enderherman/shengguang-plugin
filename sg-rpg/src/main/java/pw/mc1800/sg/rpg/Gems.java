@@ -371,6 +371,12 @@ final class Gems implements Listener {
         return Math.min(v, cap);
     }
 
+    /** 精英、首领、世界 BOSS（名单在 gems.yml 的 elite-pattern）。 */
+    boolean elite(Entity victim) {
+        String type = MythicBukkit.inst().getMobManager().getActiveMob(victim.getUniqueId()).map(am -> am.getMobType()).orElse("");
+        return type.startsWith("SG_World_") || elite.matcher(type).matches();
+    }
+
     /** 武器上的宝石对这只怪加多少（和装备加成相加的那部分）。 */
     double damage(List<Gem> gems, Entity victim) {
         double v = sum(gems, Kind.MOB_DAMAGE);

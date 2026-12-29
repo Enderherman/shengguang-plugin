@@ -260,7 +260,11 @@ final class Rewards {
         }
         sell(c, m, Material.GLISTERING_MELON_SLICE, 1, "&c治疗", List.of("&f回复一半生命"), () -> price(m, 30),
                 () -> m.heal(m.maxHealth() * 0.5));
-        sell(c, m, Material.QUARTZ, 1, "&f重抽券", List.of("&f选祝福时能换一批，用一次"), () -> price(m, 20), () -> m.rerolls++);
+        sell(c, m, Material.QUARTZ, 1, "&f重抽券", List.of("&f重抽次数 +1", "&f在这里点下面的「换一批」换掉整店的货，", "&f或者留着，选祝福时换一批"), () -> price(m, 20), () -> {
+            m.rerolls++;
+            m.say("&a重抽次数 " + m.rerolls + "&f，点下面的「换一批」就能换货，也能留到选祝福时用");
+        });
+        c.reroll = () -> shop(m);
         c.fallback = c.options.size();
         c.add(Material.OAK_DOOR, 1, "&a&l离开商店", List.of("&f继续往上爬"), false, () -> true);
         return c;

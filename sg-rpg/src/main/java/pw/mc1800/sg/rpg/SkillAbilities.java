@@ -198,6 +198,28 @@ final class SkillAbilities implements Listener {
         if (p == null || e.getEntity() instanceof Player || !monster(e.getEntity())) return;
         double v = value(p, towerHunter);
         if (v > 0) e.setDamage(e.getDamage() * (1 + v / 100.0));
+        double w = mastery(p, e.getDamager(), e.getEntity());
+        if (w > 0) e.setDamage(e.getDamage() * (1 + w / 100.0));
+    }
+
+    /**
+     * 兵器专精：剑由 AuraSkills 自己的 sword_master 加，这里按同样的数值补给矛、重锤、三叉戟。
+     * 斧头是专打首领的武器，只在打精英、首领、世界 BOSS 时加（用户 2026-12-29 定）。
+     */
+    private double mastery(Player p, org.bukkit.entity.Entity by, org.bukkit.entity.Entity victim) {
+        String n;
+        if (by instanceof org.bukkit.entity.Trident t) n = t.getItemStack().getType().name();
+        else if (by instanceof Player) n = heldName(p);
+        else return 0;
+        boolean axe = n.endsWith("_AXE");
+        if (!axe && !n.endsWith("_SPEAR") && !n.equals("MACE") && !n.equals("TRIDENT")) return 0;
+        var a = dev.aurelium.auraskills.api.ability.Abilities.SWORD_MASTER;
+        if (!a.isEnabled() || disabledWorlds.contains(p.getWorld().getName())) return 0;
+        if (axe && (!mythic || plugin.gems() == null || !plugin.gems().elite(victim))) return 0;
+        SkillsUser u = AuraSkillsApi.get().getUser(p.getUniqueId());
+        if (u == null || !u.isLoaded()) return 0;
+        int lv = u.getAbilityLevel(a);
+        return lv <= 0 ? 0 : a.getValue(lv);
     }
 
     private boolean monster(org.bukkit.entity.Entity e) {
