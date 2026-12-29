@@ -3,7 +3,7 @@ version: '${version}'
 main: pw.mc1800.sg.lingdi.LingdiPlugin
 api-version: '${apiVersion}'
 depend: [Residence]
-softdepend: [Essentials, PlotSquared]
+softdepend: [Essentials, PlotSquared, Vault, LuckPerms]
 description: 领地和地皮管理面板
 commands:
   lingdiguanli:

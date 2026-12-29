@@ -30,4 +30,8 @@ public class Residence extends JavaPlugin {
     public UUID getServerUUID() {
         throw new UnsupportedOperationException();
     }
+
+    public ConfigManager getConfigManager() {
+        throw new UnsupportedOperationException();
+    }
 }

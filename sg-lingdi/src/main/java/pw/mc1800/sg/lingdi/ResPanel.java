@@ -141,7 +141,8 @@ final class ResPanel {
 
     static void list(Player p) {
         List<ClaimedResidence> mine = mine(p);
-        int max = Residence.getInstance().getPlayerManager().getResidencePlayer(p).getMaxRes();
+        Extra extra = LingdiPlugin.extra();
+        int max = extra.max(p);
         Panel g = new Panel(5, "&2领地管理");
         g.put(4, Material.FILLED_MAP, "&6&l我的领地 " + mine.size() + " / " + max, List.of("上面一排是你自己的领地，点一块去管理", "下面一排是别人信任你的领地，点了传过去"), null);
         int i = 0;
@@ -154,7 +155,7 @@ final class ResPanel {
         }
         if (mine.size() < max && i < 7) {
             g.put(10 + i, Material.WOODEN_HOE, "&e&l圈一块新领地", List.of("&61.&f 去领地世界，找块喜欢的地方", "&62.&f 拿木锄 &a左键&f 点一个角，&a右键&f 点对角",
-                    "&63.&f 输入 &e/res create 名字", "&7点错了直接重新点；潜行点一下清空选区", "", "&7每格 3 金币，最小 10×10，最大 200×200", "", "&e▶ 点击去领地世界"), ResPanel::toWorld);
+                    "&63.&f 输入 &e/res create 名字", "&7点错了直接重新点；潜行点一下清空选区", "", "&7每格 3 金币，最小 10×10，最大 200×200", "&7只能圈在 x、z 都是 -" + LingdiPlugin.range().max() + " 到 " + LingdiPlugin.range().max() + " 的地方", "", "&e▶ 点击去领地世界"), ResPanel::toWorld);
         }
         i = 0;
         for (ClaimedResidence r : all()) {
@@ -172,6 +173,7 @@ final class ResPanel {
         ClaimedResidence in = here(p);
         List<String> where = in == null ? List.of("你现在没站在领地里") : plus(facts(in), "&7主人：&f" + in.getOwner(), "", "&e▶ 点击看详细信息");
         g.put(29, Material.COMPASS, "&f&l脚下是谁的领地" + (in == null ? "" : "：" + in.getResidenceName()), where, in == null ? null : q -> run(q, "res info " + in.getResidenceName()));
+        more(g, p, extra, mine.size(), max);
         g.put(31, Material.GRASS_BLOCK, "&a&l去领地世界", List.of("在野外圈地盖房子的世界"), ResPanel::toWorld);
         g.put(32, Material.BARRIER, "&c&l清空木锄选区", List.of("圈错了、不想要这个范围了，点一下清掉", "也可以拿木锄潜行点一下"), q -> {
             q.closeInventory();
@@ -182,6 +184,32 @@ final class ResPanel {
             LingdiPlugin.flight().toggle(q);
         });
         g.open(p, null);
+    }
+
+    /** 「多买一块领地」：价钱、买到几块、最多几块都写在上面。 */
+    private static void more(Panel g, Player p, Extra extra, int have, int max) {
+        List<String> l = new ArrayList<>();
+        l.add("&7三个领地世界一起算，每人免费 " + extra.free() + " 块，最多买到 " + extra.top() + " 块");
+        for (int i = 0; i < extra.prices().size(); i++) {
+            int n = extra.free() + 1 + i;
+            l.add((max >= n ? "&a✔ " : "&7   ") + "第 " + n + " 块：" + Extra.money(extra.prices().get(i)) + " 金币");
+        }
+        l.add("&7要按顺序买，买了一直有效；删掉领地，名额还在，不退钱");
+        l.add("&7这里买的是名额，圈地还要另付每格 3 金币");
+        l.add("");
+        int price = extra.price(p);
+        if (price < 0) {
+            l.add("&a已经不能再多了");
+            g.put(30, Material.GOLD_BLOCK, "&6&l领地名额 " + have + " / " + max, l, null);
+            return;
+        }
+        l.add("&e▶ 点击花 " + Extra.money(price) + " 金币买第 " + (max + 1) + " 块");
+        g.put(30, Material.GOLD_INGOT, "&6&l多买一块领地", l, q -> Panel.confirm(q, "&2买第 " + (max + 1) + " 块领地",
+                List.of("花 &6" + Extra.money(price) + " &f金币，领地上限从 " + max + " 块变成 &a" + (max + 1) + " &f块", "&7只是名额，圈地还要另付每格 3 金币", "&c买了不能退"),
+                q2 -> {
+                    q2.closeInventory();
+                    extra.buy(q2, price);
+                }, ResPanel::list));
     }
 
     private static void toWorld(Player p) {
