@@ -426,8 +426,9 @@ final class BossMechanics implements Listener {
         if (f.def.raid() != null && raidTick(f)) {
             return;
         }
-        // 狂暴
-        if (!f.enraged && f.def.enrageAfter() > 0 && now - f.start >= f.def.enrageAfter()) {
+        // 狂暴。讨伐首领还没人动手时不算时间，免得晚到的人一进场就碰上已经狂暴的
+        boolean waiting = f.def.raid() != null && f.dealt.isEmpty();
+        if (!f.enraged && !waiting && f.def.enrageAfter() > 0 && now - f.start >= f.def.enrageAfter()) {
             f.enraged = true;
             tell(f, f.def.enrageMsg(), "&c伤害 ×" + trim(f.def.enrageMult()));
             f.boss.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 20 * 3600, 0, false, false));
