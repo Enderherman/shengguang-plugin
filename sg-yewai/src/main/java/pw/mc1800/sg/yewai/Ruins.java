@@ -328,10 +328,56 @@ final class Ruins implements Listener {
                 put(inv, it);
             }
         }
+        extras(p, inv, kind);
         plugin.codex().light(p, "yj_" + kind);
         Block b = c.getBlock();
         // 等箱子界面开完再出怪
         plugin.getServer().getScheduler().runTask(plugin, () -> plugin.guard(p, b.getLocation()));
+    }
+
+    /** 附魔书、专属旧物和要跑指令的东西（藏宝图残片）。配置里没写就什么都不多放。 */
+    private void extras(Player p, Inventory inv, String kind) {
+        var c = plugin.getConfig();
+        if (plugin.rnd().nextDouble() < c.getDouble("ruins.book.chance", 0)) {
+            int lo = c.getInt("ruins.book.min-level", 20);
+            int hi = Math.max(lo, c.getInt("ruins.book.max-level", 30));
+            put(inv, plugin.getServer().getItemFactory().enchantWithLevels(new ItemStack(Material.BOOK), lo + plugin.rnd().nextInt(hi - lo + 1), false,
+                    java.util.concurrent.ThreadLocalRandom.current()));
+        }
+        if (plugin.rnd().nextDouble() < c.getDouble("ruins.relics.chance", 0)) {
+            ItemStack it = relic(kind);
+            if (it != null) {
+                put(inv, it);
+                plugin.codex().light(p, "jw_" + kind);
+            }
+        }
+        // 写法「几率 指令」
+        for (String s : c.getStringList("ruins.commands")) {
+            String[] a = s.trim().split("\\s+", 2);
+            if (plugin.rnd().nextDouble() < Double.parseDouble(a[0])) {
+                plugin.getServer().dispatchCommand(plugin.getServer().getConsoleSender(), a[1].replace("{player}", p.getName()));
+            }
+        }
+    }
+
+    /** 这类遗迹的旧物，配置没写返回 null。 */
+    private ItemStack relic(String kind) {
+        String at = "ruins.relics.items." + kind;
+        Material m = Material.matchMaterial(plugin.getConfig().getString(at + ".icon", ""));
+        if (m == null) {
+            return null;
+        }
+        ItemStack it = new ItemStack(m);
+        var meta = it.getItemMeta();
+        meta.displayName(YewaiPlugin.c("&d" + plugin.getConfig().getString(at + ".name", kind))
+                .decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
+        meta.lore(java.util.stream.Stream.of("&7" + plugin.getConfig().getString(at + ".text", ""), "&8野外遗迹的旧物，集齐见 /yewai tujian")
+                .map(x -> (net.kyori.adventure.text.Component) YewaiPlugin.c(x)
+                        .decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false)).toList());
+        meta.setEnchantmentGlintOverride(true);
+        meta.getPersistentDataContainer().set(new org.bukkit.NamespacedKey(plugin, "relic"), PersistentDataType.STRING, kind);
+        it.setItemMeta(meta);
+        return it;
     }
 
     private void put(Inventory inv, ItemStack it) {
