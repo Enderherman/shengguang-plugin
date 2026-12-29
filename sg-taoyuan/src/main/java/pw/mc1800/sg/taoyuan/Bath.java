@@ -31,6 +31,10 @@ final class Bath {
             return;
         }
         p.setRemainingAir(p.getMaximumAir()); // 站在池底挂着也不会淹死
+        if (!plugin.project().enough(plugin.getConfig().getString("bath.need-phase", "wenquan"), p.getUniqueId())) {
+            p.sendActionBar(Text.c("&b你还没给温泉交够材料，泡了没效果。&f输入 &a/gongjian &f补交"));
+            return;
+        }
         int full = plugin.getConfig().getInt("bath.soak-seconds", 60);
         int lasts = plugin.getConfig().getInt("bath.minutes", 120) * 60;
         int n = soaked.merge(p.getUniqueId(), 1, Integer::sum);

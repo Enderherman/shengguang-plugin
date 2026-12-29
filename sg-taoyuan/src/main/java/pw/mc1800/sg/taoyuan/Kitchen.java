@@ -56,6 +56,12 @@ final class Kitchen implements Listener {
         return plugin.getConfig().getBoolean("kitchen.enabled", true) && (need.isEmpty() || plugin.project().finished(need));
     }
 
+    /** 食肆开着，而且这个人交够了材料。 */
+    boolean enjoys(Player p) {
+        String need = plugin.getConfig().getString("kitchen.need-phase", "");
+        return open() && (need.isEmpty() || plugin.project().enough(need, p.getUniqueId()));
+    }
+
     // ---------- 收庄稼 ----------
 
     /** 只有玩家亲手（或连片收割技能）收的才走这个事件，水流和活塞收的不会。 */
@@ -74,13 +80,16 @@ final class Kitchen implements Listener {
         if (!open()) {
             return;
         }
-        plugin.season().harvested(p);
+        boolean mine = enjoys(p);
+        if (mine) {
+            plugin.season().harvested(p);
+        }
         ThreadLocalRandom r = ThreadLocalRandom.current();
         more(e, plugin.bath().harvest(p));
         if (plugin.buffs().active(p, Buffs.Kind.FARM) && r.nextDouble() < plugin.getConfig().getDouble("kitchen.double-chance", 0.5)) {
             more(e, 1);
         }
-        if (fresh && r.nextDouble() < plugin.getConfig().getDouble("kitchen.good-chance", 0.15)) {
+        if (mine && fresh && r.nextDouble() < plugin.getConfig().getDouble("kitchen.good-chance", 0.15)) {
             e.getBlock().getWorld().dropItemNaturally(e.getBlock().getLocation(), plugin.items().goodCrop(crop, 1));
         }
     }
@@ -142,7 +151,10 @@ final class Kitchen implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onEat(PlayerItemConsumeEvent e) {
         Dish d = plugin.items().dishOf(e.getItem());
-        if (d != null) {
+        if (d != null && open() && !enjoys(e.getPlayer())) {
+            e.setCancelled(true); // 菜留着，补够了再吃
+            e.getPlayer().sendMessage(Text.c("&6[食肆] &c你还没给食肆交够材料，吃了没效果，菜先留着。&f输入 &a/chufang &f补交。"));
+        } else if (d != null) {
             plugin.buffs().eat(e.getPlayer(), d);
         }
     }
@@ -186,7 +198,7 @@ final class Kitchen implements Listener {
     // ---------- 做菜 ----------
 
     void cook(Player p, Dish d, int times) {
-        if (!open()) {
+        if (!enjoys(p)) {
             return;
         }
         if (!knows(p, d)) {
@@ -194,7 +206,7 @@ final class Kitchen implements Listener {
             deny(p);
             return;
         }
-        int can = d.cost().entrySet().stream().mapToInt(c -> plugin.items().count(p, c.getKey()) / c.getValue()).min().orElse(0);
+        int can = d.cost().entrySet().stream().mapToInt(c -> plugin.items().countAlike(p, c.getKey()) / c.getValue()).min().orElse(0);
         int n = Math.min(times, can);
         if (n <= 0 || !plugin.items().takeAll(p, d.cost(), n)) {
             p.sendMessage(Text.c("&6[食肆] &c材料不够，看看菜单上红色的那几样。"));
@@ -216,11 +228,14 @@ final class Kitchen implements Listener {
         lore.add(Text.c(""));
         boolean enough = true;
         for (var c : d.cost().entrySet()) {
-            int have = plugin.items().count(p, c.getKey());
+            int have = plugin.items().countAlike(p, c.getKey());
             boolean ok = have >= c.getValue();
             enough &= ok;
             lore.add(Text.c(ok ? "&a✔ " : "&c✘ ").append(plugin.items().label(c.getKey()).colorIfAbsent(net.kyori.adventure.text.format.NamedTextColor.WHITE))
                     .append(Text.c(" &7" + have + "/" + c.getValue())));
+            for (String other : plugin.items().alike(c.getKey())) {
+                lore.add(Text.c("&7   ").append(plugin.items().label(other)).append(Text.c("&7也行")));
+            }
         }
         lore.add(Text.c(""));
         if (!knows(p, d)) {
@@ -266,7 +281,7 @@ final class Kitchen implements Listener {
 
     void deliver(Player p, int index) {
         List<Orders.Order> all = orders();
-        if (!open() || index >= all.size() || done(p).contains(index)) {
+        if (!enjoys(p) || index >= all.size() || done(p).contains(index)) {
             return;
         }
         Orders.Order o = all.get(index);
@@ -312,7 +327,7 @@ final class Kitchen implements Listener {
 
     void deliverFine(Player p, int index) {
         List<Orders.Order> all = fineOrders();
-        if (!open() || index >= all.size() || fineDone(p).contains(index)) {
+        if (!enjoys(p) || index >= all.size() || fineDone(p).contains(index)) {
             return;
         }
         Orders.Order o = all.get(index);

@@ -90,7 +90,7 @@ final class Museum {
 
     /** 背包里图鉴还没有的，每种捐一件；快捷栏里的不动，免得把手上用的捐掉。 */
     void donate(Player p) {
-        if (!open()) {
+        if (!open() || !plugin.project().enough(plugin.getConfig().getString("museum.need-phase", "zhenbao"), p.getUniqueId())) {
             return;
         }
         int before = lit();
@@ -135,8 +135,8 @@ final class Museum {
         // 全服每亮一成，技能经验加成一天
         int step = 10 * lit() / total;
         if (step > 10 * before / total) {
-            plugin.project().addXp(c.getInt("step-xp-hours", 24));
-            Bukkit.broadcast(Text.c("&6[珍宝阁] &f万物图鉴点亮了 &e" + step * 10 + "%&f！&a全服技能经验 +50%，再加 " + c.getInt("step-xp-hours", 24) + " 小时&f。"));
+            plugin.project().addXp(c.getInt("step-xp-hours", 24), c.getString("need-phase", "zhenbao"));
+            Bukkit.broadcast(Text.c("&6[珍宝阁] &f万物图鉴点亮了 &e" + step * 10 + "%&f！给珍宝阁交够材料的人，&a技能经验 +50%&f 再加 " + c.getInt("step-xp-hours", 24) + " 小时。"));
         }
     }
 

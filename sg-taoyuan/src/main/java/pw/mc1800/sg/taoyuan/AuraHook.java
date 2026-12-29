@@ -22,7 +22,7 @@ final class AuraHook implements Listener {
 
     @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
     public void onXp(XpGainEvent e) {
-        double bonus = plugin.project().xpBonus() + plugin.bath().xp(e.getPlayer());
+        double bonus = plugin.project().xpBonus(e.getPlayer()) + plugin.bath().xp(e.getPlayer());
         if (bonus > 0) {
             e.setAmount(e.getAmount() * (1 + bonus));
         }
