@@ -21,6 +21,7 @@ import org.bukkit.entity.AreaEffectCloud;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.AreaEffectCloudApplyEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.PotionSplashEvent;
 import org.bukkit.event.block.Action;
@@ -56,6 +57,8 @@ import java.util.concurrent.ThreadLocalRandom;
  * 3. /rtp 随机传送到资源世界（环形范围、冷却）；
  * 4. /jianzhu /yanwu 传送点；
  * 5. 资源世界每两周定时重置（MV regen），提前几天公告、进服也提醒；重置后还在资源世界里下线的玩家上线时送回主城。
+ * 6. 拍卖行上架数量超过手上那一叠时从背包凑（{@link AuctionBulk}）。
+ * 7. 自己扔的负面药水照样对自己生效（{@link SelfPotion}）。
  */
 public final class SurvPlugin extends JavaPlugin implements Listener {
 
@@ -81,6 +84,10 @@ public final class SurvPlugin extends JavaPlugin implements Listener {
         lastReset = data.getLong("last-reset", 0L);
         lastNotice = data.getString("last-notice", "");
         getServer().getPluginManager().registerEvents(this, this);
+        getServer().getPluginManager().registerEvents(new SelfPotion(), this);
+        if (getServer().getPluginManager().isPluginEnabled("zAuctionHouse")) {
+            getServer().getPluginManager().registerEvents(new AuctionBulk(this), this);
+        }
         Bukkit.getScheduler().runTaskTimer(this, this::tickReset, 20L * 30, 20L * 20);
     }
 
@@ -166,6 +173,15 @@ public final class SurvPlugin extends JavaPlugin implements Listener {
         }
     }
 
+    /** 滞留药水留下的云同样不能拿来害别的玩家；增益的云不管。 */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onCloud(AreaEffectCloudApplyEvent e) {
+        AreaEffectCloud cloud = e.getEntity();
+        if (!(cloud.getSource() instanceof Player att) || !SelfPotion.harmful(SelfPotion.effects(cloud))) return;
+        e.getAffectedEntities().removeIf(le -> le instanceof Player v && !v.equals(att)
+                && !(inArena(v.getLocation()) && inArena(att.getLocation())));
+    }
+
     /** 刚打过架还要等几秒才能传送；0 = 可以走。 */
     private long fightLeft(Player p) {
         Long t = fighting.get(p.getUniqueId());
@@ -185,6 +201,22 @@ public final class SurvPlugin extends JavaPlugin implements Listener {
             e.setCancelled(true);
             e.getPlayer().sendMessage(msg("fight-no-teleport").replace("{s}", String.valueOf(left)));
         }
+    }
+
+    /**
+     * 菜单、公会、公路这些不是 Essentials 自己的传送，Essentials 不记返回点，/back 就回不去。这里补记。
+     * 不直接开 Essentials 的 register-back-in-listener：那样闪现、电梯、塔里换房间也会盖掉返回点，还能用 /back 钻回塔里。
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onLeaveForBack(PlayerTeleportEvent e) {
+        if (e.getCause() != PlayerTeleportEvent.TeleportCause.COMMAND
+                && e.getCause() != PlayerTeleportEvent.TeleportCause.PLUGIN) return;
+        Location from = e.getFrom(), to = e.getTo();
+        if (from.getWorld() == null || !getConfig().getStringList("back.worlds").contains(from.getWorld().getName())) return;
+        double min = getConfig().getDouble("back.min-distance", 100);
+        if (from.getWorld().equals(to.getWorld()) && from.distanceSquared(to) < min * min) return;
+        if (!Bukkit.getPluginManager().isPluginEnabled("Essentials")) return;
+        EssBack.set(e.getPlayer(), from.clone());
     }
 
     // 主城：别把田踩坏

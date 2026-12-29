@@ -34,7 +34,7 @@ final class KillListener implements Listener {
     private final Map<UUID, Map<UUID, Double>> damage = new HashMap<>();
 
     /** MythicMobs 的掉落不走死亡事件的掉落列表，所以在死亡后 3 tick 内、死亡位置附近刷出的战利品上改数量。 */
-    record Pending(org.bukkit.Location loc, int mult, double chance, int untilTick) {
+    record Pending(org.bukkit.Location loc, int mult, int eventMult, double chance, int untilTick) {
     }
 
     private final List<Pending> pending = new ArrayList<>();
@@ -57,12 +57,19 @@ final class KillListener implements Listener {
                 return;
             }
             String type = MythicBukkit.inst().getItemManager().getMythicTypeFromItem(it);
-            if (type == null || !plugin.getConfig().getStringList("loot-items").contains(type)) {
+            if (type == null) {
                 return;
             }
-            int amt = it.getAmount() * p.mult();
-            if (p.chance() > 0 && rnd.nextDouble() < p.chance()) {
-                amt += 1;
+            int amt = it.getAmount();
+            if (plugin.getConfig().getStringList("loot-items").contains(type)) {
+                amt *= p.mult();
+                if (p.chance() > 0 && rnd.nextDouble() < p.chance()) {
+                    amt += 1;
+                }
+            } else if (p.eventMult() > 1 && plugin.events.extraLootItems().contains(type)) {
+                amt *= p.eventMult(); // 稀有材料只吃血月，不吃词缀和连杀
+            } else {
+                return;
             }
             it.setAmount(Math.min(amt, it.getMaxStackSize()));
             e.getEntity().setItemStack(it);
@@ -132,7 +139,8 @@ final class KillListener implements Listener {
         if (affixKey != null) {
             mult *= plugin.affix.lootMult();
         }
-        mult *= plugin.events.lootMult();
+        int eventMult = plugin.events.lootMult();
+        mult *= eventMult;
         double streakChance = 0;
         int n = 0;
         if (killer != null) {
@@ -140,7 +148,7 @@ final class KillListener implements Listener {
             streakChance = plugin.streak.lootChance(n);
         }
         if (split || mult > 1 || streakChance > 0) {
-            pending.add(new Pending(ent.getLocation().clone(), split ? 0 : mult, streakChance, Bukkit.getCurrentTick() + 3));
+            pending.add(new Pending(ent.getLocation().clone(), split ? 0 : mult, eventMult, streakChance, Bukkit.getCurrentTick() + 3));
         }
         plugin.events.onMobDeath(e, ent);
 

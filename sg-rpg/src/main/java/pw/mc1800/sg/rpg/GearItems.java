@@ -6,6 +6,7 @@ import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -50,6 +51,11 @@ final class GearItems {
 
     /** 装备说明（加成、套装效果、绑定）。 */
     static List<String> describe(GearCatalog cat, GearCatalog.Piece piece, String ownerName) {
+        return describe(cat, piece, ownerName, null);
+    }
+
+    /** pdc 是装备身上的标记，用来写镶了哪些宝石；没有实物时传 null。 */
+    static List<String> describe(GearCatalog cat, GearCatalog.Piece piece, String ownerName, PersistentDataContainer pdc) {
         GearCatalog.Tier t = cat.tier(piece.tier());
         List<String> lore = new ArrayList<>();
         if (piece.slot() == GearCatalog.Slot.TRINKET) {
@@ -85,7 +91,14 @@ final class GearItems {
             lore.add("&7套装（4 件甲都是" + t.name() + "或更高）：");
             lore.addAll(setEffects(cat, t.level()));
         } else {
-            lore.add("&7对怪物伤害 &c+" + pct(cat.damageBonus(piece)));
+            int burst = (int) piece.num("burst-shots", 0);
+            lore.add((burst > 1 ? "&7每支箭对怪物伤害 &c+" : "&7对怪物伤害 &c+") + pct(cat.damageBonus(piece)));
+            if (burst > 1) {
+                lore.add("&e上一次弦，连射 " + burst + " 支箭 &7（只用 1 支箭）");
+            }
+            if (t.worldBossScale() < 1) {
+                lore.add("&7对世界 BOSS 只按上一档的加成算");
+            }
             for (Map.Entry<String, Integer> en : piece.enchants().entrySet()) {
                 lore.add("&7自带 &b" + enchantName(en.getKey()) + " " + roman(en.getValue()));
             }
@@ -100,13 +113,19 @@ final class GearItems {
                 lore.add("&e扔中怪物落雷：&7" + fmt(piece.num("thunder-radius", 4)) + " 格内的怪受 &c"
                         + fmt(piece.num("thunder-damage", 0)) + " &7伤害（冷却 " + fmt(piece.num("thunder-cooldown", 4)) + " 秒）");
             }
-            if (piece.num("leap-velocity", 0) > 0 || piece.num("thunder-damage", 0) > 0) {
+            if (piece.num("fury-seconds", 0) > 0) {
+                lore.add("&e右键「狂斩」：&f" + fmt(piece.num("fury-seconds", 0)) + " &e秒内攻击没有间隔 &7（冷却 "
+                        + fmt(piece.num("fury-cooldown", 120)) + " 秒）");
+                lore.add("&7副手拿盾时，潜行 + 右键开启");
+            }
+            if (piece.num("leap-velocity", 0) > 0 || piece.num("thunder-damage", 0) > 0 || piece.num("fury-seconds", 0) > 0) {
                 lore.add("&8特效在主城和 PVP 区不生效");
             }
             if (piece.slot() == GearCatalog.Slot.SWORD && t.swordLifesteal() > 0) {
                 lore.add("&7吸血 &c" + pct(t.swordLifesteal()) + " &7（打怪时按伤害回血）");
             }
         }
+        lore.addAll(org.bukkit.plugin.java.JavaPlugin.getPlugin(RpgPlugin.class).gems().describe(piece, pdc));
         lore.add("&7不可损坏");
         lore.add(ownerName == null ? "&e兑换后绑定，不能丢弃、上架" : "&e绑定：" + ownerName);
         if (piece.slot() != GearCatalog.Slot.PICKAXE) {
@@ -130,6 +149,8 @@ final class GearItems {
             case "density" -> "致密";
             case "wind_burst" -> "风爆";
             case "loyalty" -> "忠诚";
+            case "quick_charge" -> "快速装填";
+            case "piercing" -> "穿透";
             default -> key;
         };
     }
@@ -151,23 +172,70 @@ final class GearItems {
         return org.bukkit.Registry.EFFECT.get(NamespacedKey.minecraft(key.toLowerCase(java.util.Locale.ROOT)));
     }
 
+    /** 各档武器用原版的键，客户端才会直接显示总攻击力、总攻速，而不是「+9」「-2.7」。 */
+    private static NamespacedKey attributeKey(GearCatalog.Piece piece, String own, String vanilla) {
+        return piece.slot().weapon() ? NamespacedKey.minecraft(vanilla) : new NamespacedKey("sgrpg", own);
+    }
+
     /** 攻击力/攻速：按「面板数值」写（玩家基础攻击 1、基础攻速 4，所以加的是差值）。 */
     static void applyAttributes(ItemMeta meta, GearCatalog.Piece piece) {
+        double holdSpeed = piece.num("hold-speed", 0);
+        if (holdSpeed != 0) {   // 拿在手上（主手或副手）移速变化，-0.2 = -20%
+            meta.removeAttributeModifier(org.bukkit.attribute.Attribute.MOVEMENT_SPEED);
+            meta.addAttributeModifier(org.bukkit.attribute.Attribute.MOVEMENT_SPEED, new org.bukkit.attribute.AttributeModifier(
+                    new NamespacedKey("sgrpg", "gear_hold_speed"), holdSpeed,
+                    org.bukkit.attribute.AttributeModifier.Operation.MULTIPLY_SCALAR_1, org.bukkit.inventory.EquipmentSlotGroup.HAND));
+        }
         if (piece.attackDamage() <= 0 && piece.attackSpeed() <= 0) {
             return;
         }
         if (piece.attackDamage() > 0) {
             meta.removeAttributeModifier(org.bukkit.attribute.Attribute.ATTACK_DAMAGE);
             meta.addAttributeModifier(org.bukkit.attribute.Attribute.ATTACK_DAMAGE, new org.bukkit.attribute.AttributeModifier(
-                    new NamespacedKey("sgrpg", "gear_damage"), piece.attackDamage() - 1,
+                    attributeKey(piece, "gear_damage", "base_attack_damage"), piece.attackDamage() - 1,
                     org.bukkit.attribute.AttributeModifier.Operation.ADD_NUMBER, org.bukkit.inventory.EquipmentSlotGroup.MAINHAND));
         }
         if (piece.attackSpeed() > 0) {
             meta.removeAttributeModifier(org.bukkit.attribute.Attribute.ATTACK_SPEED);
             meta.addAttributeModifier(org.bukkit.attribute.Attribute.ATTACK_SPEED, new org.bukkit.attribute.AttributeModifier(
-                    new NamespacedKey("sgrpg", "gear_speed"), piece.attackSpeed() - 4,
+                    attributeKey(piece, "gear_speed", "base_attack_speed"), piece.attackSpeed() - 4,
                     org.bukkit.attribute.AttributeModifier.Operation.ADD_NUMBER, org.bukkit.inventory.EquipmentSlotGroup.MAINHAND));
         }
+    }
+
+    /** 护甲换外观（档位的 armor-look，如 chainmail）：只改图标和穿在身上的样子，物品本身和护甲值、韧性、抗击退都不变。 */
+    static void applyLook(ItemMeta meta, GearCatalog cat, GearCatalog.Piece piece) {
+        String look = cat.tier(piece.tier()).armorLook();
+        if (look == null || !piece.slot().armor()) {
+            return;
+        }
+        meta.setItemModel(NamespacedKey.minecraft(look + "_" + piece.slot().name().toLowerCase(java.util.Locale.ROOT)));
+        var worn = meta.getEquippable();
+        worn.setSlot(switch (piece.slot()) {
+            case HELMET -> EquipmentSlot.HEAD;
+            case CHESTPLATE -> EquipmentSlot.CHEST;
+            case LEGGINGS -> EquipmentSlot.LEGS;
+            default -> EquipmentSlot.FEET;
+        });
+        worn.setModel(NamespacedKey.minecraft(look));
+        worn.setEquipSound(org.bukkit.Sound.ITEM_ARMOR_EQUIP_CHAIN);
+        meta.setEquippable(worn);
+    }
+
+    /** 升级时把 SG-Choujiang 套的武器外观带到新装备上（模型、流光和它的标记）。 */
+    static void copySkin(ItemMeta from, ItemMeta to) {
+        NamespacedKey skin = new NamespacedKey("sgchoujiang", "skin");
+        String id = from.getPersistentDataContainer().get(skin, PersistentDataType.STRING);
+        if (id == null || !from.hasItemModel()) {
+            return;
+        }
+        PersistentDataContainer pdc = to.getPersistentDataContainer();
+        pdc.set(skin, PersistentDataType.STRING, id);
+        if (to.hasEnchantmentGlintOverride()) {
+            pdc.set(new NamespacedKey("sgchoujiang", "skin_glint"), PersistentDataType.BOOLEAN, to.getEnchantmentGlintOverride());
+        }
+        to.setItemModel(from.getItemModel());
+        to.setEnchantmentGlintOverride(true);
     }
 
     /** 给装备加上配置里的自带附魔（已有更高等级的保留高的）。 */
@@ -182,12 +250,23 @@ final class GearItems {
 
     static List<String> setEffects(GearCatalog cat, int level) {
         List<String> out = new ArrayList<>();
+        double health = 0;   // 高档的生命盖掉低档的，只写最高那个
+        double global = 0;
+        for (GearCatalog.Tier t : cat.tiers().values()) {
+            if (t.level() <= level) {
+                health = Math.max(health, t.setHealth());
+                global = Math.max(global, t.setHealthGlobal());
+            }
+        }
+        if (global > 0) {
+            out.add("&8 - &f生命 +" + fmt(global) + " 点，所有世界都有");
+        }
+        if (health > global) {
+            out.add("&8 - &f刷怪区里 +" + fmt(health) + " 点生命");
+        }
         for (GearCatalog.Tier t : cat.tiers().values()) {
             if (t.level() > level) {
                 break;
-            }
-            if (t.setHealth() > 0) {
-                out.add("&8 - &f刷怪区里 +" + fmt(t.setHealth()) + " 点生命");
             }
             if (t.witherImmune()) {
                 out.add("&8 - &f免疫凋零");
@@ -203,6 +282,10 @@ final class GearItems {
             }
             if (t.worldBossBonus() > 0) {
                 out.add("&8 - &f对世界 BOSS 伤害再 +" + pct(t.worldBossBonus()));
+            }
+            if (t.guardCooldown() > 0) {
+                out.add("&8 - &e圣佑&f：致命一击保住 1 颗心，" + fmt(t.guardSeconds()) + " 秒内不受伤");
+                out.add("&8   &7每 " + t.guardCooldown() / 60 + " 分钟一次，深渊之塔里也有，PVP 里没有");
             }
         }
         return out;
@@ -232,12 +315,13 @@ final class GearItems {
             ItemMeta meta = it.getItemMeta();
             String on = meta.getPersistentDataContainer().get(OWNER_NAME, PersistentDataType.STRING);
             meta.displayName(c(displayName(cat, piece)));
-            List<String> lore = new ArrayList<>(describe(cat, piece, on == null ? "?" : on));
+            List<String> lore = new ArrayList<>(describe(cat, piece, on == null ? "?" : on, meta.getPersistentDataContainer()));
             Long serial = meta.getPersistentDataContainer().get(ShenqiStore.SERIAL, PersistentDataType.LONG);
             if (serial != null) {
                 lore.add("&8神器编号 #" + serial);
             }
             meta.lore(lines(lore));
+            applyLook(meta, cat, piece);
             it.setItemMeta(meta);
             inv.setItem(i, it);
         }
@@ -247,12 +331,13 @@ final class GearItems {
         ItemStack it = new ItemStack(piece.material());
         ItemMeta meta = it.getItemMeta();
         meta.displayName(c(displayName(cat, piece)));
-        meta.lore(lines(describe(cat, piece, owner.getName())));
+        meta.lore(lines(describe(cat, piece, owner.getName(), meta.getPersistentDataContainer())));
         meta.setUnbreakable(true);
         meta.addItemFlags(ItemFlag.HIDE_UNBREAKABLE);
         applyEnchants(meta, piece);
         applyAttributes(meta, piece);
         Shenqi.applyAttributes(meta, piece);
+        applyLook(meta, cat, piece);
         if (piece.ability() != null) {
             meta.setEnchantmentGlintOverride(true);
         }

@@ -1,0 +1,9 @@
+# 战斗天赋 /tianfu（生存一区开）。改完 /sgrpg reload
+enabled: true
+levels-per-point: 5     # 战斗技能每几级 1 点
+max-points: 20          # 四个分支各要 10 点，所以点不满全部
+respec-cost: 10000      # 洗点收多少金币
+disabled-worlds: [shenyuan]
+disabled-regions: ['zhucheng 969 -31 1031 31']   # 演武场：世界 x1 z1 x2 z2
+# 每级加多少（百分数；recover 是血量，pierce 是只数）。一个分支点满，伤害合计不要超过约 25%
+per-level: {blade: 2, combo: 1, sweep: 10, crush: 3, sunder: 3, steady: 3, guard: 2, counter: 8, recover: 1, string: 2, far: 5, pierce: 1}

@@ -30,10 +30,12 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-/** 兑换装备的效果：增伤/免伤/套装特效在 effect-worlds（空 = 所有世界）对怪生效（不含玩家对玩家）；套装加血只在 pve-worlds。 */
+/** 兑换装备的效果：增伤/免伤/套装特效在 effect-worlds（空 = 所有世界）对怪生效（不含玩家对玩家）；套装加血 set-health 只在 pve-worlds，set-health-global 所有世界。 */
 final class GearListener implements Listener {
 
     private static final NamespacedKey HEALTH_KEY = new NamespacedKey("sgrpg", "gear_set_health");
+
+    private static final NamespacedKey HEALTH_LEFT = new NamespacedKey("sgrpg", "gear_set_health_left");
 
     private final RpgPlugin plugin;
     /** 玩家最近一次被 MythicMobs 怪打的时间（毫秒），用来判断击飞。 */
@@ -127,9 +129,18 @@ final class GearListener implements Listener {
     public void onShoot(EntityShootBowEvent e) {
         if (e.getEntity() instanceof Player p && e.getProjectile() != null) {
             int t = GearItems.ownTier(e.getBow(), p.getUniqueId());
-            if (t > 0) {
-                e.getProjectile().getPersistentDataContainer().set(GearItems.ARROW_TIER, PersistentDataType.INTEGER, t);
+            // 弩也能射烟花，烟花是范围爆炸，不吃加成
+            if (t > 0 && e.getProjectile() instanceof org.bukkit.entity.AbstractArrow) {
+                markArrow(e.getProjectile(), t, GearItems.pieceId(e.getBow()), e.getBow());
             }
+        }
+    }
+
+    static void markArrow(Entity arrow, int tier, String pieceId, ItemStack weapon) {
+        arrow.getPersistentDataContainer().set(GearItems.ARROW_TIER, PersistentDataType.INTEGER, tier);
+        arrow.getPersistentDataContainer().set(GearItems.PIECE, PersistentDataType.STRING, pieceId);
+        if (weapon != null && weapon.hasItemMeta()) {
+            Gems.copy(weapon.getItemMeta().getPersistentDataContainer(), arrow.getPersistentDataContainer());
         }
     }
 
@@ -157,7 +168,9 @@ final class GearListener implements Listener {
             }
             int t;
             GearCatalog.Piece piece = null;
+            java.util.List<Gems.Gem> gems = java.util.List.of();
             if (e.getDamager() instanceof Projectile pr) {
+                gems = plugin.gems().sockets(pr.getPersistentDataContainer());
                 Integer a = pr.getPersistentDataContainer().get(GearItems.ARROW_TIER, PersistentDataType.INTEGER);
                 t = a == null ? 0 : a;
                 piece = cat().pieces().get(pr.getPersistentDataContainer()
@@ -167,22 +180,27 @@ final class GearListener implements Listener {
                 t = GearItems.ownTier(hand, p.getUniqueId());
                 piece = t > 0 ? cat().pieces().get(GearItems.pieceId(hand)) : null;
                 if (piece != null && !piece.slot().melee()) {
-                    t = 0;   // 拿弓近战不算
+                    t = 0;   // 拿弓弩近战不算
                 }
+                gems = t > 0 ? plugin.gems().sockets(hand) : gems;
             }
             double mult = 1;
             GearCatalog.Tier tier = t > 0 ? cat().tier(t) : null;
             if (tier != null) {
                 mult += piece == null ? tier.damageBonus() : cat().damageBonus(piece);
             }
-            double wb = setValue(p, GearCatalog.Tier::worldBossBonus, 0, false);
-            if (wb > 0 && isWorldBoss(victim)) {
-                mult *= 1 + wb;
+            double scale = 1;
+            if (isWorldBoss(victim)) {
+                scale = tier == null ? 1 : tier.worldBossScale();
+                mult *= scale * (1 + setValue(p, GearCatalog.Tier::worldBossBonus, 0, false));
+            } else if (tier != null && !gems.isEmpty() && !plugin.gems().off(victim)) {
+                // 和这一档的加成相加；各种武器自己的加成写得不一样，按档位折算，免得弩占便宜、矛吃亏
+                mult *= 1 + plugin.gems().damage(gems, victim) / (1 + tier.damageBonus());
             }
             if (mult != 1) {
                 e.setDamage(e.getDamage() * mult);
             }
-            double cap = t > 0 && piece != null ? piece.num("max-hit", 0) : 0;
+            double cap = t > 0 && piece != null ? piece.num("max-hit", 0) * scale : 0;
             if (cap > 0 && e.getDamage() > cap) {
                 e.setDamage(cap);
             }
@@ -251,7 +269,7 @@ final class GearListener implements Listener {
             return;
         }
         if (piece.blinkDistance() > 0) {
-            org.bukkit.Location to = blinkTarget(p, piece.blinkDistance());
+            org.bukkit.Location to = pve(p) ? blinkGround(p, piece.blinkDistance()) : blinkTarget(p, piece.blinkDistance());
             if (to == null) {
                 plugin.sendActionBar(p, "<red>前面没有能落脚的地方");
                 return;
@@ -303,12 +321,46 @@ final class GearListener implements Listener {
         return null;
     }
 
+    /** 刷怪塔里闪现的落点比现在的位置最多高或低几格；塔每层隔 24 格，不会闪到别的层。 */
+    private static final int BLINK_CLIMB = 8;
+
+    /**
+     * 刷怪塔里用：落点必须踩着地。准星朝天时，从视线最远处往正下方找地面；那里没有地（塔顶场地外面）就往回收。
+     * 落在半空的话，SG-PvE 会当成失效的旧位置，把人送回 1F 大厅。
+     */
+    private static org.bukkit.Location blinkGround(Player p, double dist) {
+        org.bukkit.Location eye = p.getEyeLocation();
+        org.bukkit.Location me = p.getLocation();
+        org.bukkit.util.Vector dir = eye.getDirection().normalize();
+        org.bukkit.util.RayTraceResult hit = p.getWorld().rayTraceBlocks(eye, dir, dist,
+                org.bukkit.FluidCollisionMode.NEVER, true);
+        double max = hit == null ? dist : eye.toVector().distance(hit.getHitPosition()) - 0.6;
+        for (double d = max; d >= 1.0; d -= 0.5) {
+            org.bukkit.block.Block f = eye.clone().add(dir.clone().multiply(d)).getBlock();
+            if (!f.isPassable()) {
+                f = f.getRelative(0, 1, 0);   // 准星贴着台阶、地毯这类矮方块
+            }
+            while (f.isPassable() && !f.isLiquid() && f.getY() >= me.getBlockY() - BLINK_CLIMB
+                    && f.getRelative(0, -1, 0).isPassable()) {
+                f = f.getRelative(0, -1, 0);
+            }
+            org.bukkit.Location to = f.getLocation().add(0.5, 0, 0.5);
+            if (f.isPassable() && !f.isLiquid() && f.getRelative(0, 1, 0).isPassable()
+                    && Math.abs(f.getY() - me.getBlockY()) <= BLINK_CLIMB && to.distanceSquared(me) >= 2.25) {
+                to.setYaw(me.getYaw());
+                to.setPitch(me.getPitch());
+                return to;
+            }
+        }
+        return null;
+    }
+
     @EventHandler
     public void onJoin(org.bukkit.event.player.PlayerJoinEvent e) {
         GearItems.refresh(cat(), e.getPlayer());
     }
 
-    private boolean isWorldBoss(Entity victim) {
+    boolean isWorldBoss(Entity victim) {
         WorldBoss wb = plugin.worldBoss();
         if (wb != null && wb.isCurrent(victim.getUniqueId())) {
             return true;
@@ -372,13 +424,106 @@ final class GearListener implements Listener {
         }
     }
 
+    // ---------- 圣佑：致命一击保住 1 颗心 ----------
+
+    /** 上次触发的时间；下线不清，不然重进就能再用。 */
+    private final Map<UUID, Long> guardUsed = new HashMap<>();
+    private final Map<UUID, Long> guardUntil = new HashMap<>();
+
+    private GearCatalog.Tier guardTier(Player p) {
+        int st = setTier(p);
+        GearCatalog.Tier best = null;
+        for (GearCatalog.Tier t : cat().tiers().values()) {
+            if (t.level() <= st && t.guardCooldown() > 0) {
+                best = t;
+            }
+        }
+        return best;
+    }
+
+    /** 圣佑管不管这种伤害：玩家打的、虚空、/kill 不管。 */
+    private static boolean guardable(EntityDamageEvent e) {
+        if (e instanceof EntityDamageByEntityEvent by && source(by.getDamager()) instanceof Player) {
+            return false;
+        }
+        return switch (e.getCause()) {
+            case VOID, KILL, SUICIDE, WORLD_BORDER -> false;
+            default -> true;
+        };
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onGuarded(EntityDamageEvent e) {
+        Long until = guardUntil.get(e.getEntity().getUniqueId());
+        if (until == null) {
+            return;
+        }
+        if (until < System.currentTimeMillis()) {
+            guardUntil.remove(e.getEntity().getUniqueId());
+        } else if (guardable(e)) {
+            e.setCancelled(true);
+        }
+    }
+
+    /** 等别的加成减伤都算完再看这一下会不会死。 */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onFatal(EntityDamageEvent e) {
+        guard(e);
+    }
+
+    /** 这一下会打死人、圣佑又没在冷却，就拦下来并返回 true。深渊之塔自己算倒下，它会先来问这里。 */
+    boolean guard(EntityDamageEvent e) {
+        if (!(e.getEntity() instanceof Player p) || e.getFinalDamage() < p.getHealth() || !guardable(e) || !eff(p)) {
+            return false;
+        }
+        GearCatalog.Tier t = guardTier(p);
+        long now = System.currentTimeMillis();
+        long cooldown = t == null ? 0 : Math.max(0, t.guardCooldown() - (long) plugin.gems().armor(p, Gems.Kind.GUARD_COOLDOWN));
+        if (t == null || now - guardUsed.getOrDefault(p.getUniqueId(), 0L) < cooldown * 1000L) {
+            return false;
+        }
+        e.setCancelled(true);
+        guardUsed.put(p.getUniqueId(), now);
+        guardUntil.put(p.getUniqueId(), now + (long) (t.guardSeconds() * 1000));
+        p.setHealth(Math.min(2, p.getHealth()));
+        p.setFireTicks(0);
+        p.getWorld().playSound(p.getLocation(), org.bukkit.Sound.ITEM_TOTEM_USE, 0.7f, 1.3f);
+        p.getWorld().spawnParticle(org.bukkit.Particle.END_ROD, p.getLocation().add(0, 1, 0), 60, 0.4, 0.8, 0.4, 0.15);
+        plugin.sendActionBar(p, "<yellow>圣佑！<white>" + GearItems.fmt(t.guardSeconds()) + " 秒内不会受伤，"
+                + (cooldown % 60 == 0 ? cooldown / 60 + " 分钟" : cooldown + " 秒") + "后能再触发");
+        return true;
+    }
+
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
+        guardUntil.remove(e.getPlayer().getUniqueId());
+        gemLeft.remove(e.getPlayer().getUniqueId());
+        keepHealth(e.getPlayer());
         lastMobHit.remove(e.getPlayer().getUniqueId());
         removeHealth(e.getPlayer());
     }
 
-    // ---------- 套装生命：每秒检查一次 ----------
+    // ---------- 套装和宝石的生命：每秒检查一次 ----------
+
+    private static final NamespacedKey SPEED_KEY = new NamespacedKey("sgrpg", "gem_speed");
+
+    /** 进了宝石不生效的世界（主城、深渊之塔）时少掉的那截血，出来还给他。 */
+    private final Map<UUID, Double> gemLeft = new HashMap<>();
+
+    private void gemSpeed(Player p) {
+        AttributeInstance a = p.getAttribute(Attribute.MOVEMENT_SPEED);
+        double want = plugin.gems().armor(p, Gems.Kind.SPEED);
+        AttributeModifier cur = a == null ? null : a.getModifier(SPEED_KEY);
+        if (a == null || (cur == null ? 0 : cur.getAmount()) == want) {
+            return;
+        }
+        if (cur != null) {
+            a.removeModifier(SPEED_KEY);
+        }
+        if (want > 0) {
+            a.addTransientModifier(new AttributeModifier(SPEED_KEY, want, AttributeModifier.Operation.ADD_SCALAR, EquipmentSlotGroup.ANY));
+        }
+    }
 
     void tick() {
         for (Player p : plugin.getServer().getOnlinePlayers()) {
@@ -394,7 +539,12 @@ final class GearListener implements Listener {
                     }
                 }
             }
-            double want = pve(p) ? setValue(p, GearCatalog.Tier::setHealth, 0, false) : 0;
+            double want = Math.max(pve(p) ? setValue(p, GearCatalog.Tier::setHealth, 0, false) : 0,
+                    setValue(p, GearCatalog.Tier::setHealthGlobal, 0, false));
+            double gem = plugin.gems().armorAnywhere(p, Gems.Kind.HEALTH);
+            boolean gemOff = plugin.gems().off(p);
+            want += gemOff ? 0 : gem;
+            gemSpeed(p);
             AttributeInstance a = p.getAttribute(Attribute.MAX_HEALTH);
             if (a == null) {
                 continue;
@@ -402,17 +552,50 @@ final class GearListener implements Listener {
             AttributeModifier cur = a.getModifier(HEALTH_KEY);
             double have = cur == null ? 0 : cur.getAmount();
             if (have == want) {
+                if (want == 0) {
+                    p.getPersistentDataContainer().remove(HEALTH_LEFT);   // 没穿套装进来，不用补
+                }
                 continue;
             }
+            double before = p.getHealth();
             if (cur != null) {
                 a.removeModifier(HEALTH_KEY);
             }
             if (want > 0) {
                 a.addModifier(new AttributeModifier(HEALTH_KEY, want, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.ANY));
+                Double left = p.getPersistentDataContainer().get(HEALTH_LEFT, PersistentDataType.DOUBLE);
+                if (left != null) {
+                    p.getPersistentDataContainer().remove(HEALTH_LEFT);
+                    if (!p.isDead()) {
+                        p.setHealth(Math.min(a.getValue(), p.getHealth() + left));
+                    }
+                }
             }
-            if (p.getHealth() > a.getValue()) {
-                p.setHealth(a.getValue());
+            if (p.isDead()) {
+                continue;
             }
+            double max = a.getValue();
+            if (gemOff && gem > 0 && before > max) {
+                gemLeft.put(p.getUniqueId(), Math.min(gem, before - max));
+            } else if (!gemOff) {
+                Double left = gemLeft.remove(p.getUniqueId());
+                if (left != null && want > have) {
+                    p.setHealth(Math.min(max, p.getHealth() + Math.min(left, gem)));
+                }
+            }
+            if (p.getHealth() > max) {
+                p.setHealth(max);
+            }
+        }
+    }
+
+    /** 下线要摘掉加的上限，超出的那截血先记下，重进时还给他，不然每次重进都掉血。 */
+    void keepHealth(Player p) {
+        AttributeInstance a = p.getAttribute(Attribute.MAX_HEALTH);
+        AttributeModifier m = a == null ? null : a.getModifier(HEALTH_KEY);
+        double over = m == null || p.isDead() ? 0 : p.getHealth() - (a.getValue() - m.getAmount());
+        if (over > 0) {
+            p.getPersistentDataContainer().set(HEALTH_LEFT, PersistentDataType.DOUBLE, over);
         }
     }
 

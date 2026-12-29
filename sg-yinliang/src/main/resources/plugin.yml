@@ -1,0 +1,14 @@
+name: SG-Yinliang
+version: '${version}'
+main: pw.mc1800.sg.yinliang.YinliangPlugin
+api-version: '${apiVersion}'
+description: 圣光之城 · 把太吵的原版声音调小
+authors: [shengguang]
+commands:
+  sgyinliang:
+    description: 重读音量设置
+    usage: /sgyinliang reload
+    permission: sg.yinliang.admin
+permissions:
+  sg.yinliang.admin:
+    default: op

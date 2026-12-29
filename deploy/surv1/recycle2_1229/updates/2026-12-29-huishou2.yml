@@ -1,0 +1,7 @@
+items:
+  - name: 黄金涨价
+    cmd: /hs list
+    text: 金锭回收价从 1 涨到 2，金块 18，金粒跟着涨。
+  - name: 幽匿恢复原价
+    cmd: /hs list
+    text: 幽匿催发体改回 100，幽匿尖啸体改回 168。

@@ -1,5 +1,6 @@
 package com.bekvon.bukkit.residence.protection;
 
+import com.bekvon.bukkit.residence.permissions.PermissionGroup;
 import org.bukkit.util.Vector;
 import org.bukkit.Location;
 
@@ -37,6 +38,10 @@ public class CuboidArea {
     }
 
     public Vector getHighVector() {
+        throw new UnsupportedOperationException();
+    }
+
+    public double getCost(PermissionGroup group) {
         throw new UnsupportedOperationException();
     }
 }

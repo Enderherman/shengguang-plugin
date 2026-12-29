@@ -36,6 +36,13 @@ final class Reselect implements Listener {
             clear(p);
             return;
         }
+        if (e.getClickedBlock() != null) {
+            var c = e.getClickedBlock();
+            int far = LingdiPlugin.range().max();
+            if (LingdiPlugin.range().outside(c.getWorld(), c.getX(), c.getZ())) {
+                Panel.say(p, "&c这里太远，圈不了。&f领地只能圈在 x、z 都在 &e-" + far + " 到 " + far + " &f之间的地方，你点的是 x " + c.getX() + "，z " + c.getZ());
+            }
+        }
         if (e.getClickedBlock() == null || !sm.hasPlacedBoth(p)) {
             return;
         }

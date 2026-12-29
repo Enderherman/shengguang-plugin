@@ -6,6 +6,7 @@ import org.bukkit.Sound;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 /** 每种房间给的选择：祝福、遗物、宝箱、商店、营地、奇遇。 */
@@ -25,7 +26,7 @@ final class Rewards {
             return;
         }
         for (int skip = run.startFloor - 1; skip >= 10; skip -= 10) {
-            m.earn(80);
+            m.gift(80);
             for (int i = 0; i < 4; i++) {
                 m.queue.add(() -> blessing(m, "&d高层起点：选一个珍品祝福", 100, false));
             }
@@ -161,8 +162,9 @@ final class Rewards {
     static Choice relic(Member m, String title, int n) {
         List<Relic> l = relics(m, n);
         if (l.isEmpty()) {
-            m.earn(80);
-            m.say("遗物都拿齐了，换成 80 塔币");
+            int full = m.run.cfg().getInt("coins.relic-full", 20);
+            m.earn(full);
+            m.say("遗物都拿齐了，换成 " + full + " 塔币");
             return null;
         }
         Choice c = new Choice(title);
@@ -206,43 +208,63 @@ final class Rewards {
             return false;
         }
         m.coins -= price;
+        m.spent += price;
         m.player.playSound(m.player, Sound.ENTITY_VILLAGER_YES, 0.7f, 1f);
         return true;
     }
 
-    /** 商店里的东西买了不关界面，变成已售出。 */
-    private static void sell(Choice c, Member m, Material icon, int amount, String name, List<String> text, int price, Runnable buy) {
+    /** 商店里的东西买了不关界面，变成已售出。价钱会变（祝福越买越贵、买到商会徽章），每次打开重新写。 */
+    private static void sell(Choice c, Member m, Material icon, int amount, String name, List<String> text, IntSupplier price, Runnable buy) {
         int at = c.options.size();
         List<String> lore = new ArrayList<>(text);
-        lore.add("");
-        lore.add("&f价钱：&e" + price + " 塔币 &7（你有 " + m.coins + "）");
         c.add(icon, amount, name, lore, false, () -> {
-            if (pay(m, price)) {
+            if (pay(m, price.getAsInt())) {
                 buy.run();
                 c.options.set(at, new Choice.Option(Material.GRAY_DYE, 1, "&8已售出", List.of(), false, null));
             }
             return false;
         });
+        c.refresh.add(() -> {
+            lore.clear();
+            lore.addAll(text);
+            lore.add("");
+            lore.add("&f价钱：&e" + price.getAsInt() + " 塔币 &7（你有 " + m.coins + "）");
+        });
+    }
+
+    private static int price(Member m, int base) {
+        return (int) (base * (m.has(Relic.HUIZHANG) ? 0.7 : 1));
     }
 
     private static Choice shop(Member m) {
-        double off = m.has(Relic.HUIZHANG) ? 0.7 : 1;
         int extra = m.run.floor() / 10 * 10;
-        Choice c = new Choice("&a商人 · 塔币只在这一局有用");
+        int step = m.run.cfg().getInt("coins.bless-step", 10);
+        Choice c = new Choice("&a商人 · 祝福越买越贵");
         for (Bless b : draw(m, 3)) {
             boolean rare = !b.fusion() && m.level(b) + 2 <= b.max() && RND.nextInt(100) < 25;
             int lv = rare ? 2 : 1;
             int now = m.level(b);
-            sell(c, m, b.icon, now + lv, (rare ? "&6&l珍品 " : "") + b.title, List.of(b.schoolText(), "",
-                    b.fusion() ? b.describe(1) : "&f买了变 &a" + (now + lv) + " 级&f：" + b.describe(Math.min(b.max(), now + lv))),
-                    (int) (((rare || b.fusion() ? 85 : 50) + extra) * off), () -> m.gain(b, lv));
+            List<String> text = new ArrayList<>(List.of(b.schoolText(), "",
+                    b.fusion() ? b.describe(1) : "&f买了变 &a" + (now + lv) + " 级&f：" + b.describe(Math.min(b.max(), now + lv))));
+            if (step > 0) {
+                text.add("&7这一局每买一个祝福，后面的祝福贵 " + step + " 塔币");
+            }
+            sell(c, m, b.icon, now + lv, (rare ? "&6&l珍品 " : "") + b.title, text,
+                    () -> price(m, (rare || b.fusion() ? 85 : 50) + extra + m.bought * step), () -> {
+                        m.bought++;
+                        m.gain(b, lv);
+                    });
         }
         for (Relic r : relics(m, 1)) {
-            sell(c, m, r.icon, 1, r.title, List.of("&7" + r.desc), (int) ((110 + extra) * off), () -> m.gain(r));
+            sell(c, m, r.icon, 1, r.title, List.of("&7" + r.desc), () -> price(m, 110 + extra), () -> m.gain(r));
         }
-        sell(c, m, Material.GLISTERING_MELON_SLICE, 1, "&c治疗", List.of("&f回复一半生命"), (int) (30 * off),
+        sell(c, m, Material.GLISTERING_MELON_SLICE, 1, "&c治疗", List.of("&f回复一半生命"), () -> price(m, 30),
                 () -> m.heal(m.maxHealth() * 0.5));
-        sell(c, m, Material.QUARTZ, 1, "&f重抽券", List.of("&f选祝福时能换一批，用一次"), (int) (20 * off), () -> m.rerolls++);
+        sell(c, m, Material.QUARTZ, 1, "&f重抽券", List.of("&f重抽次数 +1", "&f在这里点下面的「换一批」换掉整店的货，", "&f或者留着，选祝福时换一批"), () -> price(m, 20), () -> {
+            m.rerolls++;
+            m.say("&a重抽次数 " + m.rerolls + "&f，点下面的「换一批」就能换货，也能留到选祝福时用");
+        });
+        c.reroll = () -> shop(m);
         c.fallback = c.options.size();
         c.add(Material.OAK_DOOR, 1, "&a&l离开商店", List.of("&f继续往上爬"), false, () -> true);
         return c;
@@ -305,7 +327,7 @@ final class Rewards {
                     }
                     boolean win = RND.nextBoolean();
                     if (win) {
-                        m.coins += 130;
+                        m.add(130);
                     }
                     m.say(win ? "&a赢了！&f塔币 &e" + m.coins : "&c输了……&f塔币 &e" + m.coins);
                     return true;

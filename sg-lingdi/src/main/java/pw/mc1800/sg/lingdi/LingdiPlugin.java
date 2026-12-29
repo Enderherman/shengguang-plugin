@@ -13,6 +13,9 @@ public final class LingdiPlugin extends JavaPlugin {
     private static LingdiPlugin me;
 
     private Flight flight;
+    private Hoppers hoppers;
+    private Range range;
+    private Extra extra;
 
     @Override
     public void onEnable() {
@@ -23,6 +26,12 @@ public final class LingdiPlugin extends JavaPlugin {
         flight = new Flight(this);
         Bukkit.getPluginManager().registerEvents(flight, this);
         flight.start();
+        hoppers = new Hoppers(this);
+        Bukkit.getPluginManager().registerEvents(hoppers, this);
+        hoppers.start();
+        range = new Range(this);
+        Bukkit.getPluginManager().registerEvents(range, this);
+        extra = new Extra(this);
         // 等所有世界和领地都载好再补
         Bukkit.getScheduler().runTask(this, () -> Height.raise(this));
         getLogger().info("领地飞行已启用：" + getConfig().getStringList("fly.worlds") + "；地皮面板" + (plots() ? "已启用" : "没启用（没装 PlotSquared）"));
@@ -37,6 +46,18 @@ public final class LingdiPlugin extends JavaPlugin {
 
     static Flight flight() {
         return me.flight;
+    }
+
+    static Range range() {
+        return me.range;
+    }
+
+    static Extra extra() {
+        return me.extra;
+    }
+
+    static Hoppers hoppers() {
+        return me.hoppers;
     }
 
     /** 过一会儿再做，人走了就不做。 */

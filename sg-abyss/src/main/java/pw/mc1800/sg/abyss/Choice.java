@@ -33,6 +33,8 @@ final class Choice {
     final List<Option> options = new ArrayList<>();
     /** 到时间没选时替他选哪个，-1 = 随机。 */
     int fallback = -1;
+    /** 每次打开界面前跑一遍，商店用它更新价钱。 */
+    final List<Runnable> refresh = new ArrayList<>();
     /** 不为空就能重抽。 */
     Supplier<Choice> reroll;
 
