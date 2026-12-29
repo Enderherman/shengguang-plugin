@@ -359,7 +359,8 @@ public final class AbyssPlugin extends JavaPlugin {
         }
         shards *= 1 + r.heat * getConfig().getDouble("heat.shards", 0.15) + m.talent(Talent.SOUGUA) / 100.0;
         long pay = Math.round(gold);
-        int got = (int) Math.round(shards);
+        int left = cleared >= r.startFloor ? m.leftoverShards() : 0;
+        int got = (int) Math.round(shards) + left;
         boolean any = cleared >= r.startFloor;
         int before = any ? store.record(p, cleared) : store.best(id);
         if (got > 0) {
@@ -390,7 +391,8 @@ public final class AbyssPlugin extends JavaPlugin {
         if (heatUp) {
             store.raiseHeat(id, r.heat + 1);
         }
-        getLogger().info(log + "，金币 " + pay + "，碎片 " + got);
+        getLogger().info(log + "，金币 " + pay + "，碎片 " + got + "（塔币换 " + left + "），塔币 送 " + m.gift + " 赚 " + m.earned
+                + " 花 " + m.spent + " 剩 " + m.coins + "，买祝福 " + m.bought);
         if (why == End.QUIT) {
             return;
         }
@@ -401,6 +403,9 @@ public final class AbyssPlugin extends JavaPlugin {
         p.sendMessage(Text.c("&f本局祝福：" + blessText));
         p.sendMessage(Text.c("&f本局遗物：" + relicText));
         p.sendMessage(Text.c("&f获得 &6" + Text.num(pay) + " 金币 &f和 &d" + got + " 深渊碎片 &7（共 " + Text.num(store.shards(id)) + "）"));
+        if (left > 0) {
+            p.sendMessage(Text.c("&7其中 " + left + " 碎片是剩下的塔币换的"));
+        }
         for (String t : texts) {
             p.sendMessage(Text.c("&f首领奖励：&d" + t));
         }

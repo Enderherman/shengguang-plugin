@@ -215,11 +215,20 @@ final class Menus {
 
     private static final int[][] SPOTS = {{}, {13}, {11, 15}, {11, 13, 15}, {10, 12, 14, 16}};
 
+    /** 塔币怎么花、剩下的怎么算。 */
+    private static List<String> coinLore(Member m) {
+        int each = m.run.cfg().getInt("coins.per-shard", 50);
+        return each <= 0 ? List.of("&f在商人那里花，这一局结束就没了") : List.of("&f在商人那里花",
+                "&f局终剩的每 &e" + each + " &f个换 1 深渊碎片，最多换 &d" + m.run.cfg().getInt("coins.shards-max", 20),
+                "&7开局送的塔币不能换");
+    }
+
     static void choice(Member m) {
         Choice c = m.current;
         if (c == null) {
             return;
         }
+        c.refresh.forEach(Runnable::run);
         int n = c.options.size();
         boolean big = n > 4;
         Page g = new Page(big ? 36 : 27, c.title, Material.PURPLE_STAINED_GLASS_PANE);
@@ -230,7 +239,7 @@ final class Menus {
             g.put(slot, o.icon, o.amount, o.name, o.lore, o.glow, () -> m.run.pick(m, c, at));
         }
         int row = big ? 27 : 18;
-        g.put(row + 3, Material.GOLD_NUGGET, "&e塔币 " + m.coins, List.of("&f在商人那里花，这一局结束就没了"), null);
+        g.put(row + 3, Material.GOLD_NUGGET, "&e塔币 " + m.coins, coinLore(m), null);
         if (c.reroll != null) {
             g.put(row + 5, m.rerolls > 0 ? Material.QUARTZ : Material.GRAY_DYE, "&f换一批 &7（还能换 " + m.rerolls + " 次）",
                     List.of("&e点击重抽"), () -> m.run.reroll(m, c));

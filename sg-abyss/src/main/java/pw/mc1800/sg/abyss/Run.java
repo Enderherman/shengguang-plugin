@@ -221,7 +221,7 @@ final class Run {
         return room >= 0 && l.getWorld().equals(world) && Arena.inside(l, slot, room);
     }
 
-    private FileConfiguration cfg() {
+    FileConfiguration cfg() {
         return plugin.getConfig();
     }
 
@@ -513,7 +513,7 @@ final class Run {
     }
 
     private Foe spawn(Kind k, Location at, boolean elite, Set<Affix> affixes) {
-        double hp = baseHp(floor) * k.hp * (k.boss() ? cfg().getDouble("difficulty.boss-hp", 16) * (1 + (alive().size() - 1)
+        double hp = baseHp(floor) * k.hp * (k.boss() ? cfg().getDouble("difficulty.boss-hp", 24) * (1 + (alive().size() - 1)
                 * cfg().getDouble("team.boss-extra", 0.25)) : elite ? cfg().getDouble("difficulty.elite-hp", 5) : 1);
         double dmg = baseDamage(floor) * k.dmg * (k.boss() ? cfg().getDouble("difficulty.boss-damage", 1.4) : elite ? 1.25 : 1);
         boolean wild = affixes.contains(Affix.KUANGBAO);

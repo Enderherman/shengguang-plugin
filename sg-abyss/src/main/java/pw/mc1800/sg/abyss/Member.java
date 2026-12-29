@@ -45,6 +45,13 @@ final class Member {
     final Set<Relic> unlocked;
 
     int coins;
+    /** 开局白送的塔币，局终不能换碎片，免得反复进出刷。 */
+    int gift;
+    /** 这一局赚的、花的塔币，写进结算日志。 */
+    int earned;
+    int spent;
+    /** 在商人那里买过几个祝福，越买越贵。 */
+    int bought;
     int rerolls;
     /** 还能原地站起几次，存的是恢复生命的百分比。 */
     final Deque<Integer> revives = new ArrayDeque<>();
@@ -77,7 +84,7 @@ final class Member {
         UUID id = player.getUniqueId();
         this.talents = plugin.store().talents(id);
         this.unlocked = plugin.store().unlocked(id);
-        coins = talent(Talent.XINGNANG);
+        gift(talent(Talent.XINGNANG));
         rerolls = talent(Talent.HUIYAN);
         if (talent(Talent.JIANREN) > 0) {
             revives.add(30);
@@ -211,7 +218,24 @@ final class Member {
     }
 
     void earn(int n) {
-        coins += Math.round(n * (has(Relic.TANLAN) ? 1.4f : 1f));
+        add(Math.round(n * (has(Relic.TANLAN) ? 1.4f : 1f)));
+    }
+
+    /** 不吃遗物加成的塔币。 */
+    void add(int n) {
+        coins += n;
+        earned += n;
+    }
+
+    void gift(int n) {
+        coins += n;
+        gift += n;
+    }
+
+    /** 剩下的塔币局终能换多少碎片。 */
+    int leftoverShards() {
+        int each = plugin.getConfig().getInt("coins.per-shard", 50);
+        return each <= 0 ? 0 : Math.min(plugin.getConfig().getInt("coins.shards-max", 20), Math.max(0, coins - gift) / each);
     }
 
     // ---------- 属性 ----------
