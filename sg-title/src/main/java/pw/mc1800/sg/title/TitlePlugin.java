@@ -1,5 +1,6 @@
 package pw.mc1800.sg.title;
 
+import me.clip.placeholderapi.PlaceholderAPI;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
@@ -59,6 +60,11 @@ public final class TitlePlugin extends JavaPlugin implements Listener {
                     + " uuid CHAR(36) NOT NULL PRIMARY KEY, name VARCHAR(16) NOT NULL, title VARCHAR(32) NULL,"
                     + " updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
                     + ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+    ), List.of(
+            "CREATE TABLE IF NOT EXISTS sg_title_chat ("
+                    + " uuid CHAR(36) NOT NULL, part VARCHAR(16) NOT NULL, name VARCHAR(16) NOT NULL, shown TINYINT(1) NOT NULL,"
+                    + " updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,"
+                    + " PRIMARY KEY (uuid, part)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
     ));
 
     private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.legacyAmpersand();
@@ -73,13 +79,19 @@ public final class TitlePlugin extends JavaPlugin implements Listener {
     /** 效果每次给 30 秒、剩不到 15 秒就续，摘掉称号后最多 30 秒自己消失 */
     private static final int EFFECT_TICKS = 600;
 
+    /** 聊天里名字前面的一段（公会、军衔、婚姻），玩家能自己开关。text 里可以写别的插件的变量。 */
+    record Part(String id, String name, Material icon, String text, boolean shown) {}
+
     static final class State {
+        /** 只记玩家自己点过的，没点过的按配置里的默认 */
+        final Map<String, Boolean> chat = new ConcurrentHashMap<>();
         final Set<String> owned = new LinkedHashSet<>();
         String selected; // null = 不用称号
     }
 
     private Database db;
     private final Map<String, Def> defs = new LinkedHashMap<>();
+    private final Map<String, Part> parts = new LinkedHashMap<>();
     private final Map<UUID, State> cache = new ConcurrentHashMap<>();
 
     @Override
@@ -106,6 +118,13 @@ public final class TitlePlugin extends JavaPlugin implements Listener {
 
     private void loadDefs() {
         defs.clear();
+        parts.clear();
+        ConfigurationSection cp = getConfig().getConfigurationSection("chat-parts");
+        if (cp != null) for (String id : cp.getKeys(false)) {
+            Material m = Material.matchMaterial(cp.getString(id + ".icon", "NAME_TAG"));
+            parts.put(id, new Part(id, cp.getString(id + ".name", id), m == null ? Material.NAME_TAG : m,
+                    cp.getString(id + ".text", ""), cp.getBoolean(id + ".default", true)));
+        }
         ConfigurationSection s = getConfig().getConfigurationSection("titles");
         if (s == null) return;
         for (String id : s.getKeys(false)) {
@@ -216,6 +235,10 @@ public final class TitlePlugin extends JavaPlugin implements Listener {
                 ps.setString(1, id.toString());
                 try (ResultSet rs = ps.executeQuery()) { if (rs.next()) st.selected = rs.getString(1); }
             }
+            try (PreparedStatement ps = c.prepareStatement("SELECT part, shown FROM sg_title_chat WHERE uuid=?")) {
+                ps.setString(1, id.toString());
+                try (ResultSet rs = ps.executeQuery()) { while (rs.next()) st.chat.put(rs.getString(1), rs.getBoolean(2)); }
+            }
             return st;
         }).whenComplete((st, err) -> {
             if (err != null) { db.logError("读取称号", err); return; }
@@ -228,6 +251,68 @@ public final class TitlePlugin extends JavaPlugin implements Listener {
         State st = cache.get(id);
         if (st == null || st.selected == null || !st.owned.contains(st.selected)) return null;
         return defs.get(st.selected);
+    }
+
+    // ------------------------------------------------------------ 聊天显示设置
+
+    boolean shown(UUID id, Part part) {
+        State st = cache.get(id);
+        return st == null ? part.shown() : st.chat.getOrDefault(part.id(), part.shown());
+    }
+
+    /** 聊天格式用：这一段开着就返回内容（里面的变量已换好），关掉返回空；没有这一段返回 null。 */
+    String chatPart(OfflinePlayer p, String id) {
+        Part part = parts.get(id);
+        if (part == null) return null;
+        return shown(p.getUniqueId(), part) ? PlaceholderAPI.setPlaceholders(p, part.text()) : "";
+    }
+
+    private void toggle(Player p, Part part) {
+        State st = cache.get(p.getUniqueId());
+        if (st == null) return;
+        boolean on = !shown(p.getUniqueId(), part);
+        st.chat.put(part.id(), on);
+        UUID id = p.getUniqueId(); String name = p.getName();
+        db.update(c -> {
+            try (PreparedStatement ps = c.prepareStatement("INSERT INTO sg_title_chat (uuid,part,name,shown) VALUES (?,?,?,?)"
+                    + " ON DUPLICATE KEY UPDATE name=VALUES(name), shown=VALUES(shown)")) {
+                ps.setString(1, id.toString()); ps.setString(2, part.id()); ps.setString(3, name); ps.setBoolean(4, on);
+                ps.executeUpdate();
+            }
+        }).exceptionally(t -> { db.logError("保存聊天显示设置", t); return null; });
+    }
+
+    void openChat(Player p) {
+        UUID id = p.getUniqueId();
+        if (cache.get(id) == null) { p.sendMessage(c(prefix() + "&c数据还在读取，稍等一下再试。")); load(id); return; }
+        Holder h = new Holder();
+        Inventory inv = Bukkit.createInventory(h, 27, c("&6&l聊天显示设置"));
+        h.inv = inv;
+        for (int i = 0; i < 27; i++) {
+            h.slots.add(null);
+            if (i < 9 || i >= 18) inv.setItem(i, icon(Material.ORANGE_STAINED_GLASS_PANE, " ", false));
+        }
+        Def cur = current(id);
+        StringBuilder look = new StringBuilder(cur == null ? "" : cur.display() + "&r ");
+        int slot = 11;
+        for (Part part : parts.values()) {
+            if (slot > 17) break;
+            boolean on = shown(id, part);
+            String mine = PlaceholderAPI.setPlaceholders(p, part.text()).replace('§', '&');
+            if (on) look.append(mine);
+            inv.setItem(slot, icon(part.icon(), "&e&l" + part.name(), on, "",
+                    "&f你的：" + (mine.isBlank() ? "&f无" : mine), "&f现在：" + (on ? "&a显示" : "&c不显示"), "",
+                    on ? "&e点击关掉" : "&e点击打开"));
+            h.slots.set(slot, "#part:" + part.id());
+            slot += 2;
+        }
+        inv.setItem(18, icon(Material.ARROW, "&a返回我的称号", false));
+        h.slots.set(18, "#titles");
+        inv.setItem(22, icon(Material.WRITABLE_BOOK, "&e&l别人看到的样子", false, "", look + "&f" + p.getName() + " &7» &f你好", "",
+                "&f只影响聊天里名字前面的字，", "&f公会、军衔、婚姻本身不变，各区通用。", "&f称号在「我的称号」里换或取下。"));
+        inv.setItem(26, icon(Material.OAK_DOOR, "&a关闭", false));
+        h.slots.set(26, "#close");
+        p.openInventory(inv);
     }
 
     String noneText() { return getConfig().getString("none-text", "&f无"); }
@@ -357,6 +442,11 @@ public final class TitlePlugin extends JavaPlugin implements Listener {
         h.slots.set(last - 9 + 3, "");
         inv.setItem(last - 9 + 4, icon(Material.BOOK, "&e&l当前称号",
                 false, "", cur == null ? noneText() : cur.display(), "", "&f已拥有 &a" + st.owned.size() + " &f/ &a" + defs.size()));
+        if (!parts.isEmpty()) {
+            inv.setItem(last - 9 + 6, icon(Material.WRITABLE_BOOK, "&e&l聊天显示设置", false, "",
+                    "&f选择聊天里要不要显示你的", "&f" + String.join("、", parts.values().stream().map(Part::name).toList()), "", "&e点击设置"));
+            h.slots.set(last - 9 + 6, "#chat");
+        }
         inv.setItem(last - 9 + 5, icon(Material.OAK_DOOR, "&a关闭", false));
         h.slots.set(last - 9 + 5, "#close");
         p.openInventory(inv);
@@ -377,6 +467,14 @@ public final class TitlePlugin extends JavaPlugin implements Listener {
         String v = h.slots.get(s);
         if (v == null) return;
         if ("#close".equals(v)) { p.closeInventory(); return; }
+        if ("#chat".equals(v)) { openChat(p); return; }
+        if ("#titles".equals(v)) { open(p); return; }
+        if (v.startsWith("#part:")) {
+            Part part = parts.get(v.substring(6));
+            if (part != null) toggle(p, part);
+            openChat(p);
+            return;
+        }
         select(p, v.isEmpty() ? null : v);
         open(p);
     }
@@ -387,6 +485,10 @@ public final class TitlePlugin extends JavaPlugin implements Listener {
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (command.getName().equalsIgnoreCase("chenghao")) {
             if (sender instanceof Player p) open(p);
+            return true;
+        }
+        if (command.getName().equalsIgnoreCase("qianzhui")) {
+            if (sender instanceof Player p && !parts.isEmpty()) openChat(p);
             return true;
         }
         if (!sender.hasPermission("sg.title.admin")) return true;
