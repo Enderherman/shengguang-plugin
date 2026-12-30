@@ -7,7 +7,7 @@ import org.bukkit.OfflinePlayer;
  * %sgquest_fish_state% %sgquest_fish_top_1% %sgquest_fish_last_1% %sgquest_fish_me%
  * %sgquest_build_top_1% %sgquest_build_last_1% %sgquest_build_next%
  * %sgquest_daily_done% %sgquest_daily_total% %sgquest_city_name% %sgquest_city_state%
- * %sgquest_bounty_1% %sgquest_bounty_1_top% %sgquest_bounty_left% %sgquest_progress%
+ * %sgquest_bounty_1% %sgquest_bounty_1_top% %sgquest_bounty_left% %sgquest_progress% %sgquest_now% %sgquest_ready%
  */
 final class Papi extends PlaceholderExpansion {
 
@@ -74,6 +74,10 @@ final class Papi extends PlaceholderExpansion {
             if (p.equals("daily_total") || p.equals("daily_done")) {
                 org.bukkit.entity.Player on = player == null ? null : player.getPlayer();
                 return on == null || !pl.daily.enabled() ? "0" : String.valueOf(p.endsWith("done") ? pl.daily.claimed(on) : pl.daily.size(on));
+            }
+            if (p.equals("now") || p.equals("ready")) {
+                org.bukkit.entity.Player on = player == null ? null : player.getPlayer();
+                return on == null ? "" : p.equals("now") ? pl.nowText(on) : String.valueOf(pl.readyCount(on));
             }
             if (p.equals("city_name")) {
                 return pl.daily.cityName();

@@ -339,7 +339,7 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
         PData d = data(p);
         int n = 0;
         for (Quest q : quests.values()) {
-            if (!q.repeatable() && status(q, d) == St.OPEN && q.conds.stream().allMatch(c -> c.met(this, p, d))) {
+            if (!q.repeatable() && !guide.manages(p, q) && status(q, d) == St.OPEN && q.conds.stream().allMatch(c -> c.met(this, p, d))) {
                 n++;
             }
         }
@@ -415,7 +415,9 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
 
     void openNewbie(Player p) {
         Chapter c = newbieChapter();
-        if (c == null) {
+        if (guide.enabled()) {
+            guide.open(p);
+        } else if (c == null) {
             openMain(p);
         } else {
             openChapter(p, c);
@@ -450,17 +452,20 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
     /** 记录玩家用过的指令（type: command 条件用）。 */
     @EventHandler(ignoreCancelled = true)
     public void onCmd(org.bukkit.event.player.PlayerCommandPreprocessEvent e) {
-        String m = e.getMessage();
-        if (m.length() < 2) {
-            return;
+        if (e.getMessage().length() >= 2) {
+            recordCommand(e.getPlayer(), e.getMessage().substring(1));
         }
-        String[] a = m.substring(1).trim().split("\\s+", 3);
+    }
+
+    /** cmd 不带斜杠。 */
+    void recordCommand(Player p, String cmd) {
+        String[] a = cmd.trim().split("\\s+", 3);
         String base = a[0].toLowerCase(Locale.ROOT);
         int colon = base.indexOf(':');
         if (colon >= 0) {
             base = base.substring(colon + 1);
         }
-        PData d = data(e.getPlayer());
+        PData d = data(p);
         if (d.commands.add(base)) {
             d.dirty = true;
         }
@@ -897,6 +902,23 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
         p.openInventory(inv);
     }
 
+    /** 主菜单用：现在该做的主线任务，如「第一章 · 安家落户 3/14：村塾报到」。 */
+    String nowText(Player p) {
+        PData d = data(p);
+        for (Chapter c : chapters.values()) {
+            if (chapterLock(c, d) != null) {
+                continue;
+            }
+            for (Quest q : c.quests) {
+                if (!q.repeatable() && status(q, d) == St.OPEN) {
+                    long done = c.quests.stream().filter(x -> d.done.containsKey(x.id)).count();
+                    return strip(c.name) + " " + done + "/" + c.quests.size() + "：" + strip(q.name);
+                }
+            }
+        }
+        return "都做完了";
+    }
+
     static String strip(String s) {
         return s.replaceAll("&[0-9a-fk-or]", "");
     }
@@ -925,6 +947,8 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
             }
         } else if (act.equals("main")) {
             openMain(p);
+        } else if (act.startsWith("guide:")) {
+            guide.click(p, act.substring(6));
         } else if (act.startsWith("link:")) {
             clickLink(p, act.substring(5), e.isRightClick());
         } else if (act.equals("all")) {
@@ -1018,13 +1042,16 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
         return status(q, d) == St.OPEN && q.conds.stream().allMatch(c -> !c.take && c.met(this, p, d));
     }
 
-    private void claimAllButton(Player p, Inventory inv, Holder h) {
+    /** 现在能领的奖励份数（和「一键领取」一样算）。 */
+    int readyCount(Player p) {
         PData d = data(p);
         int n = (int) quests.values().stream().filter(q -> ready(p, q, d)).count();
         n += (int) chapters.values().stream().filter(c -> chapterReady(c, d)).count();
-        if (daily.enabled()) {
-            n += daily.claimable(p);
-        }
+        return daily.enabled() ? n + daily.claimable(p) : n;
+    }
+
+    private void claimAllButton(Player p, Inventory inv, Holder h) {
+        int n = readyCount(p);
         List<String> lore = new ArrayList<>();
         lore.add(n > 0 ? "&f现在有 &e" + n + " &f份奖励能领" : "&7现在没有能领的奖励");
         lore.add("&f任务、章节奖励、委托一起领");
@@ -1215,7 +1242,13 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
                 case "diaoyu" -> fishing.open(p);
                 case "weituo" -> daily.show(p, args.length > 0 && args[0].equals("zhou") ? Daily.WEEK : Daily.DAY);
                 case "cangbaotu" -> treasure.open(p);
-                case "xinshou" -> openNewbie(p);
+                case "xinshou" -> {
+                    if (guide.enabled() && args.length > 0 && (args[0].equalsIgnoreCase("on") || args[0].equalsIgnoreCase("off"))) {
+                        guide.toggle(p, args[0].equalsIgnoreCase("on"));
+                    } else {
+                        openNewbie(p);
+                    }
+                }
                 default -> openMain(p);
             }
             return true;
