@@ -3,7 +3,9 @@ package pw.mc1800.sg.taoyuan;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /** 一个收集包：要哪些东西、交了多少、每个人出了几成力。 */
 final class Pack {
@@ -25,6 +27,11 @@ final class Pack {
 
     int left(String item) {
         return Math.max(0, need.getOrDefault(item, 0) - have.getOrDefault(item, 0));
+    }
+
+    /** 还没交满的几样。 */
+    Set<String> open() {
+        return need.keySet().stream().filter(k -> left(k) > 0).collect(Collectors.toSet());
     }
 
     boolean done() {

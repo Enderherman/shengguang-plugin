@@ -141,13 +141,28 @@ final class Items {
         return amount - left;
     }
 
+    /** 做菜时能顶替它的东西，写在 kitchen.accept 里。 */
+    List<String> alike(String id) {
+        return plugin.getConfig().getStringList("kitchen.accept." + id).stream().filter(k -> Material.getMaterial(k) != null).toList();
+    }
+
+    /** 连同能顶替的一起数。 */
+    int countAlike(Player p, String id) {
+        return count(p, id) + alike(id).stream().mapToInt(k -> count(p, k)).sum();
+    }
+
     boolean takeAll(Player p, Map<String, Integer> cost, int times) {
         for (var e : cost.entrySet()) {
-            if (count(p, e.getKey()) < e.getValue() * times) {
+            if (countAlike(p, e.getKey()) < e.getValue() * times) {
                 return false;
             }
         }
-        cost.forEach((k, n) -> take(p, k, n * times));
+        cost.forEach((k, n) -> {
+            int left = n * times - take(p, k, n * times);
+            for (String other : alike(k)) {
+                left -= left > 0 ? take(p, other, left) : 0;
+            }
+        });
         return true;
     }
 

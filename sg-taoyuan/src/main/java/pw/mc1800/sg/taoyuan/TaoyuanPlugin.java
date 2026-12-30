@@ -199,6 +199,15 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
         return project.opened(id);
     }
 
+    /** 楼盖好了，但这个人还没交够材料。是就打开补交界面。 */
+    private boolean lacks(Player p, String id) {
+        if (!project.opened(id) || project.enough(id, p.getUniqueId())) {
+            return false;
+        }
+        openMakeup(p, id);
+        return true;
+    }
+
     boolean aura() {
         return aura;
     }
@@ -338,12 +347,12 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
         if (project.open() || kitchen.open()) {
             Bukkit.getScheduler().runTaskLater(this, () -> {
                 if (p.isOnline()) {
-                    p.sendMessage(project.hint(kitchen.open()));
+                    p.sendMessage(project.hint(kitchen.open(), p));
                 }
             }, 200); // 等进服的欢迎消息刷完
         }
-        if (project.xpBonus() > 0) {
-            p.sendMessage(Text.c("&6[共建] &a全服技能经验 +50% &f还剩 " + Math.max(1, (project.xpUntil() - System.currentTimeMillis()) / 3_600_000L) + " 小时。"));
+        if (project.xpBonus(p) > 0) {
+            p.sendMessage(Text.c("&6[共建] &a你的技能经验 +50% &f还剩 " + Math.max(1, (project.xpUntil() - System.currentTimeMillis()) / 3_600_000L) + " 小时。"));
         }
     }
 
@@ -479,7 +488,8 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
         String cmd = npcCommand(e.getRightClicked());
         if (cmd != null) {
             e.setCancelled(true);
-            if (e.getHand() == EquipmentSlot.HAND) {
+            String home = npcs.entrySet().stream().filter(n -> e.getRightClicked().equals(n.getValue())).map(n -> getConfig().getString("npcs." + n.getKey() + ".need", "")).findFirst().orElse("");
+            if (e.getHand() == EquipmentSlot.HAND && (home.isEmpty() || !lacks(e.getPlayer(), home))) {
                 e.getPlayer().performCommand(cmd);
             }
         }
@@ -543,10 +553,12 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
         List<Component> top = new ArrayList<>(List.of(
                 Text.c("&f大家一起交材料，把主城的房子一座座盖起来。"),
                 Text.c("&f盖好一座，就多一样玩法。"),
+                Text.c("&f自己给那座楼交满 &e" + Project.percent(project.minShare()) + " &f才能用，盖好了也能补交。"),
                 Text.c("")));
         if (working) {
             top.add(Text.c("&f正在盖：&6" + project.name()));
             top.add(Text.c(Text.bar(project.progress()) + " &e" + (int) (project.progress() * 100) + "%"));
+            top.add(Text.c(project.mine(project.phase(), p.getUniqueId())));
         } else {
             top.add(Text.c("&7现在没有在盖的房子，开工会全服通知。"));
         }
@@ -581,6 +593,7 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
         int slot = 13 - ids.size() / 2;
         for (String id : ids) {
             boolean open = project.opened(id);
+            boolean enough = project.enough(id, p.getUniqueId());
             String cmd = c.getString(id + ".command", "");
             List<Component> lore = new ArrayList<>();
             c.getStringList(id + ".text").forEach(t -> lore.add(Text.c("&f" + t)));
@@ -588,21 +601,56 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
             lore.add(Text.c(""));
             if (!open) {
                 project.waiting(id).forEach(t -> lore.add(Text.c(t)));
+            } else if (!enough) {
+                lore.add(Text.c(project.mine(id, p.getUniqueId())));
+                lore.add(Text.c("&a点击补交"));
             } else {
                 lore.add(Text.c(cmd.isEmpty() ? "&a已经开张，直接过去就能用" : "&a点击打开 &7/" + cmd));
             }
             Material look = Material.valueOf(c.getString(id + ".icon"));
             g.inv.setItem(slot, Text.icon(open ? look : Material.GRAY_DYE, Text.c((open ? "&6&l" : "&7&l") + c.getString(id + ".name")), lore, open));
-            if (open && !cmd.isEmpty()) {
+            if (open && !enough) {
+                g.acts.put(slot, s -> openMakeup(p, id));
+            } else if (open && !cmd.isEmpty()) {
                 g.acts.put(slot, s -> p.performCommand(cmd));
             }
             slot++;
         }
     }
 
+    /** 楼盖好了、自己还没交够的人补交的地方，补够了直接能用。 */
+    void openMakeup(Player p, String id) {
+        String ph = project.base(id);
+        Gui g = gui(5, "&8补交 · " + project.phaseName(ph));
+        closeAct(g, 40, p);
+        back(g, 39, p);
+        g.inv.setItem(4, Text.icon(Material.CHERRY_SAPLING, Text.c("&6&l" + project.phaseName(ph)), List.of(
+                Text.c(project.mine(ph, p.getUniqueId())),
+                Text.c(""),
+                Text.c("&f下面任选，补够 &e" + Project.percent(project.minShare()) + " &f马上能用。"),
+                Text.c("&7补交只换使用资格，不分金币和宝石。")), false));
+        int slot = 20;
+        for (String pack : project.makeupPacks(ph)) {
+            g.inv.setItem(slot, project.makeupIcon(p, ph, pack));
+            g.acts.put(slot++, s -> {
+                project.makeup(p, ph, pack);
+                if (project.enough(ph, p.getUniqueId())) {
+                    openProject(p);
+                } else {
+                    openMakeup(p, ph);
+                }
+            });
+        }
+        p.openInventory(g.inv);
+    }
+
     void openKitchen(Player p) {
         if (!kitchen.open()) {
             p.sendMessage(Text.c("&6[食肆] &7食肆还没盖好，大家交齐材料就开张。输入 &a/gongjian &7看看缺什么。"));
+            return;
+        }
+        if (!kitchen.enjoys(p)) {
+            openMakeup(p, getConfig().getString("kitchen.need-phase", "shisi"));
             return;
         }
         Gui g = gui(6, "&8桃源食肆");
@@ -681,6 +729,9 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
             p.sendMessage(Text.c("&6[酒坊] &7酒坊还没开张，食肆开张一周后就能酿酒。"));
             return;
         }
+        if (lacks(p, "jiufang")) {
+            return;
+        }
         Gui g = gui(5, "&8桃源酒坊");
         closeAct(g, 40, p);
         back(g, 39, p);
@@ -734,6 +785,9 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
             p.sendMessage(Text.c("&6[珍宝阁] &7珍宝阁还没盖，轮到它的时候会开工。"));
             return;
         }
+        if (lacks(p, getConfig().getString("museum.need-phase", "zhenbao"))) {
+            return;
+        }
         List<Material> list = museum.all().stream().filter(m -> !missing || museum.donor(m) == null).toList();
         int pages = Math.max(1, Math.ceilDiv(list.size(), 36));
         int at = Math.clamp(page, 0, pages - 1);
@@ -748,7 +802,7 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
         g.inv.setItem(4, Text.icon(Material.AMETHYST_CLUSTER, Text.c("&6&l万物图鉴"), List.of(
                 Text.c("&f每种东西捐一件，全服一起点亮，图鉴上留你的名字。"),
                 Text.c(Text.bar((double) lit / all) + " &e" + lit + "&7/" + all),
-                Text.c("&f每亮一成，全服技能经验 +50% 一天"),
+                Text.c("&f每亮一成，给珍宝阁交够材料的人技能经验 +50% 一天"),
                 Text.c("&f你捐了 &e" + museum.mine(p) + " &f种")), false));
         int ready = museum.ready(p);
         g.inv.setItem(8, Text.icon(ready > 0 ? Material.CHEST : Material.HOPPER, Text.c(ready > 0 ? "&a捐出背包里的 " + ready + " 种新东西" : "&7背包里没有还缺的东西"), List.of(

@@ -67,14 +67,13 @@ final class Project {
         ConfigurationSection ps = c.getConfigurationSection("packs");
         for (String id : ps.getKeys(false)) {
             Map<String, Integer> need = new LinkedHashMap<>();
-            for (String s : ps.getStringList(id + ".need")) { // 物品 数量
-                String[] a = s.trim().split("\\s+");
-                if (!a[0].contains(":") && Material.getMaterial(a[0]) == null) {
-                    plugin.getLogger().warning("收集包 " + id + " 里没有这种物品：" + s);
-                    continue;
+            need(phase, id).forEach((item, n) -> {
+                if (!item.contains(":") && Material.getMaterial(item) == null) {
+                    plugin.getLogger().warning("收集包 " + id + " 里没有这种物品：" + item);
+                } else {
+                    need.put(item, n);
                 }
-                need.put(a[0], Integer.parseInt(a[1]));
-            }
+            });
             Pack p = new Pack(id, ps.getString(id + ".name", id), ps.getString(id + ".icon", "CHEST"), need);
             ConfigurationSection h = state.getConfigurationSection(at + "packs." + id + ".have");
             if (h != null) {
@@ -99,6 +98,174 @@ final class Project {
         state.set(done, true);
         save(p);
         plugin.getLogger().info("「" + p.name + "」的出力已按新数量补上：" + p.credit);
+    }
+
+    /** 某一期某个包要什么：物品到数量。 */
+    private Map<String, Integer> need(String ph, String pack) {
+        Map<String, Integer> out = new LinkedHashMap<>();
+        for (String s : plugin.getConfig().getStringList("phases." + ph + ".packs." + pack + ".need")) { // 物品 数量
+            String[] a = s.trim().split("\\s+");
+            out.put(a[0], Integer.parseInt(a[1]));
+        }
+        return out;
+    }
+
+    // ---------- 同类的东西也收 ----------
+
+    private ConfigurationSection group(String item) {
+        String g = plugin.getConfig().getString("accept." + item);
+        return g == null ? null : plugin.getConfig().getConfigurationSection("groups." + g);
+    }
+
+    /** 这一项收哪些东西：先是它自己，再是同组的；open 是这个包里还没交满的几样，它们留着交自己那一项。 */
+    private List<String> kinds(String item, Set<String> open) {
+        List<String> out = new ArrayList<>(List.of(item));
+        ConfigurationSection g = group(item);
+        for (String k : g == null ? List.<String>of() : g.getStringList("items")) {
+            if (!out.contains(k) && !open.contains(k) && (k.contains(":") || Material.getMaterial(k) != null)) {
+                out.add(k);
+            }
+        }
+        return out;
+    }
+
+    private Component label(String item) {
+        ConfigurationSection g = group(item);
+        if (g == null) {
+            return plugin.items().label(item);
+        }
+        return g.contains("name") ? Text.c("&f" + g.getString("name")) : Component.empty().append(plugin.items().label(item)).append(Text.c("&7（或同类）"));
+    }
+
+    private int count(Player p, String item, Set<String> open) {
+        return kinds(item, open).stream().mapToInt(k -> plugin.items().count(p, k)).sum();
+    }
+
+    private int take(Player p, String item, Set<String> open, int amount) {
+        int left = amount;
+        for (String k : kinds(item, open)) {
+            if (left > 0) {
+                left -= plugin.items().take(p, k, left);
+            }
+        }
+        return amount - left;
+    }
+
+    /** 收哪几种，写在材料下面。 */
+    private void kindsLore(String item, List<Component> lore) {
+        ConfigurationSection g = group(item);
+        if (g != null) {
+            g.getStringList("text").forEach(t -> lore.add(Text.c("&7   " + t)));
+        }
+    }
+
+    // ---------- 自己交够一份，才能用那座楼 ----------
+
+    /** 加盖的房子不用交材料，跟着它前面那一期算。 */
+    String base(String id) {
+        return plugin.getConfig().getString("extras." + id + ".after", id);
+    }
+
+    double minShare() {
+        return plugin.getConfig().getDouble("enjoy.min-share", 0.05);
+    }
+
+    private List<String> packIds(String ph) {
+        ConfigurationSection c = plugin.getConfig().getConfigurationSection("phases." + ph + ".packs");
+        return c == null ? List.of() : List.copyOf(c.getKeys(false));
+    }
+
+    /** 这个人给整座楼交了几成：每个包分量一样，盖好以后补交的也算。 */
+    double share(String id, UUID who) {
+        String ph = base(id);
+        List<String> ids = packIds(ph);
+        double sum = 0;
+        for (String p : ids) {
+            sum += state.getDouble("phase." + ph + ".packs." + p + ".credit." + who);
+        }
+        return (ids.isEmpty() ? 0 : sum / ids.size()) + state.getDouble("phase." + ph + ".makeup." + who);
+    }
+
+    boolean enough(String id, UUID who) {
+        return share(id, who) >= minShare() - 1e-9;
+    }
+
+    /** 楼盖好了，而且这个人交够了。 */
+    boolean enjoys(String id, Player p) {
+        return opened(id) && enough(id, p.getUniqueId());
+    }
+
+    /** 还差的那一份，只交这一种东西要几个。 */
+    private int lack(String ph, UUID who, String pack, String item) {
+        double left = minShare() - share(ph, who);
+        Map<String, Integer> need = need(ph, pack);
+        return left <= 1e-9 ? 0 : (int) Math.ceil(left * packIds(ph).size() * need.size() * need.get(item) - 1e-6);
+    }
+
+    /** 包交满以后补自己的那一份，只收到够为止；不推进度，也不分奖励。 */
+    void makeup(Player p, String id, String pack) {
+        String ph = base(id);
+        UUID who = p.getUniqueId();
+        if (enough(ph, who)) {
+            p.sendMessage(Text.c("&6[共建] &a你已经交够了，不用再补。"));
+            return;
+        }
+        Map<String, Integer> need = need(ph, pack);
+        List<Component> gave = new ArrayList<>();
+        for (var e : need.entrySet()) {
+            int want = Math.min(lack(ph, who, pack, e.getKey()), count(p, e.getKey(), Set.of()));
+            int got = want <= 0 ? 0 : take(p, e.getKey(), Set.of(), want);
+            if (got > 0) {
+                String at = "phase." + ph + ".makeup." + who;
+                state.set(at, state.getDouble(at) + got / (double) e.getValue() / need.size() / packIds(ph).size());
+                gave.add(Text.c("&f").append(label(e.getKey())).append(Text.c(" &e×" + Text.num(got))));
+            }
+        }
+        if (gave.isEmpty()) {
+            p.sendMessage(Text.c("&6[共建] &c背包里没有这个包要的东西。&7改过名、附过魔的不收。"));
+            p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.8f);
+            return;
+        }
+        plugin.saveNow(); // 东西已经收走，马上落盘
+        Component line = Text.c("&6[共建] &f补交了 ");
+        for (int i = 0; i < gave.size(); i++) {
+            line = line.append(i == 0 ? Component.empty() : Text.c("&7、")).append(gave.get(i));
+        }
+        p.sendMessage(line.append(Text.c("&f。" + (enough(ph, who) ? "" : mine(ph, who)))));
+        p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, 1.2f);
+        reached(p, ph, false);
+    }
+
+    /** 刚好交够时说一声。 */
+    private void reached(Player p, String ph, boolean before) {
+        if (!before && enough(ph, p.getUniqueId())) {
+            p.sendMessage(Text.c("&6[共建] &a你给「" + phaseName(ph) + "」交够了！" + (opened(ph) ? "现在就能用。" : "盖好就能用。")));
+        }
+    }
+
+    /** 自己交了多少，写在菜单和提示里。 */
+    String mine(String id, UUID who) {
+        return "&f你给整座楼交了 &e" + percent(share(id, who)) + (enough(id, who) ? "&f，&a已经够用" : "&f，满 &e" + percent(minShare()) + " &f才能用");
+    }
+
+    /** 补交界面里的一个包。 */
+    ItemStack makeupIcon(Player viewer, String id, String pack) {
+        String ph = base(id);
+        UUID who = viewer.getUniqueId();
+        List<Component> lore = new ArrayList<>(List.of(Text.c("&f只交一种也行，还差：")));
+        for (String item : need(ph, pack).keySet()) {
+            lore.add(Text.c("&7· ").append(label(item)).append(Text.c(" &e" + Text.num(lack(ph, who, pack, item)) + " 个 &7背包里有 " + Text.num(count(viewer, item, Set.of())))));
+            kindsLore(item, lore);
+        }
+        lore.add(Text.c(""));
+        lore.add(Text.c("&7按上面的顺序收，够了就停"));
+        lore.add(Text.c("&a点击补交"));
+        String at = "phases." + ph + ".packs." + pack;
+        return Text.icon(Material.valueOf(plugin.getConfig().getString(at + ".icon", "CHEST")), Text.c("&6" + plugin.getConfig().getString(at + ".name", pack)), lore, false);
+    }
+
+    List<String> makeupPacks(String id) {
+        return packIds(base(id));
     }
 
     /** 开工和完工的时间。1.1.0 以前没记，第一次读到时补成现在。 */
@@ -195,7 +362,7 @@ final class Project {
         return out;
     }
 
-    private String phaseName(String id) {
+    String phaseName(String id) {
         return plugin.getConfig().getString("phases." + id + ".name", id);
     }
 
@@ -248,8 +415,16 @@ final class Project {
         return state.getLong("xp-until", 0) > System.currentTimeMillis() ? plugin.getConfig().getDouble("reward.server-xp", 0.5) : 0;
     }
 
-    /** 全服技能经验加成再加几小时。 */
-    void addXp(int hours) {
+    /** 这个人现在有没有完工的技能经验加成：要给带来加成的那座楼交够。以前没记是哪座的，大家都有。 */
+    double xpBonus(Player p) {
+        double b = xpBonus();
+        String from = state.getString("xp-from");
+        return b > 0 && (from == null || enough(from, p.getUniqueId())) ? b : 0;
+    }
+
+    /** 技能经验加成再加几小时，from 是哪座楼带来的。 */
+    void addXp(int hours, String from) {
+        state.set("xp-from", from);
         state.set("xp-until", Math.max(System.currentTimeMillis(), xpUntil()) + hours * 3_600_000L);
         plugin.dirty();
     }
@@ -285,17 +460,22 @@ final class Project {
 
     /** 把背包里这个包要的东西都交上，返回要告诉玩家的话。 */
     void donate(Player p, Pack pack) {
+        if (open() && pack.done() && !enough(phase, p.getUniqueId())) {
+            makeup(p, phase, pack.id);
+            return;
+        }
         if (!open() || pack.done()) {
             p.sendMessage(Text.c("&6[共建] &7这个包已经交满了，看看别的吧。"));
             return;
         }
+        boolean before = enough(phase, p.getUniqueId());
         List<Component> gave = new ArrayList<>();
         for (String item : pack.need.keySet()) {
-            int want = Math.min(pack.left(item), plugin.items().count(p, item));
-            int got = want <= 0 ? 0 : plugin.items().take(p, item, want);
+            int want = Math.min(pack.left(item), count(p, item, pack.open()));
+            int got = want <= 0 ? 0 : take(p, item, pack.open(), want);
             if (got > 0) {
                 pack.add(p.getUniqueId(), item, got);
-                gave.add(Text.c("&f").append(plugin.items().label(item)).append(Text.c(" &e×" + Text.num(got))));
+                gave.add(Text.c("&f").append(label(item)).append(Text.c(" &e×" + Text.num(got))));
             }
         }
         if (gave.isEmpty()) {
@@ -311,6 +491,7 @@ final class Project {
         }
         p.sendMessage(line.append(Text.c("&f，你在「" + pack.name + "&f」出力 &a" + percent(pack.credit.get(p.getUniqueId())) + "&f。")));
         p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, 1.2f);
+        reached(p, phase, before);
         if (pack.done()) {
             packDone(pack);
         }
@@ -318,7 +499,7 @@ final class Project {
 
     static String percent(double v) {
         double n = v * 100;
-        return n > 0 && n < 0.1 ? "不到 0.1%" : String.format("%.1f%%", n);
+        return n > 0 && n < 0.1 ? "不到 0.1%" : String.format("%.1f%%", Math.floor(n * 10 + 1e-6) / 10).replace(".0%", "%");
     }
 
     private void packDone(Pack pack) {
@@ -392,7 +573,7 @@ final class Project {
         state.set("phase." + phase + ".finished", true);
         state.set("phase." + phase + ".finished-at", System.currentTimeMillis());
         ConfigurationSection r = plugin.getConfig().getConfigurationSection("reward");
-        addXp(r.getInt("server-xp-hours", 72));
+        addXp(r.getInt("server-xp-hours", 72), phase);
         Set<UUID> all = new LinkedHashSet<>();
         for (Pack p : packs.values()) {
             p.credit.forEach((id, c) -> {
@@ -407,7 +588,8 @@ final class Project {
             }
         }
         plugin.saveNow();
-        say("&6&l[共建] &e" + name() + " &f盖好了！&a全服三天技能经验 +50%&f，出力满 5% 的人宝石已经发到背包。");
+        say("&6&l[共建] &e" + name() + " &f盖好了！任意一个包里出力满 5% 的人，宝石已经发到背包。");
+        say("&6[共建] &f给整座楼交满 &e" + percent(minShare()) + " &f的人，现在就能用它，还有&a三天技能经验 +50%&f。没交够的随时去 &a/gongjian &f补交，补够就有。");
         ConfigurationSection c = cfg();
         for (String s : c.getStringList("finish-say")) {
             say(s);
@@ -490,31 +672,40 @@ final class Project {
     }
 
     /** 进服时说一句：盖到哪了、还缺什么、去哪交；盖好了就说能干什么。点一下直接打开。 */
-    Component hint(boolean kitchen) {
+    Component hint(boolean kitchen, Player p) {
+        String want = plugin.getConfig().getString("kitchen.need-phase", "shisi");
+        if (kitchen && !enough(want, p.getUniqueId()) && (!open() || finished())) {
+            return Text.c("&6[桃源] &f" + phaseName(want) + "开着门。" + mine(want, p.getUniqueId()) + "&f。&a&n点这里补交").clickEvent(ClickEvent.runCommand("/chufang"));
+        }
         if (!open() || finished()) {
             String next = open() && finished() && next() != null ? "下一座" + plugin.getConfig().getString("phases." + next() + ".name") + when() + "&f。" : "";
             return Text.c("&6[桃源] &f" + (kitchen ? "食肆开着门，" + (opened("jiufang") ? "做菜、酿酒都行" : "亲手收庄稼掉的优质作物可以做菜") + "，今天的订单也能交。" : "") + next + "&a&n点这里进食肆")
                     .clickEvent(ClickEvent.runCommand("/chufang"));
         }
-        List<String> left = packs.values().stream().filter(p -> !p.done()).map(p -> p.name + " &e" + (int) (p.progress() * 100) + "%&f").toList();
-        return Text.c("&6[共建] &f" + plugin.getConfig().getString("phases." + phase + ".where", "主城南门旁") + "正在盖 &e" + name() + "&f，" + unlock() + "。还没交满的：" + String.join("、", left) + "。&a&n点这里交材料")
+        List<String> left = packs.values().stream().filter(x -> !x.done()).map(x -> x.name + " &e" + (int) (x.progress() * 100) + "%&f").toList();
+        return Text.c("&6[共建] &f" + plugin.getConfig().getString("phases." + phase + ".where", "主城南门旁") + "正在盖 &e" + name() + "&f，" + unlock() + "。还没交满的：" + String.join("、", left) + "。" + mine(phase, p.getUniqueId()) + "&f。&a&n点这里交材料")
                 .clickEvent(ClickEvent.runCommand("/gongjian"));
     }
 
     ItemStack icon(Player viewer, Pack p) {
         List<Component> lore = new ArrayList<>();
+        boolean lack = !enough(phase, viewer.getUniqueId());
         for (var e : p.need.entrySet()) {
             int have = p.have.getOrDefault(e.getKey(), 0);
-            lore.add(Text.c(have >= e.getValue() ? "&a✔ " : "&7· ").append(plugin.items().label(e.getKey()))
+            lore.add(Text.c(have >= e.getValue() ? "&a✔ " : "&7· ").append(label(e.getKey()))
                     .append(Text.c(" &e" + Text.num(have) + "&7/" + Text.num(e.getValue()))));
-            int mine = p.done() ? 0 : Math.min(p.left(e.getKey()), plugin.items().count(viewer, e.getKey()));
+            kindsLore(e.getKey(), lore);
+            int mine = p.done() ? 0 : Math.min(p.left(e.getKey()), count(viewer, e.getKey(), p.open()));
             if (mine > 0) {
                 lore.add(Text.c("&a   背包里有 " + Text.num(mine) + " 个可以交"));
+            }
+            if (lack) {
+                lore.add(Text.c("&7   只交它，你还差 &e" + Text.num(lack(phase, viewer.getUniqueId(), p.id, e.getKey())) + " &7个就能用这座楼"));
             }
         }
         lore.add(Text.c(""));
         lore.add(Text.c(Text.bar(p.progress()) + " &e" + (int) (p.progress() * 100) + "%"));
-        lore.add(Text.c("&7你的出力：&f" + percent(p.credit.getOrDefault(viewer.getUniqueId(), 0.0))));
+        lore.add(Text.c("&7你在这个包的出力：&f" + percent(p.credit.getOrDefault(viewer.getUniqueId(), 0.0))));
         List<Map.Entry<UUID, Double>> rank = p.credit.entrySet().stream()
                 .sorted(Comparator.comparingDouble((Map.Entry<UUID, Double> x) -> x.getValue()).reversed()).limit(3).toList();
         for (int i = 0; i < rank.size(); i++) {
@@ -522,7 +713,7 @@ final class Project {
             lore.add(Text.c("&7第 " + (i + 1) + " 名 &e" + n + " &7" + percent(rank.get(i).getValue())));
         }
         lore.add(Text.c(""));
-        lore.add(Text.c(p.done() ? "&a已经交满了" : "&a点击，把背包里对得上的都交进去"));
+        lore.add(Text.c(p.done() ? lack ? "&a已经交满了，点击补交你自己的那份" : "&a已经交满了" : "&a点击，把背包里对得上的都交进去"));
         return Text.icon(Material.valueOf(p.icon), Text.c("&6" + p.name), lore, p.done());
     }
 }

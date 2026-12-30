@@ -49,7 +49,10 @@ final class TbpHook implements Listener {
     public void onDrink(BrewConsumeEvent e) {
         String id = brew(e.getItem());
         Drink d = id == null ? null : plugin.drinks().get(id);
-        if (d != null) {
+        if (d != null && plugin.project().opened("jiufang") && !plugin.project().enjoys("jiufang", e.getPlayer())) {
+            e.setCancelled(true);
+            e.getPlayer().sendMessage(Text.c("&6[酒坊] &c你还没给食肆交够材料，酒坊跟着食肆算，先留着别喝。&f输入 &a/jiufang &f补交。"));
+        } else if (d != null) {
             plugin.buffs().drink(e.getPlayer(), d, brews().brewScore(e.getItem()).orElse(0.0));
         }
     }
@@ -75,6 +78,8 @@ final class TbpHook implements Listener {
         if (!plugin.project().opened("jiufang")) {
             // 方块照样能放，只是不当成酿酒的东西；锅是平常也会点的，不提示
             e.setCancelState(tell ? new CancelState.PermissionDenied(Text.c("&6[酒坊] &7酒坊还没开张，等食肆开张一周后就能酿酒了。")) : new CancelState.Cancelled());
+        } else if (e.getPlayer() != null && !plugin.project().enjoys("jiufang", e.getPlayer())) {
+            e.setCancelState(tell ? new CancelState.PermissionDenied(Text.c("&6[酒坊] &c你还没给食肆交够材料，酒坊跟着食肆算。&f输入 &a/jiufang &f补交。")) : new CancelState.Cancelled());
         } else if (e.getPlayer() != null) {
             guard(e, e.getPlayer(), e.getLocation());
         }
