@@ -1,0 +1,154 @@
+# ============================================================
+#  FakePresence – Fake-Spieler in Tab-Liste und Serverliste
+# ============================================================
+# Läuft als Plugin (Paper, Purpur, Folia, Spigot) und als Mod
+# (Fabric, Quilt, NeoForge, Forge), Minecraft 1.20.1 bis 26.x.
+# Es werden keine Entities gespawnt und keine Chunks geladen.
+# Plugin: Für die Tab-Liste wird PacketEvents benötigt.
+# Alles hier kann auch im Web-Panel geändert werden: /fakepresence web
+# Nach Änderungen von Hand: /fakepresence reload
+
+# Namenspool – aus diesen wird zufällig gezogen.
+# Nur gültige Minecraft-Namen: höchstens 16 Zeichen, nur A-Z, a-z, 0-9 und _ .
+names:
+  - Enderherman
+  - xantares
+tab-list:
+  enabled: true
+  min-online: 2
+  max-online: 2
+  change-interval-min-seconds: 3600
+  change-interval-max-seconds: 7200
+  rejoin-after-min-seconds: 60
+  rejoin-after-max-seconds: 180
+  session-min-minutes: 0
+  session-max-minutes: 0
+  latency-min: 20
+  latency-max: 60
+  latency-jitter: true
+  ping-score: true
+  join-message: "<dark_gray>[<green>+<dark_gray>] <gray><name> <dark_gray>来到了生存一区"
+  leave-message: "<dark_gray>[<red>-<dark_gray>] <gray><name> <dark_gray>离开了生存一区"
+# Echte Spieler verdrängen Fakes: wirkt natürlicher, wenn der Server sich füllt.
+real-players:
+  # Für je so viele echte Spieler ist ein Fake weniger online. 0 = aus.
+  players-per-fake-removed: 0
+  # Ab so vielen echten Spielern werden alle Fakes ausgeblendet. 0 = nie.
+  hide-all-at: 0
+
+# AFK: Ein Teil der Fakes ist zwischendurch AFK (Text hinter dem Namen in der Tab-Liste).
+afk:
+  enabled: false
+  # Ungefährer Anteil der Fakes, die gleichzeitig AFK sind (Prozent).
+  chance-percent: 0
+  # MiniMessage, wird hinter den Namen gehängt.
+  suffix: " <gray>[AFK]"
+
+# Namensgenerator: ergänzt den Namenspool um glaubwürdige Namen (z.B. Lukas_2011, xXMiaXx).
+# Mit gleichem seed entstehen immer dieselben Namen.
+name-generator:
+  enabled: false
+  count: 30
+  seed: 1
+
+# Tageszeit-Kurve: Uhrzeit (volle Stunden) -> Anzahl Fakes "min-max".
+# Solange eine Zeile passt, gilt sie statt min-online/max-online.
+schedule:
+  enabled: false
+  # Zeitzone, z.B. "Europe/Vienna". Leer = Zeitzone des Servers.
+  timezone: ""
+  times:
+    "0-7": "1-3"
+    "7-14": "2-5"
+    "14-18": "4-7"
+    "18-23": "6-10"
+    "23-24": "3-6"
+
+# Schutz: Befehle an Fake-Spieler (z.B. /msg Lukas_B hi) werden abgefangen,
+# statt "Spieler nicht gefunden" kommt diese Antwort.
+protection:
+  enabled: true
+  reply: "<gray><name> 现在不方便回复"
+  commands:
+    - msg
+    - tell
+    - w
+    - whisper
+    - m
+    - pm
+    - dm
+    - message
+    - tpa
+    - tpahere
+    - tpask
+    - call
+    - pay
+    - trade
+    - invite
+    - duel
+
+server-list:
+  enabled: true
+  # Anzahl = echte Spieler + aktuell "online" Fake-Spieler + extra
+  extra: 0
+  # 0 = unverändert lassen
+  max-players: 0
+  # Hover-Liste (Namen beim Überfahren der Spielerzahl) mit Fake-Spielern füllen
+  show-names: true
+
+skins:
+  enabled: false
+  # Minecraft-Spielernamen, deren Skin (nur die Textur!) übernommen wird.
+  # Wird einmalig über die Mojang-API geholt und in skin-cache.yml gespeichert.
+  sources:
+    - Technoblade
+    - Dream
+    - Grian
+    - Mumbo
+    - Skeppy
+    - LDShadowLady
+    - Xisuma
+    - Etho
+    - Ph1LzA
+    - Tubbo
+    - Ranboo
+    - Sapnap
+
+# Updates: beim Start und dann alle 6 Stunden bei Modrinth nach einer neuen Version suchen.
+# OPs bekommen beim Joinen einen Hinweis mit Link (Modrinth und CurseForge).
+updates:
+  check: false
+  # Neue Version automatisch laden (Prüfsumme von Modrinth wird kontrolliert).
+  # Plugin: liegt danach in plugins/update/ und wird beim nächsten Neustart eingespielt.
+  # Mod: liegt danach in config/fakepresence/update/ – alte Jar in mods/ von Hand ersetzen.
+  auto-download: false
+
+# Web-Panel zum Einstellen im Browser.
+# Login: im Spiel (als OP) oder in der Konsole /fakepresence web eingeben -> Code.
+web:
+  enabled: false
+  port: 8095
+  # 0.0.0.0 = von überall erreichbar, 127.0.0.1 = nur lokal (z.B. hinter Reverse-Proxy)
+  bind: "127.0.0.1"
+  # Adresse, die im Chat angezeigt wird, z.B. "https://panel.meinserver.at". Leer = http://<server-ip>:port
+  public-url: ""
+  # Nach so vielen Tagen wird man automatisch abgemeldet.
+  session-days: 7
+
+# ============================================================
+#  RÄNGE – Prefix und Tab-Sortierung wie bei echten Spielern
+# ============================================================
+# Jeder Fake-Spieler zieht beim Join zufällig einen Rang (gewichtet).
+# team: Name eines bestehenden Scoreboard-Teams (/team list, z.B. von LuckTAB/TAB).
+#   Die Fakes werden dort eingetragen -> Sortierung und Prefix kommen vom Team.
+#   Leer lassen oder Team existiert nicht -> prefix/suffix/sort aus dieser Config.
+# sort: Sortierschlüssel, kleiner = weiter oben in der Tab-Liste.
+# prefix/suffix: MiniMessage (<gray>, <gold>, <#FF5555>, <gradient:#f00:#00f>...)
+# name-color: Farbe des Namens (gray, white, gold, ... oder #RRGGBB)
+ranks:
+  wu:
+    weight: 1
+    team: ""
+    sort: "龘"
+    prefix: ""
+    name-color: "white"
