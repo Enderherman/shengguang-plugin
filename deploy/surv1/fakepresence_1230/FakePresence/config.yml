@@ -13,21 +13,29 @@
 names:
   - Enderherman
   - xantares
+  - William_07
+  - xiaohele
+  - Aqiu233
+  - MoYu_cat
+  - Kevin0412
+  - nuomici
+  - LittleStar_
+  - tangyuan99
 tab-list:
   enabled: true
-  min-online: 2
-  max-online: 2
-  change-interval-min-seconds: 3600
-  change-interval-max-seconds: 7200
-  rejoin-after-min-seconds: 60
-  rejoin-after-max-seconds: 180
+  min-online: 6
+  max-online: 7
+  change-interval-min-seconds: 1200
+  change-interval-max-seconds: 2700
+  rejoin-after-min-seconds: 30
+  rejoin-after-max-seconds: 120
   session-min-minutes: 0
   session-max-minutes: 0
   latency-min: 20
   latency-max: 60
   latency-jitter: true
   ping-score: true
-  join-message: "<dark_gray>[<green>+<dark_gray>] <gray><name> <dark_gray>来到了生存一区"
+  join-message: "<dark_gray>[<green>+<dark_gray>] <green>[列兵] <gray><name> <dark_gray>来到了生存一区"
   leave-message: "<dark_gray>[<red>-<dark_gray>] <gray><name> <dark_gray>离开了生存一区"
 # Echte Spieler verdrängen Fakes: wirkt natürlicher, wenn der Server sich füllt.
 real-players:
@@ -146,9 +154,9 @@ web:
 # prefix/suffix: MiniMessage (<gray>, <gold>, <#FF5555>, <gradient:#f00:#00f>...)
 # name-color: Farbe des Namens (gray, white, gold, ... oder #RRGGBB)
 ranks:
-  wu:
+  liebing:
     weight: 1
     team: ""
     sort: "龘"
-    prefix: ""
+    prefix: "<green>[列兵] "
     name-color: "white"
