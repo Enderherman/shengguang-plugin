@@ -43,7 +43,7 @@ newbie:
 # ---------------- 新人引导：第一次进服弹出「新手上路」，屏幕上方一直写着现在做什么，做到了自动发奖 ----------------
 guide:
   enabled: true
-  # 跟着哪一章走；自动只管进服不到 new-days 天、这一章没做完的人。/xinshou 谁都能开，/xinshou on|off 开关上方提示
+  # 跟着哪一章走；自动只管进服不到 new-days 天、这一章没做完的人。/xinshou 谁都能开，/xinshou on|off 自己开关引导
   chapter: anjia
   new-days: 7
   delay-ticks: 100
@@ -57,6 +57,7 @@ guide:
     - {text: "&a&l[打开新手页]", command: "/xinshou", hover: "&f现在做什么、有什么好玩的"}
     - {text: "&6&l[领一块地皮]", command: "/p auto", hover: "&f第一块免费，在上面盖家"}
     - {text: "&b&l[去资源世界]", command: "/rtp", hover: "&f砍树挖矿，两周重置一次，别在那盖家"}
+    - {text: "&7[关掉引导]", command: "/xinshou off", hover: "&f不想要引导就点这里，随时能再打开"}
   finish:
     - "&a[新手引导] &f第一章做完了，你已经站稳脚跟！后面的主线、每日委托都在 &e生存任务 &6&l[点我打开]"
   title: "&8新手上路"
@@ -73,6 +74,7 @@ guide:
     - "&f回死亡的地方：&e/dead"
     - "&f传到朋友身边：&e/tpa 名字"
     - "&f再打开这一页：&e/xinshou"
+    - "&f开关新手引导：&e/xinshou on &f/ &e/xinshou off"
     - ""
     - "&a死亡不掉落&f，放心去闯"
   # 任务 id -> bar 上方提示的一句话，command 点了执行什么，go 新手页按钮上的字，text/hover 聊天框按钮

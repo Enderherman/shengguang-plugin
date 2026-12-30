@@ -21,7 +21,7 @@ import java.util.UUID;
 /**
  * 新人引导（config.yml 的 guide）。跟着一个章节（guide.chapter）走：
  * 第一次进服弹出「新手上路」页，屏幕上方常驻一条「现在做什么」，做到了自动发奖并说下一步。
- * 只自动管注册没几天的人；/xinshou 谁都能打开，/xinshou on|off 自己开关上方那一条。
+ * 只自动管注册没几天的人；/xinshou 谁都能打开，/xinshou on|off 自己开关整个引导：关了就没有上方那一条，也不在聊天框说下一步，奖励照发。
  */
 final class Guide {
 
@@ -64,7 +64,7 @@ final class Guide {
 
     /** 做到了会自动发奖的任务，进服时不用再提醒去领。 */
     boolean manages(Player p, Quest q) {
-        return chapter(p) == q.chapter && cfg().getBoolean("auto-claim", true) && q.conds.stream().noneMatch(c -> c.take);
+        return barOn(p) && chapter(p) == q.chapter && cfg().getBoolean("auto-claim", true) && q.conds.stream().noneMatch(c -> c.take);
     }
 
     private boolean barOn(Player p) {
@@ -156,7 +156,7 @@ final class Guide {
     private void next(Player p, Chapter ch) {
         PData d = pl.data(p);
         Quest q = current(ch, d);
-        if (q == null || met(p, q, d)) {
+        if (q == null || d.guideBar < 0 || met(p, q, d)) {
             return;   // 已经做到的由 tick 发奖或提醒
         }
         Component line = Text.c("&a[新手引导] &f下一步：" + q.name + " &7" + how(q) + " ");
@@ -185,7 +185,7 @@ final class Guide {
                 }
                 ch = chapter(p);
                 q = ch == null ? null : current(ch, d);
-            } else if (!q.id.equals(told.put(p.getUniqueId(), q.id))) {
+            } else if (d.guideBar >= 0 && !q.id.equals(told.put(p.getUniqueId(), q.id))) {
                 p.sendMessage(Text.c("&a[新手引导] &f「" + QuestPlugin.strip(q.name) + "」做到了！ "
                                 + (auto ? "&e背包空出 3 格就自动发奖 " : ""))
                         .append(button("&6&l[点我领奖]", "/xinshou", "&f打开新手页领奖")));
@@ -243,8 +243,8 @@ final class Guide {
             d.seen = true;
         }
         tick(p);
-        p.sendMessage(Text.c(!on ? "&a[新手引导] &f上方提示已关，想看了输入 &e/xinshou on"
-                : enabled() && pl.chapterDone(configured(), d) ? "&a[新手引导] &f第一章你已经做完了，不用再跟引导" : "&a[新手引导] &f上方提示已开"));
+        p.sendMessage(Text.c(!on ? "&a[新手引导] &f引导已关，奖励照样自动发。想再打开输入 &e/xinshou on"
+                : enabled() && pl.chapterDone(configured(), d) ? "&a[新手引导] &f第一章你已经做完了，不用再跟引导" : "&a[新手引导] &f引导已开"));
     }
 
     // ------------------------------------------------------------------ 新手页
@@ -313,8 +313,8 @@ final class Guide {
         h.slots.put(SIZE - 9, "menu");
         if (q != null) {
             boolean on = barOn(p);
-            inv.setItem(SIZE - 5, Text.icon(on ? Material.LIME_DYE : Material.GRAY_DYE, on ? "&a上方提示：开" : "&7上方提示：关",
-                    List.of("&f屏幕上方一直显示现在该做哪一步", "", on ? "&e点击关掉" : "&e点击打开"), false));
+            inv.setItem(SIZE - 5, Text.icon(on ? Material.LIME_DYE : Material.GRAY_DYE, on ? "&a新手引导：开" : "&7新手引导：关",
+                    List.of("&f开着时，屏幕上方和聊天框会告诉你下一步做什么", "&f关掉就都不显示，做到了奖励照样自动发", "&f也可以输入 &e/xinshou on &f或 &e/xinshou off", "", on ? "&e点击关掉" : "&e点击打开"), false));
             h.slots.put(SIZE - 5, "guide:bar");
         }
         inv.setItem(SIZE - 1, Text.icon(Material.BARRIER, "&c&l关闭", List.of("&7随时输入 /xinshou 再打开"), false));
