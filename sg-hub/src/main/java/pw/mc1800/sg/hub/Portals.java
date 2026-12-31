@@ -41,6 +41,7 @@ final class Portals implements Listener, PluginMessageListener {
 
     private final HubPlugin plugin;
     private final Map<String, Integer> online = new ConcurrentHashMap<>();
+    private final ZonePing ping;
     private final Map<UUID, Long> cooldown = new HashMap<>();
     private volatile List<Portal> portals = List.of();
     private volatile boolean enabled;
@@ -51,6 +52,7 @@ final class Portals implements Listener, PluginMessageListener {
 
     Portals(HubPlugin plugin) {
         this.plugin = plugin;
+        this.ping = new ZonePing(plugin);
     }
 
     void load(ConfigurationSection root) {
@@ -86,6 +88,7 @@ final class Portals implements Listener, PluginMessageListener {
 
         ConfigurationSection oc = root.getConfigurationSection("online-count");
         countServers = oc == null ? List.of() : List.copyOf(oc.getStringList("servers"));
+        ping.load(oc);
         int interval = oc == null ? 5 : Math.max(2, oc.getInt("interval-seconds", 5));
         if (countTask != null) {
             countTask.cancel();
@@ -115,10 +118,19 @@ final class Portals implements Listener, PluginMessageListener {
 
     /** 某区在线人数；还没查到时返回 0。 */
     int online(String server) {
-        return online.getOrDefault(server, 0);
+        if ("ALL".equals(server) && ping.active()) {
+            return ping.total();
+        }
+        return ping.has(server) ? ping.online(server) : online.getOrDefault(server, 0);
+    }
+
+    /** 门口那一行字；没配 ping 的区返回空。 */
+    String doorLine(String server) {
+        return ping.has(server) ? ping.doorLine(server) : "";
     }
 
     void stop() {
+        ping.stop();
         if (countTask != null) {
             countTask.cancel();
         }
@@ -186,6 +198,9 @@ final class Portals implements Listener, PluginMessageListener {
             return;
         }
         for (String s : countServers) {
+            if (ping.has(s) || "ALL".equals(s) && ping.active()) {
+                continue;
+            }
             send(any, "PlayerCount", s);
         }
     }

@@ -3,7 +3,7 @@ package pw.mc1800.sg.hub;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import org.bukkit.OfflinePlayer;
 
-/** %sghub_online_<服名>%：该区在线人数（在 online-count.servers 里配置的服才会查询）。 */
+/** %sghub_online_<服名>%：该区在线人数（在 online-count.servers 里配置的服才会查询）；%sghub_door_<服名>%：门口那行字，没运行时换成暂未开放。 */
 final class HubExpansion extends PlaceholderExpansion {
 
     private final HubPlugin plugin;
@@ -36,6 +36,9 @@ final class HubExpansion extends PlaceholderExpansion {
     public String onRequest(OfflinePlayer player, String params) {
         if (params.startsWith("online_")) {
             return String.valueOf(plugin.portals().online(params.substring("online_".length())));
+        }
+        if (params.startsWith("door_")) {
+            return plugin.portals().doorLine(params.substring("door_".length()));
         }
         return null;
     }
