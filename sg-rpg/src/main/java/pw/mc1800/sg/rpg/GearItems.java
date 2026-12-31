@@ -62,7 +62,7 @@ final class GearItems {
             for (String d : piece.description()) {
                 lore.add(d);
             }
-            if (piece.attackDamage() > 0) {
+            if (piece.attackDamage() > 0 && !Mattock.is(piece)) {
                 lore.add("&7攻击伤害 &c" + fmt(piece.attackDamage()));
             }
             if (piece.blinkDistance() > 0) {
@@ -174,7 +174,7 @@ final class GearItems {
 
     /** 各档武器用原版的键，客户端才会直接显示总攻击力、总攻速，而不是「+9」「-2.7」。 */
     private static NamespacedKey attributeKey(GearCatalog.Piece piece, String own, String vanilla) {
-        return piece.slot().weapon() ? NamespacedKey.minecraft(vanilla) : new NamespacedKey("sgrpg", own);
+        return piece.slot().weapon() || Mattock.is(piece) ? NamespacedKey.minecraft(vanilla) : new NamespacedKey("sgrpg", own);
     }
 
     /** 攻击力/攻速：按「面板数值」写（玩家基础攻击 1、基础攻速 4，所以加的是差值）。 */
@@ -205,6 +205,10 @@ final class GearItems {
 
     /** 护甲换外观（档位的 armor-look，如 chainmail）：只改图标和穿在身上的样子，物品本身和护甲值、韧性、抗击退都不变。 */
     static void applyLook(ItemMeta meta, GearCatalog cat, GearCatalog.Piece piece) {
+        if (Mattock.is(piece)) {
+            Mattock.applyLook(meta, piece);
+            return;
+        }
         String look = cat.tier(piece.tier()).armorLook();
         if (look == null || !piece.slot().armor()) {
             return;
@@ -347,6 +351,9 @@ final class GearItems {
         pdc.set(OWNER, PersistentDataType.STRING, owner.getUniqueId().toString());
         pdc.set(OWNER_NAME, PersistentDataType.STRING, owner.getName());
         it.setItemMeta(meta);
+        if (Mattock.is(piece)) {
+            Mattock.applyTool(it, piece);
+        }
         return it;
     }
 

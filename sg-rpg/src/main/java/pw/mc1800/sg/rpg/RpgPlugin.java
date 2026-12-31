@@ -129,6 +129,7 @@ public final class RpgPlugin extends JavaPlugin implements Predicate<EntityDamag
             getServer().getPluginManager().registerEvents(shenqiStore, this);
             Shenqi shenqi = new Shenqi(this);
             getServer().getPluginManager().registerEvents(shenqi, this);
+            getServer().getPluginManager().registerEvents(new Mattock(this), this);
             getServer().getScheduler().runTaskTimer(this, shenqi::tickNight, 60L, 20L * 10);
             getServer().getScheduler().runTaskTimer(this, shenqi::tickMagnet, 40L, 10L);
             chestSell = new ChestSell(this, new ShopBridge(getServer().getPluginManager().getPlugin("SG-Shop"), getLogger()));

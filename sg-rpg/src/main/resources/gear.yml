@@ -220,7 +220,7 @@ pieces:
                 description: ["&e正面的攻击全挡住，多高的伤害都不会碎", "&7连续挡 &f7 &7下会破防，&f5 &7秒不能举盾", "&7首领重击一下算 &f2 &7下；&f3 &7秒没挨打重新数", "&c拿在手上移速 -20%"] }
 
   # ===== 金币神器（2026-12-14，用户要求；在 /dh 的「工具」「道具」两页）=====
-  # ability：POCKET / NIGHT_VISION / MAGNET / AUTO_SMELT / DUAL_MODE / TREE_FELL / AREA_MINE；params 是各自的参数。
+  # ability：POCKET / NIGHT_VISION / MAGNET / AUTO_SMELT / DUAL_MODE / TREE_FELL / AREA_MINE / MATTOCK；params 是各自的参数。
   # 都是绑定、不可损坏、不能丢弃/上拍卖/回收；每人每种限一件（背包+末影箱里找）。
   baibao_dai:   { tier: 5, slot: TRINKET, material: BUNDLE, name: 百宝袋, gold: 50000, cost: {}, ability: POCKET,
                   description: ["&e右键：打开随身末影箱", "&e潜行+右键：打开随身工作台", "&7所有世界都能用"] }
@@ -247,6 +247,14 @@ pieces:
                                            NETHERRACK, DIRT, GRAVEL, BLACKSTONE, BASALT, END_STONE, CALCITE, SANDSTONE],
                             deny-blocks: [BUDDING_AMETHYST, SPAWNER, BEDROCK] },
                   description: ["&e3×3 范围挖掘，潜行时只挖一格", "&7挖掘速度减半；旁边 8 格的石头类不掉落，矿石照常掉", "&7只带镐能挖的、不比中间硬太多的方块"] }
+  # 鹤嘴锄（2026-12-31 用户定，照匠魂）：斧、铲、锄三合一。mining-speed 挖掘速度（原版下界合金 9），对新买和找回的生效。
+  # look 没装材质包时看到的原版物品；look-data 是材质包里认的标记（custom_model_data），材质包在 sg-rpg/caizhi
+  hezui_chu:    { tier: 5, slot: TRINKET, material: NETHERITE_HOE, name: 鹤嘴锄, gold: 60000, cost: {}, ability: MATTOCK, menu-page: gongju, menu-slot: 42,
+                  attack-damage: 7, attack-speed: 0.9,
+                  params: { mining-speed: 9.9, look: [copper_pickaxe], look-data: ["sg:hezuichu"],
+                            own-plot-worlds: [jianzhu], own-res-worlds: [lingdi, lingdi_nether, lingdi_the_end] },
+                  description: ["&e斧子、铲子、锄头合成一把", "&7右键锄地，潜行 + 右键铲土径", "&7对着原木右键剥树皮，对着铜块刮锈、去蜡",
+                                "&7不能当镐：石头和矿石挖不动", "&7可以自己附效率、时运、精准采集"] }
 
 # 钓鱼小概率额外钓到刷怪战利品（每次上钩最多一样，从上往下掷骰）。0.03 = 3%。吃海之眷顾（见 luck-of-the-sea-bonus）。
 # 按每小时上钩约 150~300 次算，每小时多 5~9 个普通材料（约 150~250 金币），远低于刷怪。
