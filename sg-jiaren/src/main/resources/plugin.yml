@@ -1,0 +1,7 @@
+name: SG-Jiaren
+version: '${version}'
+main: pw.mc1800.sg.jiaren.JiarenPlugin
+api-version: '${apiVersion}'
+description: 圣光之城 · 假人名单（每个名字军衔固定）
+authors: [shengguang]
+depend: [FakePresence]
