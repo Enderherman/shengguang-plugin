@@ -447,6 +447,7 @@ final class BossMechanics implements Listener {
             if (f.adds.isEmpty()) {
                 f.shieldUntil = 0;
                 f.boss.setAI(true);
+                land(f);
                 if (f.stunAfter > 0) {
                     f.stunUntil = now + f.stunAfter;
                     f.boss.setAI(false);
@@ -457,6 +458,7 @@ final class BossMechanics implements Listener {
             } else if (now >= f.shieldUntil) {
                 f.shieldUntil = 0;
                 f.boss.setAI(true);
+                land(f);
                 tell(f, "&4&l没能及时破盾！", "&c" + f.shieldName + " 爆发了");
                 f.last = "破盾失败";
                 for (Player p : players(f)) {
@@ -1801,7 +1803,30 @@ final class BossMechanics implements Listener {
         }
         f.stunUntil = now + (long) (seconds * 20);
         f.stunMult = mult;
+        land(f);
         f.boss.setAI(false);
+    }
+
+    /** 首领停在半空（升空放护盾、跳起来时）就放到正下方的地上。关了 AI 的怪不会自己往下掉，瘫痪时会一直悬着打不到。 */
+    private void land(Fight f) {
+        Location l = f.boss.getLocation();
+        Location at = l.clone();
+        while (at.getY() > f.home.getY() && at.clone().subtract(0, 0.1, 0).getBlock().isPassable()) {
+            at.subtract(0, 1, 0);
+        }
+        if (l.getY() - at.getY() < 0.5) {
+            return;
+        }
+        Location to = room(f.boss, at);
+        if (to.getY() >= l.getY() - 0.5) { // 正下方放不下，退回场地中心
+            to = f.home.clone();
+        }
+        to.setYaw(l.getYaw());
+        f.boss.setFallDistance(0);
+        f.boss.setVelocity(new Vector());
+        f.boss.teleport(to);
+        f.boss.getWorld().spawnParticle(Particle.CLOUD, to.clone().add(0, 0.2, 0), 40, 1.2, 0.1, 1.2, 0.08, null, true);
+        f.boss.getWorld().playSound(to, Sound.ENTITY_IRON_GOLEM_DAMAGE, 1.5f, 0.6f);
     }
 
     private static void title(Player p, String t, String sub, int ticks) {

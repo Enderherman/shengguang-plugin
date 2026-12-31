@@ -776,9 +776,33 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
             h.slots.put(act[3], "treasure");
         }
         links(inv, h);
+        if (getConfig().getBoolean("gui.align-left", false)) {
+            alignLeft(inv, h);
+        }
         claimAllButton(p, inv, h);
         bottomBar(inv, h, "&f&l返回主菜单", "menu");
         p.openInventory(inv);
+    }
+
+    /** 中间 4 行：能点的图标按原来的先后，从行标右边第一格起挨着放。 */
+    private void alignLeft(Inventory inv, Holder h) {
+        Material inner = innerFiller();
+        for (int r = 1; r <= 4; r++) {
+            int to = r * 9 + 1;
+            for (int from = to; from <= r * 9 + 7; from++) {
+                String act = h.slots.get(from);
+                if (act == null) {
+                    continue;
+                }
+                if (from != to) {
+                    inv.setItem(to, inv.getItem(from));
+                    inv.setItem(from, inner == null ? null : pane(inner));
+                    h.slots.remove(from);
+                    h.slots.put(to, act);
+                }
+                to++;
+            }
+        }
     }
 
     /** 10 格进度条。 */

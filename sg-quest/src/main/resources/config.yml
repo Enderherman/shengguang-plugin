@@ -18,6 +18,8 @@ gui:
   # 中间 4 行（两端行标之间）的空格：AIR = 留空；想要玻璃板就写 GRAY_STAINED_GLASS_PANE
   inner-filler: AIR
   locked-icon: GRAY_DYE
+  # 任务总览中间 4 行左对齐：图标按先后从左边第一格起挨着放；false = 按各自写的格子放
+  align-left: false
   # 每一行两端的行标（行号 0~5）。章节放在哪一行由 quests.yml 的 slot 决定，
   # 章节界面两侧的颜色默认跟它所在那一行一样（quests.yml 里写 pane: 可以单独改）
   rows:

@@ -410,6 +410,8 @@ public final class TitlePlugin extends JavaPlugin implements Listener {
         return it;
     }
 
+    private String menuCommand() { return getConfig().getString("menu-command", ""); }
+
     void open(Player p) {
         State st = cache.get(p.getUniqueId());
         if (st == null) { p.sendMessage(c(prefix() + "&c称号数据还在读取，稍等一下再试。")); load(p.getUniqueId()); return; }
@@ -443,12 +445,16 @@ public final class TitlePlugin extends JavaPlugin implements Listener {
         inv.setItem(last - 9 + 4, icon(Material.BOOK, "&e&l当前称号",
                 false, "", cur == null ? noneText() : cur.display(), "", "&f已拥有 &a" + st.owned.size() + " &f/ &a" + defs.size()));
         if (!parts.isEmpty()) {
-            inv.setItem(last - 9 + 6, icon(Material.WRITABLE_BOOK, "&e&l聊天显示设置", false, "",
+            inv.setItem(last - 9 + 5, icon(Material.WRITABLE_BOOK, "&e&l聊天显示设置", false, "",
                     "&f选择聊天里要不要显示你的", "&f" + String.join("、", parts.values().stream().map(Part::name).toList()), "", "&e点击设置"));
-            h.slots.set(last - 9 + 6, "#chat");
+            h.slots.set(last - 9 + 5, "#chat");
         }
-        inv.setItem(last - 9 + 5, icon(Material.OAK_DOOR, "&a关闭", false));
-        h.slots.set(last - 9 + 5, "#close");
+        inv.setItem(last - 9 + 6, icon(Material.OAK_DOOR, "&a关闭", false));
+        h.slots.set(last - 9 + 6, "#close");
+        if (!menuCommand().isBlank()) {
+            inv.setItem(last - 9, icon(Material.ARROW, "&f&l返回主菜单", false));
+            h.slots.set(last - 9, "#menu");
+        }
         p.openInventory(inv);
     }
 
@@ -467,6 +473,7 @@ public final class TitlePlugin extends JavaPlugin implements Listener {
         String v = h.slots.get(s);
         if (v == null) return;
         if ("#close".equals(v)) { p.closeInventory(); return; }
+        if ("#menu".equals(v)) { p.closeInventory(); p.performCommand(menuCommand()); return; }
         if ("#chat".equals(v)) { openChat(p); return; }
         if ("#titles".equals(v)) { open(p); return; }
         if (v.startsWith("#part:")) {
