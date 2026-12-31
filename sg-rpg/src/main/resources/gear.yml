@@ -113,6 +113,21 @@ tiers:
     # 护甲只换外观：看起来是锁链甲，护甲值、韧性、抗击退、不怕火烧仍是下界合金的。去掉这行只对新兑换的有效
     armor-look: chainmail
 
+# 专门画的外观：装备 id → 材质包里认的标记。材质包在 sg-rpg/caizhi，没装的人看到原版样子。删掉一行就换回原版（新兑换的和以后刷新的）
+looks:
+  hezui_chu: "sg:hezuichu"
+  sg_sword: "sg:shengguang_jian"
+  sg_axe: "sg:shengguang_fu"
+  sg_bow: "sg:shengguang_gong"
+  sg_crossbow: "sg:shengguang_nu"
+  sg_spear: "sg:shengguang_mao"
+  sg_mace: "sg:shengguang_chui"
+  sg_trident: "sg:shengguang_ji"
+  ronglu_gao: "sg:ronglu_gao"
+  shuangmo_gao: "sg:shuangmo_gao"
+  famu_fu: "sg:famu_fu"
+  kaishan_gao: "sg:kaishan_gao"
+
 # 装备。slot：SWORD / BOW / CROSSBOW / SPEAR / MACE / TRIDENT / HELMET / CHESTPLATE / LEGGINGS / BOOTS。
 # upgrade-from：要交上来的上一档装备 id（附魔保留）。cost：材料内部名: 数量（minecraft:xxx 表示原版物品，分解不返）。
 # 三档以外的东西在 /dh 里自动分页，要自己指定就写 menu-page: wuqi / gongju / daoju（武器 / 护甲·工具 / 道具）和 menu-slot: 格子号（9~44）；只写 menu-slot 不算。
@@ -248,10 +263,10 @@ pieces:
                             deny-blocks: [BUDDING_AMETHYST, SPAWNER, BEDROCK] },
                   description: ["&e3×3 范围挖掘，潜行时只挖一格", "&7挖掘速度减半；旁边 8 格的石头类不掉落，矿石照常掉", "&7只带镐能挖的、不比中间硬太多的方块"] }
   # 鹤嘴锄（2026-12-31 用户定，照匠魂）：斧、铲、锄三合一。mining-speed 挖掘速度（原版下界合金 9），对新买和找回的生效。
-  # look 没装材质包时看到的原版物品；look-data 是材质包里认的标记（custom_model_data），材质包在 sg-rpg/caizhi
+  # look 没装材质包时看到的原版物品
   hezui_chu:    { tier: 5, slot: TRINKET, material: NETHERITE_HOE, name: 鹤嘴锄, gold: 60000, cost: {}, ability: MATTOCK, menu-page: gongju, menu-slot: 42,
                   attack-damage: 7, attack-speed: 0.9,
-                  params: { mining-speed: 9.9, look: [copper_pickaxe], look-data: ["sg:hezuichu"],
+                  params: { mining-speed: 9.9, look: [copper_pickaxe],
                             own-plot-worlds: [jianzhu], own-res-worlds: [lingdi, lingdi_nether, lingdi_the_end] },
                   description: ["&e斧子、铲子、锄头合成一把", "&7右键锄地，潜行 + 右键铲土径", "&7对着原木右键剥树皮，对着铜块刮锈、去蜡",
                                 "&7不能当镐：石头和矿石挖不动", "&7可以自己附效率、时运、精准采集"] }

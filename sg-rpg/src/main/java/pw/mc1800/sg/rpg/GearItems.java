@@ -205,8 +205,9 @@ final class GearItems {
 
     /** 护甲换外观（档位的 armor-look，如 chainmail）：只改图标和穿在身上的样子，物品本身和护甲值、韧性、抗击退都不变。 */
     static void applyLook(ItemMeta meta, GearCatalog cat, GearCatalog.Piece piece) {
-        if (Mattock.is(piece)) {
-            Mattock.applyLook(meta, piece);
+        String mark = cat.looks().get(piece.id());
+        if (mark != null) {
+            applyPackLook(meta, piece, mark);
             return;
         }
         String look = cat.tier(piece.tier()).armorLook();
@@ -224,6 +225,23 @@ final class GearItems {
         worn.setModel(NamespacedKey.minecraft(look));
         worn.setEquipSound(org.bukkit.Sound.ITEM_ARMOR_EQUIP_CHAIN);
         meta.setEquippable(worn);
+    }
+
+    /**
+     * 材质包里专门画的外观（gear.yml 的 looks）：只写 custom_model_data 标记，没装材质包的人看到的还是原版样子。
+     * 流光会把颜色盖成紫的，所以关掉；身上套着抽奖外观时不动，那边自己管流光。
+     */
+    private static void applyPackLook(ItemMeta meta, GearCatalog.Piece piece, String mark) {
+        List<String> base = piece.list("look");
+        if (!base.isEmpty()) {
+            meta.setItemModel(NamespacedKey.minecraft(base.getFirst()));
+        }
+        var data = meta.getCustomModelDataComponent();
+        data.setStrings(List.of(mark));
+        meta.setCustomModelDataComponent(data);
+        if (!meta.getPersistentDataContainer().has(new NamespacedKey("sgchoujiang", "skin"))) {
+            meta.setEnchantmentGlintOverride(false);
+        }
     }
 
     /** 升级时把 SG-Choujiang 套的武器外观带到新装备上（模型、流光和它的标记）。 */
@@ -341,10 +359,10 @@ final class GearItems {
         applyEnchants(meta, piece);
         applyAttributes(meta, piece);
         Shenqi.applyAttributes(meta, piece);
-        applyLook(meta, cat, piece);
         if (piece.ability() != null) {
             meta.setEnchantmentGlintOverride(true);
         }
+        applyLook(meta, cat, piece);
         PersistentDataContainer pdc = meta.getPersistentDataContainer();
         pdc.set(PIECE, PersistentDataType.STRING, piece.id());
         pdc.set(TIER, PersistentDataType.INTEGER, piece.tier());

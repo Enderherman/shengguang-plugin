@@ -8,7 +8,6 @@ import io.papermc.paper.registry.keys.tags.BlockTypeTagKeys;
 import net.kyori.adventure.util.TriState;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
@@ -20,7 +19,6 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
@@ -62,15 +60,6 @@ final class Mattock implements Listener {
             tool.addRule(Tool.rule(blocks.getTag(tag), speed, TriState.TRUE));
         }
         it.setData(DataComponentTypes.TOOL, tool.build());
-    }
-
-    /** 没有材质包的人看到 look 这个原版物品；有材质包的按 look-data 换成专门画的。 */
-    static void applyLook(ItemMeta meta, GearCatalog.Piece piece) {
-        List<String> look = piece.list("look");
-        meta.setItemModel(look.isEmpty() ? null : NamespacedKey.minecraft(look.getFirst()));
-        var data = meta.getCustomModelDataComponent();
-        data.setStrings(piece.list("look-data"));
-        meta.setCustomModelDataComponent(data);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)

@@ -19,7 +19,7 @@ record GearCatalog(Set<String> pveWorlds, Set<String> effectWorlds, boolean effe
                    Set<String> auctionCommands, Set<String> auctionSubcommands,
                    List<String> shenqiDisabledWorlds, int shenqiTier,
                    double recoverRatio, int recoverCooldownHours,
-                   Set<String> weaponAbilityWorlds, List<String> refreshMaterials) {
+                   Set<String> weaponAbilityWorlds, List<String> refreshMaterials, Map<String, String> looks) {
 
     enum Slot {
         SWORD, AXE, BOW, CROSSBOW, SPEAR, MACE, TRIDENT, HELMET, CHESTPLATE, LEGGINGS, BOOTS, PICKAXE, TRINKET;
@@ -202,6 +202,13 @@ record GearCatalog(Set<String> pveWorlds, Set<String> effectWorlds, boolean effe
             abilityWorlds = ABILITY_WORLDS;
             log.warning("gear.yml 没写 weapon-ability-worlds，重锤腾空和三叉戟落雷先按默认世界 " + abilityWorlds);
         }
+        Map<String, String> looks = new LinkedHashMap<>();
+        ConfigurationSection ls = y.getConfigurationSection("looks");
+        if (ls != null) {
+            for (String id : ls.getKeys(false)) {
+                looks.put(id, ls.getString(id));
+            }
+        }
         return new GearCatalog(Set.copyOf(lower(y.getStringList("pve-worlds"), false)),
                 Set.copyOf(lower(y.getStringList("effect-worlds"), false)), y.getBoolean("effect-mythic-only", false),
                 y.getDouble("salvage-ratio", 0.85),
@@ -211,7 +218,7 @@ record GearCatalog(Set<String> pveWorlds, Set<String> effectWorlds, boolean effe
                 Set.copyOf(lower(y.getStringList("auction-subcommands"), true)),
                 List.copyOf(y.getStringList("shenqi-disabled-worlds")), y.getInt("shenqi-tier", 5),
                 y.getDouble("shenqi-recover-ratio", 0.10), y.getInt("shenqi-recover-cooldown-hours", 24),
-                Set.copyOf(abilityWorlds), List.copyOf(y.getStringList("refresh-materials")));
+                Set.copyOf(abilityWorlds), List.copyOf(y.getStringList("refresh-materials")), looks);
     }
 
     /** gear.yml 没写 weapon-ability-worlds 时用。 */
