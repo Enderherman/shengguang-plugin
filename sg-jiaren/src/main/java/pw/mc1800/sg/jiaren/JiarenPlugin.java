@@ -74,10 +74,14 @@ public final class JiarenPlugin extends JavaPlugin {
                 return;
             }
             long now = System.currentTimeMillis();
+            Set<String> on = names();
+            // 真人用同名号上线会挤掉假人，不等下一次换班，很快补上
+            if (on.size() < min && nextChange - now > rejoin[1] * 1000L) {
+                schedule(rejoin);
+            }
             if (now < nextChange) {
                 return;
             }
-            Set<String> on = names();
             List<String> free = free(on);
             // 刚下线的尽量不要马上又上来
             if (free.size() > 1) {
