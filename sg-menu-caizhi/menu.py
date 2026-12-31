@@ -12,7 +12,6 @@ ROW = {'chuansong': [h(x) for x in ('14305e', '23559c', '5fb2f2', 'e3f6ff')], 'z
        'hong': [h(x) for x in ('4a1620', '7c2733', 'd9606a', 'ffe6e6')]}
 NAVY0, NAVY1, NAVY2, NAVY3 = map(h, ('0e1530', '161f45', '223063', '33488c'))
 GD, GM, GL, GH = map(h, ('6b3f12', 'c98a22', 'f3c452', 'fff3b8'))
-CREAM, CREAM2 = h('efe3c2'), h('c9b88c')
 BUTTONS = {0: ('qiandao', '签到', 'jin'), 4: ('renwu', '任务', 'jin'), 8: ('dating', '大厅', 'hui'),
            10: ('dipi', '地皮', 'chuansong'), 11: ('lingdi', '领地', 'chuansong'), 12: ('zhucheng', '主城', 'chuansong'),
            13: ('ziyuan', '资源', 'chuansong'), 14: ('fumo', '附魔', 'chuansong'),
@@ -76,7 +75,7 @@ def wing(d, cx, cy, s):
 
 
 def back():
-    im = Image.new('RGBA', (352, (222 + UP) * 2)); d = ImageDraw.Draw(im); T = UP * 2; B = im.height - 1
+    im = Image.new('RGBA', (352, (222 + UP) * 2)); d = ImageDraw.Draw(im); T = UP * 2; B = (126 + UP) * 2 - 1   # 只盖上半部分，下面玩家背包留原版
     # 外框：深蓝底、金边、四角包金
     plate(d, (0, T, 351, B), NAVY1, GH, GM, icons.LINE)
     d.rectangle((2, T + 2, 349, B - 2), outline=GL); d.rectangle((3, T + 3, 348, B - 3), outline=GD); d.rectangle((4, T + 4, 347, B - 4), fill=NAVY1)
@@ -111,13 +110,6 @@ def back():
     # 问号：黄色那行右边，原来就有赚钱说明
     d.ellipse((SX(8) + 8, SY(3) + 7, SX(8) + 28, SY(3) + 27), fill=GD); d.ellipse((SX(8) + 9, SY(3) + 8, SX(8) + 27, SY(3) + 26), fill=GL)
     text(im, (SX(8) + 15, SY(3) + 12), '?', 12, h('5a2c08'))
-    # 背包：米色条给系统写的「物品栏」垫底
-    y = (126 + UP) * 2
-    d.rectangle((4, y, 347, y + 1), fill=GM); d.rectangle((4, y + 2, 347, y + 22), fill=CREAM); d.rectangle((4, y + 23, 347, y + 24), fill=CREAM2)
-    for r in range(4):
-        for c in range(9):
-            x, y = SX(c), ((139 + 18 * r if r < 3 else 197) + UP) * 2
-            d.rectangle((x, y, x + 35, y + 35), fill=NAVY3); d.rectangle((x, y, x + 34, y + 34), fill=NAVY0); d.rectangle((x + 2, y + 2, x + 33, y + 33), fill=NAVY2)
     return im
 
 
