@@ -290,9 +290,19 @@ final class Project {
         return i < 0 || i + 1 >= order.size() ? null : order.get(i + 1);
     }
 
-    /** 下一期最早什么时候开工。 */
-    private long nextAt() {
-        return state.getLong("phase." + phase + ".started") + plugin.getConfig().getInt("phase-gap-days", 14) * DAY;
+    /** 前一座盖好以后，这座楼还要等多久；phase-gap.enabled 关着就不等。 */
+    private long gap(String id) {
+        ConfigurationSection g = plugin.getConfig().getConfigurationSection("phase-gap");
+        return g == null || !g.getBoolean("enabled", false) ? 0 : Math.max(0, Math.round(g.getDouble("days." + id, 0) * DAY));
+    }
+
+    /** 这座楼最早什么时候开工，after 是它前面那座，要已经盖好。 */
+    private long dueAt(String id, String after) {
+        return state.getLong("phase." + after + ".finished-at") + gap(id);
+    }
+
+    private static String days(long ms) {
+        return Math.ceilDiv(ms, DAY) + " 天";
     }
 
     /** 每分钟看一次：到时候了就开下一期，或者把加盖的房子盖起来。 */
@@ -316,7 +326,7 @@ final class Project {
             }
         }
         String next = next();
-        if (finished() && next != null && System.currentTimeMillis() >= nextAt()) {
+        if (finished() && next != null && System.currentTimeMillis() >= dueAt(next, phase)) {
             state.set("current", next);
             load();
             start();
@@ -325,7 +335,7 @@ final class Project {
 
     private boolean extraDue(String id, ConfigurationSection s) {
         String after = s.getString("after", "");
-        return finished(after) && System.currentTimeMillis() >= state.getLong("phase." + after + ".finished-at", Long.MAX_VALUE) + s.getInt("days") * DAY;
+        return finished(after) && System.currentTimeMillis() >= dueAt(id, after);
     }
 
     /** 一座楼（共建的或加盖的）盖好没有，盖好就能用里面的玩法。 */
@@ -338,9 +348,10 @@ final class Project {
         ConfigurationSection ex = plugin.getConfig().getConfigurationSection("extras." + id);
         if (ex != null) {
             String after = ex.getString("after", "");
-            return List.of(finished(after)
-                    ? "&e" + date(state.getLong("phase." + after + ".finished-at") + ex.getInt("days") * DAY) + "自动盖好"
-                    : "&7「" + phaseName(after) + "」开张 " + ex.getInt("days") + " 天后自动盖好", "&7不用交材料");
+            long wait = gap(id);
+            String when = !finished(after) ? "&7「" + phaseName(after) + "」盖好" + (wait > 0 ? "后再过 " + days(wait) : "以后") + "自动盖好"
+                    : System.currentTimeMillis() >= dueAt(id, after) ? "&e马上就盖好" : "&e" + date(dueAt(id, after)) + "自动盖好";
+            return List.of(when, "&7不用交材料");
         }
         if (id.equals(phase)) {
             return laid ? List.of("&a正在盖 " + Text.bar(progress()) + " &e" + (int) (progress() * 100) + "%", "&f材料在下面一行交")
@@ -350,11 +361,11 @@ final class Project {
         int i = order.indexOf(id);
         List<String> out = new ArrayList<>(List.of("&7还没开工"));
         if (id.equals(next()) && laid) {
-            boolean due = System.currentTimeMillis() >= nextAt();
+            long wait = gap(id);
             if (!finished()) {
-                out.add("&7「" + name() + "」盖好后开工" + (due ? "" : "，最早 " + date(nextAt())));
+                out.add("&7「" + name() + "」盖好" + (wait > 0 ? "后再过 " + days(wait) + "开工" : "后马上开工"));
             } else {
-                out.add(due ? "&e马上开工" : "&e" + date(nextAt()) + "开工");
+                out.add(System.currentTimeMillis() >= dueAt(id, phase) ? "&e马上开工" : "&e" + date(dueAt(id, phase)) + "开工");
             }
         } else if (i > 0) {
             out.add("&7排在「" + phaseName(order.get(i - 1)) + "」后面");
@@ -661,8 +672,8 @@ final class Project {
     }
 
     private String when() {
-        long left = nextAt() - System.currentTimeMillis();
-        return left <= 0 ? "马上开工" : "&f" + Math.ceilDiv(left, DAY) + " 天后开工";
+        long left = dueAt(next(), phase) - System.currentTimeMillis();
+        return left <= 0 ? "马上开工" : "&f" + days(left) + "后开工";
     }
 
     /** 盖好有什么用。旧 config.yml 里没有这一项时用插件自带的。 */
