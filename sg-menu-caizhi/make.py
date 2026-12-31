@@ -15,18 +15,20 @@ def png(im):
 
 # 底图切成四块（一个字最大 256 像素），用自定义字拼回去
 im = menu.back(); w, hh = im.width // 2, im.height // 2
-UP = menu.UP; prov = []; chars = '\ue101\ue102\ue103\ue104'
+UP = menu.UP; prov = []; chars = '\U0010e101\U0010e102\U0010e103\U0010e104'; SP = '\U0010e110\U0010e111\U0010e112'
 for i, ch in enumerate(chars):
     tile = im.crop((i % 2 * w, i // 2 * hh, i % 2 * w + w, i // 2 * hh + hh))
     files['assets/sg/textures/font/caidan_%d.png' % i] = png(tile)
     # 标题写在 y=6，基线再往下 7
     prov.append({'type': 'bitmap', 'file': 'sg:font/caidan_%d.png' % i, 'height': hh // 2, 'ascent': 13 + UP - i // 2 * (hh // 2), 'chars': [ch]})
 half = w // 2
-prov.append({'type': 'space', 'advances': {'\ue110': -8, '\ue111': -1, '\ue112': -2 * half - 1}})
-files['assets/minecraft/font/default.json'] = J({'providers': prov})
-title = '§f\ue110' + chars[0] + '\ue111' + chars[1] + '\ue112' + chars[2] + '\ue111' + chars[3]
+prov.append({'type': 'space', 'advances': {SP[0]: -8, SP[1]: -1, SP[2]: -2 * half - 1}})
+# 单独一个字体，不放进默认字体：装了换字体模组的人，默认字体会先用他自己的字，空格字被顶掉就错位（12-31 出过）
+files['assets/sg/font/caidan.json'] = J({'providers': prov})
+title = SP[0] + chars[0] + SP[1] + chars[1] + SP[2] + chars[2] + SP[1] + chars[3]
 for lang in ('en_us', 'zh_cn'):
-    files['assets/sg/lang/%s.json' % lang] = J({'sg.caidan': title})
+    # caidan.yml 标题写的是：没装包的字 + 用 sg:caidan 字体的 sg.caidan.tu；装了包才会显示后面那个
+    files['assets/sg/lang/%s.json' % lang] = J({'sg.caidan': '%s', 'sg.caidan.tu': title})
 
 MAT = {0: 'sunflower', 4: 'writable_book', 8: 'compass', 10: 'grass_block', 11: 'wooden_hoe', 12: 'beacon', 13: 'diamond_pickaxe', 14: 'enchanting_table',
        19: 'iron_sword', 20: 'ender_eye', 21: 'paper', 22: 'knowledge_book', 23: 'diamond_sword', 28: 'firework_rocket', 29: 'emerald', 30: 'hopper', 31: 'chest',
