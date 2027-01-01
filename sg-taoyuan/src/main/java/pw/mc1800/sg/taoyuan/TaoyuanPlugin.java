@@ -627,7 +627,8 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
         g.inv.setItem(4, Text.icon(Material.CHERRY_SAPLING, Text.c("&6&l" + project.phaseName(ph)), List.of(
                 Text.c(project.mine(ph, p.getUniqueId())),
                 Text.c(""),
-                Text.c("&f下面任选，补够 &e" + Project.percent(project.minShare()) + " &f马上能用。"),
+                Text.c("&f下面每个包写的都是你自己要交的数，"),
+                Text.c("&f是总数的 &e" + Project.percent(project.minShare()) + "&f，都交满马上能用。"),
                 Text.c("&7补交只换使用资格，不分金币和宝石。")), false));
         int slot = 20;
         for (String pack : project.makeupPacks(ph)) {

@@ -47,6 +47,7 @@ final class Project {
         this.plugin = plugin;
         this.state = state;
         load();
+        countOld();
     }
 
     private ConfigurationSection cfg() {
@@ -202,6 +203,65 @@ final class Project {
         return left <= 1e-9 ? 0 : (int) Math.ceil(left * packIds(ph).size() * need.size() * need.get(item) - 1e-6);
     }
 
+    /** 每个人这一样要交多少：总数的 5%，不满一个算一个。 */
+    private int quota(String ph, String pack, String item) {
+        return (int) Math.ceil(need(ph, pack).get(item) * minShare() - 1e-6);
+    }
+
+    /** 这个人这一样交过多少，盖的时候交的和盖好后补的都算。 */
+    private int given(String ph, UUID who, String pack, String item) {
+        return state.getInt("phase." + ph + ".given." + who + "." + pack + "." + item);
+    }
+
+    private void give(String ph, UUID who, String pack, String item, int n) {
+        state.set("phase." + ph + ".given." + who + "." + pack + "." + item, given(ph, who, pack, item) + n);
+    }
+
+    /** 1.7.0 以前只记了出力、没记每样交了几个，第一次启动时按出力折算一遍，出力本身不动。 */
+    void countOld() {
+        for (String ph : plugin.getConfig().getStringList("phase-order")) {
+            String at = "phase." + ph + ".";
+            if (state.getBoolean(at + "given-counted") || !state.contains(at + "laid")) {
+                continue;
+            }
+            List<String> ids = packIds(ph);
+            for (String pack : ids) {
+                Map<String, Integer> need = need(ph, pack);
+                Map<String, Integer> pool = new LinkedHashMap<>();
+                need.keySet().forEach(k -> pool.put(k, state.getInt(at + "packs." + pack + ".have." + k)));
+                ConfigurationSection cr = state.getConfigurationSection(at + "packs." + pack + ".credit");
+                for (String who : cr == null ? List.<String>of() : cr.getKeys(false)) {
+                    double left = cr.getDouble(who) * need.size();
+                    for (var e : need.entrySet()) {
+                        int n = (int) Math.min(pool.get(e.getKey()), Math.round(left * e.getValue()));
+                        if (n > 0) {
+                            give(ph, UUID.fromString(who), pack, e.getKey(), n);
+                            pool.merge(e.getKey(), -n, Integer::sum);
+                            left -= n / (double) e.getValue();
+                        }
+                    }
+                }
+            }
+            ConfigurationSection mk = state.getConfigurationSection(at + "makeup");
+            for (String who : mk == null ? List.<String>of() : mk.getKeys(false)) {
+                double left = mk.getDouble(who) * ids.size();
+                UUID id = UUID.fromString(who);
+                for (String pack : ids) {
+                    Map<String, Integer> need = need(ph, pack);
+                    for (var e : need.entrySet()) {
+                        int n = (int) Math.min(quota(ph, pack, e.getKey()) - given(ph, id, pack, e.getKey()), Math.round(left * need.size() * e.getValue()));
+                        if (n > 0) {
+                            give(ph, id, pack, e.getKey(), n);
+                            left -= n / (double) e.getValue() / need.size();
+                        }
+                    }
+                }
+            }
+            state.set(at + "given-counted", true);
+            plugin.dirty();
+        }
+    }
+
     /** 包交满以后补自己的那一份，只收到够为止；不推进度，也不分奖励。 */
     void makeup(Player p, String id, String pack) {
         String ph = base(id);
@@ -213,13 +273,22 @@ final class Project {
         Map<String, Integer> need = need(ph, pack);
         List<Component> gave = new ArrayList<>();
         for (var e : need.entrySet()) {
-            int want = Math.min(lack(ph, who, pack, e.getKey()), count(p, e.getKey(), Set.of()));
+            int want = Math.min(Math.min(lack(ph, who, pack, e.getKey()), quota(ph, pack, e.getKey()) - given(ph, who, pack, e.getKey())), count(p, e.getKey(), Set.of()));
             int got = want <= 0 ? 0 : take(p, e.getKey(), Set.of(), want);
             if (got > 0) {
                 String at = "phase." + ph + ".makeup." + who;
                 state.set(at, state.getDouble(at) + got / (double) e.getValue() / need.size() / packIds(ph).size());
+                give(ph, who, pack, e.getKey(), got);
                 gave.add(Text.c("&f").append(label(e.getKey())).append(Text.c(" &e×" + Text.num(got))));
             }
+        }
+        if (!enough(ph, who) && packIds(ph).stream().allMatch(k -> need(ph, k).keySet().stream().allMatch(m -> given(ph, who, k, m) >= quota(ph, k, m)))) {
+            String at = "phase." + ph + ".makeup." + who; // 每样都交满了，折算旧数时的零头补齐
+            state.set(at, state.getDouble(at) + minShare() - share(ph, who));
+        }
+        if (gave.isEmpty() && !enough(ph, who) && need.keySet().stream().allMatch(k -> given(ph, who, pack, k) >= quota(ph, pack, k))) {
+            p.sendMessage(Text.c("&6[共建] &a这个包你已经交够了，去交别的包吧。"));
+            return;
         }
         if (gave.isEmpty()) {
             p.sendMessage(Text.c("&6[共建] &c背包里没有这个包要的东西。&7改过名、附过魔的不收。"));
@@ -252,16 +321,21 @@ final class Project {
     ItemStack makeupIcon(Player viewer, String id, String pack) {
         String ph = base(id);
         UUID who = viewer.getUniqueId();
-        List<Component> lore = new ArrayList<>(List.of(Text.c("&f只交一种也行，还差：")));
+        List<Component> lore = new ArrayList<>(List.of(Text.c("&f你自己要交的：")));
+        boolean all = true;
         for (String item : need(ph, pack).keySet()) {
-            lore.add(Text.c("&7· ").append(label(item)).append(Text.c(" &e" + Text.num(lack(ph, who, pack, item)) + " 个 &7背包里有 " + Text.num(count(viewer, item, Set.of())))));
+            int want = quota(ph, pack, item);
+            int mine = Math.min(want, given(ph, who, pack, item));
+            boolean ok = mine >= want;
+            all &= ok;
+            lore.add(Text.c(ok ? "&a✔ " : "&7· ").append(label(item)).append(Text.c(" &e" + Text.num(mine) + "&7/" + Text.num(want)
+                    + (ok ? "" : "  背包里有 " + Text.num(count(viewer, item, Set.of()))))));
             kindsLore(item, lore);
         }
         lore.add(Text.c(""));
-        lore.add(Text.c("&7按上面的顺序收，够了就停"));
-        lore.add(Text.c("&a点击补交"));
+        lore.add(Text.c(all ? "&a这个包你交够了" : "&a点击，把背包里对得上的交进去，够了就停"));
         String at = "phases." + ph + ".packs." + pack;
-        return Text.icon(Material.valueOf(plugin.getConfig().getString(at + ".icon", "CHEST")), Text.c("&6" + plugin.getConfig().getString(at + ".name", pack)), lore, false);
+        return Text.icon(Material.valueOf(plugin.getConfig().getString(at + ".icon", "CHEST")), Text.c("&6" + plugin.getConfig().getString(at + ".name", pack)), lore, all);
     }
 
     List<String> makeupPacks(String id) {
@@ -486,6 +560,7 @@ final class Project {
             int got = want <= 0 ? 0 : take(p, item, pack.open(), want);
             if (got > 0) {
                 pack.add(p.getUniqueId(), item, got);
+                give(phase, p.getUniqueId(), pack.id, item, got);
                 gave.add(Text.c("&f").append(label(item)).append(Text.c(" &e×" + Text.num(got))));
             }
         }
@@ -711,7 +786,8 @@ final class Project {
                 lore.add(Text.c("&a   背包里有 " + Text.num(mine) + " 个可以交"));
             }
             if (lack) {
-                lore.add(Text.c("&7   只交它，你还差 &e" + Text.num(lack(phase, viewer.getUniqueId(), p.id, e.getKey())) + " &7个就能用这座楼"));
+                int want = quota(phase, p.id, e.getKey());
+                lore.add(Text.c("&7   你自己交了 &e" + Text.num(Math.min(want, given(phase, viewer.getUniqueId(), p.id, e.getKey()))) + "&7/" + Text.num(want)));
             }
         }
         lore.add(Text.c(""));
