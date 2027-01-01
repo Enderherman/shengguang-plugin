@@ -10,6 +10,7 @@ include(
     "sg-chat",
     "sg-choujiang",
     "sg-chunkfix",
+    "sg-jei",
     "sg-guild",
     "sg-hub",
     "sg-icewater",

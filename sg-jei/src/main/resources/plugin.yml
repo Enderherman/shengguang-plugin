@@ -1,0 +1,6 @@
+name: SG-Jei
+version: '${version}'
+main: pw.mc1800.sg.jei.JeiPlugin
+api-version: '${apiVersion}'
+description: 进服时等服务器配方先到，JEI 就不会提示服务器不提供配方
+depend: [JReiProxyServer]
