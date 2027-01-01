@@ -59,6 +59,6 @@ final class ResultMenu extends Menu {
             return Text.icon(r.prizes().isEmpty() ? Material.PAPER : r.prizes().getLast().icon(), "&6&l头奖！", true, lore);
         }
         Prize z = r.prizes().getFirst();
-        return Text.icon(z.icon(), z.name(), z.once(), List.of(z.once() ? "&d外观" : "&7盖房方块"));
+        return Skins.icon(z, Text.icon(z.icon(), z.name(), z.once(), List.of(z.once() ? "&d外观" : "&7盖房方块")));
     }
 }

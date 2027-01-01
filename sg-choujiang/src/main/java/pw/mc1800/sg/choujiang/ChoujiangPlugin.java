@@ -49,6 +49,7 @@ public final class ChoujiangPlugin extends JavaPlugin implements Listener {
     private DrawLog log;
     private Looks looks;
     private Skins skins;
+    private Sakura sakura;
 
     @Override
     public void onEnable() {
@@ -65,9 +66,12 @@ public final class ChoujiangPlugin extends JavaPlugin implements Listener {
         log.clean();
         looks = new Looks(this);
         skins = new Skins(this);
+        sakura = new Sakura(this);
         backfill();
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(skins, this);
+        getServer().getPluginManager().registerEvents(sakura, this);
+        getServer().getScheduler().runTaskTimer(this, sakura::tick, 40, 1);
         getServer().getScheduler().runTaskTimer(this, looks::tick, 40, 4);
         getServer().getScheduler().runTaskTimer(this, log::clean, 20L * 3600 * 6, 20L * 3600 * 6);
         getLogger().info("抽奖 " + pool.periods().size() + " 期，奖品 " + pool.prizes().size() + " 种，" + (open() ? "开着：" + Text.plain(period().name()) : "没开"));
@@ -75,6 +79,9 @@ public final class ChoujiangPlugin extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        if (sakura != null) {
+            sakura.clear();
+        }
         for (Player p : getServer().getOnlinePlayers()) {
             if (p.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu) {
                 p.closeInventory();
@@ -103,6 +110,10 @@ public final class ChoujiangPlugin extends JavaPlugin implements Listener {
 
     Skins skins() {
         return skins;
+    }
+
+    Sakura sakura() {
+        return sakura;
     }
 
     DrawLog log() {

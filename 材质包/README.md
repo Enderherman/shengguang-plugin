@@ -6,7 +6,7 @@
 
 | 文件 | 是什么 |
 |---|---|
-| `shengguang-caizhi-13.zip` | **线上正在用的包**（2027-01-01 起，多了拍卖行内页）。编号最大的就是最新的 |
+| `shengguang-caizhi-14.zip` | **线上正在用的包**（2027-01-01 起，多了抽奖的樱花武器和特效）。编号最大的就是最新的 |
 | `底包-武器掉落物宝石.zip` | 只有武器、掉落物、宝石的半成品，合成总包时用。也由脚本做出来，不用手改 |
 | `chubao.py` | 重新出包的脚本 |
 | `预览/` | 效果图（主菜单那张是加「桃源生活」之前截的） |
@@ -18,6 +18,10 @@
 武器和工具：
 
 ![武器和工具](预览/武器和工具.png)
+
+樱花武器：
+
+![樱花武器](预览/樱花武器.png)
 
 掉落物：
 
@@ -38,6 +42,7 @@
 | 想改什么 | 改哪里 |
 |---|---|
 | 武器、工具 | `sg-rpg/caizhi/art.py`、`make.py` |
+| 抽奖的樱花武器、花弧、大樱花 | `sg-rpg/caizhi/yinghua.py`、`make.py` |
 | 掉落物、镶嵌宝石 | `sg-rpg/caizhi/loot.py`（`ICONS`、`GEMS`） |
 | 主菜单 | `sg-menu-caizhi/menu.py` |
 | 任务总览 / 任务里面每一级 | `sg-menu-caizhi/renwu.py` / `renwuli.py` |
@@ -61,7 +66,7 @@
 pip install pillow
 python 材质包/chubao.py test    # 先确认现在的源码能原样做出最新的包
 # 改图
-python 材质包/chubao.py 13      # 编号比现在最大的多 1
+python 材质包/chubao.py 15      # 编号比现在最大的多 1
 ```
 
 第一次会从 Mojang 官方下载原版客户端（约 40 MB），放在 `材质包/.cache`，不进仓库。出完包把新 zip、底包和改过的脚本一起提交，旧编号的 zip 可以删。
