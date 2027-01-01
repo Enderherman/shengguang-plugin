@@ -2,7 +2,7 @@
 version = "1.0.0"
 
 dependencies {
-    compileOnly("io.netty:netty-transport:4.2.16.Final") { isTransitive = false }
+    compileOnly("io.netty:netty-transport:4.2.16.Final")
 }
 
 tasks.processResources {

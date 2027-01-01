@@ -1,0 +1,11 @@
+{
+  "更新": "2027-01-01",
+  "各区": {
+    "velocity": {"SG-Ping": "1.0.0", "SG-Skin": "1.0.0"},
+    "lobby": {"SG-Chat": "1.0.0", "SG-Hub": "1.1.0", "SG-Jei": "1.0.0", "SG-Log": "1.0.0", "SG-Rank": "1.0.3", "SG-Title": "1.2.0"},
+    "surv1": {"SG-Abyss": "1.0.15", "SG-Board": "1.0.4", "SG-Carry": "1.4.0", "SG-Chat": "1.0.0", "SG-Choujiang": "1.2.2", "SG-ChunkFix": "1.0.0", "SG-Gengxin": "1.0.0", "SG-Guild": "1.3.3", "SG-Hub": "1.0.3", "SG-IceWater": "1.2.1", "SG-Jei": "1.0.0", "SG-Jiaren": "1.1.0", "SG-Lingdi": "1.5.1", "SG-Log": "1.0.0", "SG-PvE": "1.4.8", "SG-Qiugou": "1.3.2", "SG-Quest": "1.8.4", "SG-RPG": "1.17.2", "SG-Rank": "1.0.5", "SG-ResTool": "1.0.0", "SG-Shenghuo": "1.0.0", "SG-Shop": "1.3.8", "SG-Sign": "1.0.3", "SG-Stall": "1.0.0", "SG-Surv": "1.3.2", "SG-Taoyuan": "1.7.2", "SG-Title": "1.2.2", "SG-Visit": "1.0.2", "SG-Yewai": "1.3.4", "SG-Yinliang": "1.0.0", "SG-Yu": "1.1.1", "SG-Zhuangxiu": "1.1.2"},
+    "sky1": {"SG-Abyss": "1.0.13", "SG-Carry": "1.4.0", "SG-Chat": "1.0.0", "SG-Choujiang": "1.2.0", "SG-ChunkFix": "1.0.0", "SG-Gengxin": "1.0.0", "SG-Guild": "1.3.2", "SG-Hub": "1.0.3", "SG-IceWater": "1.2.1", "SG-Island": "1.0.0", "SG-Jei": "1.0.0", "SG-Jiaren": "1.1.0", "SG-Log": "1.0.0", "SG-PvE": "1.4.4", "SG-Qiugou": "1.2.1", "SG-Quest": "1.7.4", "SG-RPG": "1.14.3", "SG-Rank": "1.0.5", "SG-Respawn": "1.0.1", "SG-Shop": "1.3.7", "SG-Sign": "1.0.2", "SG-Title": "1.2.0", "SG-Yinliang": "1.0.0", "SG-Zhuangxiu": "1.0.3"},
+    "acid1": {"SG-Carry": "1.4.0", "SG-Chat": "1.0.0", "SG-Choujiang": "1.2.0", "SG-ChunkFix": "1.0.0", "SG-Gengxin": "1.0.0", "SG-Hub": "1.0.3", "SG-IceWater": "1.2.1", "SG-Log": "1.0.0", "SG-PvE": "1.4.1", "SG-Quest": "1.7.1", "SG-RPG": "1.14.3", "SG-Rank": "1.0.5", "SG-Respawn": "1.0.1", "SG-Shop": "1.3.7", "SG-Sign": "1.0.2", "SG-Thirst": "1.1.0", "SG-Title": "1.1.0", "SG-Yinliang": "1.0.0", "SG-Zhuangxiu": "1.0.3"},
+    "mini1": {"SG-Chat": "1.0.0", "SG-Hub": "1.0.3", "SG-Jei": "1.0.0", "SG-Log": "1.0.0", "SG-Mini": "1.0.7", "SG-Title": "1.1.0"}
+  }
+}
