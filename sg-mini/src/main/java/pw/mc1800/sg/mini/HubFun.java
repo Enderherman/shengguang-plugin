@@ -102,7 +102,7 @@ public final class HubFun implements Listener {
     @EventHandler
     public void onHit(ProjectileHitEvent e) {
         if (!(e.getEntity() instanceof Snowball ball) || !(e.getHitEntity() instanceof Player hit)) return;
-        if (!inHub(hit.getWorld())) return;
+        if (plugin.playingLightning(hit) || !inHub(hit.getWorld())) return;
         Vector dir = ball.getVelocity().clone().setY(0);
         if (dir.lengthSquared() < 1e-4) return;
         double kb = plugin.getConfig().getDouble("hub.snowball.knockback", 0.45);

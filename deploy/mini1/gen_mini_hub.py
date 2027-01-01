@@ -11,6 +11,7 @@
 用法：python3 gen_mini_hub.py <输出目录> [世界key，默认 minecraft:zhucheng]
 """
 import json, math, os, random, sys
+import lightning
 from collections import defaultdict
 
 OUT = sys.argv[1]
@@ -437,9 +438,8 @@ def shop_front(x0, z0, x1, z1, face, wall, trim, glass, title_key, title, sub):
     holo(title_key, sx + (1.1 if face == "east" else -0.1), G + 7.3, mz + 1.0, [title, sub])
 
 # 西侧：街机厅（霓虹）
-shop_front(-18, -76, -12, -60, "east", "purple_concrete", "magenta_concrete", "magenta_stained_glass", "zc_arcade", "&d&l🕹 街机厅", "&f装修中 · 敬请期待")
-for (x, z, c) in ((-16, -73, "cyan"), (-16, -70, "lime"), (-16, -67, "yellow"), (-16, -64, "magenta")):
-    put(x, G + 1, z, f"{c}_concrete"); put(x, G + 2, z, f"{c}_stained_glass"); put(x, G + 3, z, "redstone_lamp[lit=true]")
+shop_front(-18, -76, -12, -60, "east", "purple_concrete", "magenta_concrete", "magenta_stained_glass", "zc_arcade", "&d&l🕹 街机厅", "&f闪电九宫格")
+lightning.install(W, HOLO, OUT, WORLD)
 # 东侧：热可可咖啡馆
 shop_front(12, -76, 18, -60, "west", "brown_concrete", "white_concrete", "orange_stained_glass", "zc_cafe", "&6&l☕ 热可可小馆", "&f坐下来暖暖手")
 for z in (-73, -69, -65):
