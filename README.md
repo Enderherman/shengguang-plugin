@@ -18,6 +18,7 @@ Minecraft 服务器「圣光之城」的自写插件、部署脚本、材质包�
 | 某个插件做什么、代码从哪个类看起 | [docs/插件详解.md](docs/插件详解.md) |
 | 以前踩过的坑 | [docs/踩过的坑.md](docs/踩过的坑.md) |
 | 装了哪些第三方插件、哪些被我们改过 | [docs/第三方插件.md](docs/第三方插件.md) |
+| 材质包：成品、预览图、怎么改图和出包 | [材质包/](材质包/README.md) |
 | 每个版本改了什么 | [update.md](update.md) |
 
 ## 各服
@@ -66,6 +67,7 @@ Minecraft 服务器「圣光之城」的自写插件、部署脚本、材质包�
 ├─ shared/yaml/          yml 存档的安全读写（SafeYaml）
 ├─ shared/look/          界面专属外观（Look），配合材质包
 ├─ stubs/                Residence、zAuctionHouse 的编译用空壳，不会打进插件
+├─ 材质包/               线上正在用的材质包、预览图、出包脚本
 ├─ sg-menu-caizhi/       材质包源码：菜单和界面的图（Python）
 ├─ sg-rpg/caizhi/        材质包源码：武器、掉落物、宝石的图（Python）
 ├─ patches/              给第三方插件打的补丁
