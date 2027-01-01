@@ -202,6 +202,11 @@ for item, marks in cases.items():
 named = {}
 for name, (f, item, text, color, bold) in loot.ICONS.items():
     texture('wu_' + name, loot.draw(f), 'minecraft:item/generated')
+    if isinstance(text, tuple):                              # 镶嵌宝石：名字、点、等级三段颜色不同
+        when = [{'text': '', 'italic': False, 'extra': [{'text': text[0] + ' ', 'color': color, 'bold': True},
+                                                        {'text': '· ', 'color': 'gray'}, {'text': text[1], 'color': 'white'}]}]
+        named.setdefault(item, []).append({'when': when, 'model': model('wu_' + name)})
+        continue
     when = [{'text': text, 'italic': False, 'color': color, **({'bold': True} if bold else {})}]
     if when[0] != {'text': text, 'italic': False, 'color': 'white'}:
         when.append({'text': text, 'italic': False, 'color': 'white'})
