@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import pw.mc1800.sg.look.Look;
 
 /** 宝石台 /dh baoshi：上面选装备镶嵌、拆卸，下面合成；还有自选宝石袋的选择界面。 */
 final class GemMenu implements Listener {
@@ -66,7 +67,7 @@ final class GemMenu implements Listener {
         }
         GearItems.refresh(plugin.gear(), p);
         Holder h = new Holder(Mode.MAIN);
-        h.inv = Bukkit.createInventory(h, 54, GearItems.c("&8宝石台"));
+        h.inv = Bukkit.createInventory(h, 54, Look.title(GearItems.c("&8宝石台"), "bs"));
         h.inv.setItem(4, ExchangeMenu.icon(Material.ANVIL, "&6&l镶嵌", List.of("&7点下面的装备，进去镶宝石或拆宝石",
                 "&7武器要&f拿在主手&7，护甲要&f穿在身上", "&7王者 1 个孔，圣光 2 个孔")));
         String[] names = {"主手武器", "头盔", "胸甲", "护腿", "战靴"};
@@ -128,6 +129,7 @@ final class GemMenu implements Listener {
         h.inv.setItem(INFO, ExchangeMenu.icon(Material.BOOK, "&6&l宝石从哪来", gems().infoLore()));
         close(p, h);
         ExchangeMenu.border(h.inv, Material.ORANGE_STAINED_GLASS_PANE);
+        Look.auto(p, h.inv);
         p.openInventory(h.inv);
     }
 
@@ -243,7 +245,7 @@ final class GemMenu implements Listener {
         }
         Holder h = new Holder(Mode.SOCKET);
         h.confirm = confirm;
-        h.inv = Bukkit.createInventory(h, 54, GearItems.c("&8镶嵌 · " + piece.name()));
+        h.inv = Bukkit.createInventory(h, 54, Look.title(GearItems.c("&8镶嵌 · " + piece.name()), "bs_xiang"));
         h.inv.setItem(4, it.clone());
         List<Gems.Gem> in = gems().sockets(it);
         int holes = Math.max(gems().holes(piece), in.size());
@@ -297,6 +299,7 @@ final class GemMenu implements Listener {
         h.left.put(BACK, () -> open(p));
         close(p, h);
         ExchangeMenu.border(h.inv, Material.ORANGE_STAINED_GLASS_PANE);
+        Look.auto(p, h.inv);
         p.openInventory(h.inv);
     }
 
@@ -350,7 +353,7 @@ final class GemMenu implements Listener {
 
     void openChoose(Player p) {
         Holder h = new Holder(Mode.CHOOSE);
-        h.inv = Bukkit.createInventory(h, 27, GearItems.c("&8自选宝石 · 选一颗一级的"));
+        h.inv = Bukkit.createInventory(h, 27, Look.title(GearItems.c("&8自选宝石 · 选一颗一级的"), "bs_xuan"));
         int slot = 10;
         for (Gems.Type t : gems().types().values()) {
             if (slot > 16) {

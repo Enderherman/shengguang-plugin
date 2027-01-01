@@ -38,6 +38,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import pw.mc1800.sg.look.Look;
 
 /**
  * 战斗天赋 /tianfu：战斗技能每 5 级 1 点，最多 20 点，四个分支各要 10 点，点不满全部。
@@ -392,7 +393,7 @@ final class Talents implements Listener {
         }
         Holder h = new Holder();
         h.sure = sure;
-        h.inv = Bukkit.createInventory(h, 54, GearItems.c("&8战斗天赋"));
+        h.inv = Bukkit.createInventory(h, 54, Look.title(GearItems.c("&8战斗天赋"), "tf"));
         Map<Node, Integer> mine = of(p);
         int left = left(p);
         h.inv.setItem(4, ExchangeMenu.icon(Material.NETHER_STAR, "&6&l还能点 &e" + Math.max(0, left) + " &6&l点", List.of(
@@ -418,6 +419,7 @@ final class Talents implements Listener {
                 "&f收 &6" + String.format("%,d", cost) + " 金币&f，用掉的点全部退回来", "&7已经用了 " + spent(mine) + " 点")));
         h.inv.setItem(49, ExchangeMenu.icon(Material.BARRIER, "&c关闭", List.of()));
         ExchangeMenu.border(h.inv, Material.ORANGE_STAINED_GLASS_PANE);
+        Look.auto(p, h.inv);
         p.openInventory(h.inv);
     }
 

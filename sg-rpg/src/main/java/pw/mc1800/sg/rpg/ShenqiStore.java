@@ -30,6 +30,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import pw.mc1800.sg.look.Look;
 
 /**
  * 神器登记表（plugins/SG-RPG/shenqi-data.yml）：每件神器一个编号，记主人、状态。
@@ -211,7 +212,7 @@ final class ShenqiStore implements Listener {
         GearCatalog cat = plugin.gear();
         RecoverHolder h = new RecoverHolder();
         h.back = back;
-        h.inv = Bukkit.createInventory(h, 27, GearItems.c("&8找回神器"));
+        h.inv = Bukkit.createInventory(h, 27, Look.title(GearItems.c("&8找回神器"), "bs_xuan"));
         int slot = 10;
         for (Rec r : recs.values()) {
             if (!r.owner().equals(p.getUniqueId()) || !"ok".equals(r.status()) || slot > 16) {
@@ -242,6 +243,7 @@ final class ShenqiStore implements Listener {
                 h.inv.setItem(i, pane);
             }
         }
+        Look.auto(p, h.inv);
         p.openInventory(h.inv);
     }
 

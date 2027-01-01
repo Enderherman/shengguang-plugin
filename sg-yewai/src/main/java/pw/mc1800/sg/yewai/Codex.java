@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import pw.mc1800.sg.look.Look;
 
 /** 探索图鉴：找到一种遗迹、打倒一种精英就点亮一格，集齐一排领奖。进度存 codex.yml。 */
 final class Codex implements Listener {
@@ -119,7 +120,8 @@ final class Codex implements Listener {
     void open(Player p) {
         List<String> rows = new ArrayList<>(rows().getKeys(false));
         Menu m = new Menu();
-        m.inv = Bukkit.createInventory(m, Math.min(6, Math.max(1, rows.size())) * 9, YewaiPlugin.c("&8野外图鉴"));
+        m.inv = Bukkit.createInventory(m, Math.min(6, Math.max(1, rows.size())) * 9,
+                rows.size() == 5 ? Look.title(YewaiPlugin.c("&8野外图鉴"), "yw") : YewaiPlugin.c("&8野外图鉴"));
         List<String> lit = lit(p.getUniqueId());
         Set<String> done = Set.copyOf(data.getStringList(p.getUniqueId() + ".rows"));
         for (int i = 0; i < rows.size() && i < 6; i++) {
@@ -131,10 +133,11 @@ final class Codex implements Listener {
                             "&7全部集齐另有：" + plugin.getConfig().getString("codex.all.reward", ""))));
             for (int j = 0; j < cs.size() && j < 8; j++) {
                 boolean on = lit.contains(cs.get(j));
-                m.inv.setItem(i * 9 + 1 + j, icon(on ? Material.LIME_DYE : Material.GRAY_DYE, (on ? "&a" : "&7") + rows().getString(r + ".cells." + cs.get(j)),
-                        List.of(on ? "&a已点亮" : "&7" + rows().getString(r + ".hint", "还没找到"))));
+                m.inv.setItem(i * 9 + 1 + j, Look.mark(icon(on ? Material.LIME_DYE : Material.GRAY_DYE, (on ? "&a" : "&7") + rows().getString(r + ".cells." + cs.get(j)),
+                        List.of(on ? "&a已点亮" : "&7" + rows().getString(r + ".hint", "还没找到"))), on ? "亮" : "锁"));
             }
         }
+        Look.auto(p, m.inv);
         p.openInventory(m.inv);
     }
 

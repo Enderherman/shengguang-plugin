@@ -22,6 +22,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import pw.mc1800.sg.look.Look;
 
 /** 求购市场界面：上 5 行求购，最下一行翻页/我的/说明/领货。 */
 final class Gui implements InventoryHolder {
@@ -60,7 +61,7 @@ final class Gui implements InventoryHolder {
         page = Math.max(0, Math.min(page, pages - 1));
         Gui g = new Gui(plugin, page, mine);
         String title = plugin.title + (mine ? " · 我的" : "") + " (" + (page + 1) + "/" + pages + ")";
-        g.inv = Bukkit.createInventory(g, 54, QiugouPlugin.MM.deserialize(title));
+        g.inv = Bukkit.createInventory(g, 54, Look.title(QiugouPlugin.MM.deserialize(title), "qingdan"));
         int from = page * PER_PAGE;
         for (int i = 0; i < PER_PAGE && from + i < list.size(); i++) {
             Order o = list.get(from + i);
@@ -89,6 +90,7 @@ final class Gui implements InventoryHolder {
         if (page < pages - 1) {
             g.inv.setItem(53, button(Material.ARROW, "<yellow>下一页"));
         }
+        Look.auto(p, g.inv, PER_PAGE, 54);
         p.openInventory(g.inv);
     }
 
@@ -100,11 +102,12 @@ final class Gui implements InventoryHolder {
     private static void openConfirm(QiugouPlugin plugin, Player p, Order o, int page, boolean mine) {
         Gui g = new Gui(plugin, page, mine);
         g.confirm = o.id;
-        g.inv = Bukkit.createInventory(g, 54, QiugouPlugin.MM.deserialize("取消这条求购？"));
+        g.inv = Bukkit.createInventory(g, 54, Look.title(QiugouPlugin.MM.deserialize("取消这条求购？"), "qg_queren"));
         g.inv.setItem(22, icon(plugin, p, o, false));
         g.inv.setItem(CONFIRM_YES, button(Material.RED_CONCRETE, "<red>取消求购并退款",
                 "<gray>退回 <gold>" + Money.fmt(plugin.refundOf(o)) + "</gold>，发布费不退"));
         g.inv.setItem(CONFIRM_NO, button(Material.ARROW, "<yellow>返回，不取消"));
+        Look.auto(p, g.inv, PER_PAGE, 54);
         p.openInventory(g.inv);
     }
 

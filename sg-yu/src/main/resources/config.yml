@@ -101,3 +101,7 @@ zones:
       ankang: '荧光鮟鱇 PUFFERFISH 20 90 rare'
       shuijing: '水晶鱼 TROPICAL_FISH 15 50 rare'
       shenyuan: '深渊龙鱼 SALMON 100 260 king'
+
+# 专属外观：要配合服务器材质包（shengguang-caizhi-10 起）才开
+gui:
+  look: false

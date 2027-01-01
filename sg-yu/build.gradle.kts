@@ -1,11 +1,11 @@
 // SG-Yu：各水域不同的钓鱼加成、40 种鱼和鱼类图鉴。钓鱼大赛在 SG-Quest 里，这里把鱼的长度报过去。
-version = "1.1.0"
+version = "1.1.1"
 
 repositories {
     maven("https://mvn.lumine.io/repository/maven-public/")
 }
 
-sourceSets.main { java.srcDir("../shared/yaml/src") }
+sourceSets.main { java.srcDirs("../shared/yaml/src", "../shared/look/src") }
 
 dependencies {
     compileOnly(project(":sg-quest"))

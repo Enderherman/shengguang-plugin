@@ -47,6 +47,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import pw.mc1800.sg.look.Look;
 
 /** 全服称号：拥有的称号 + 当前选的称号存 MySQL，聊天/菜单用 PAPI 变量显示，/chenghao 选择 */
 public final class TitlePlugin extends JavaPlugin implements Listener {
@@ -286,7 +287,7 @@ public final class TitlePlugin extends JavaPlugin implements Listener {
         UUID id = p.getUniqueId();
         if (cache.get(id) == null) { p.sendMessage(c(prefix() + "&c数据还在读取，稍等一下再试。")); load(id); return; }
         Holder h = new Holder();
-        Inventory inv = Bukkit.createInventory(h, 27, c("&6&l聊天显示设置"));
+        Inventory inv = Bukkit.createInventory(h, 27, Look.title(c("&6&l聊天显示设置"), "lt"));
         h.inv = inv;
         for (int i = 0; i < 27; i++) {
             h.slots.add(null);
@@ -300,9 +301,9 @@ public final class TitlePlugin extends JavaPlugin implements Listener {
             boolean on = shown(id, part);
             String mine = PlaceholderAPI.setPlaceholders(p, part.text()).replace('§', '&');
             if (on) look.append(mine);
-            inv.setItem(slot, icon(part.icon(), "&e&l" + part.name(), on, "",
+            inv.setItem(slot, Look.mark(icon(part.icon(), "&e&l" + part.name(), on, "",
                     "&f你的：" + (mine.isBlank() ? "&f无" : mine), "&f现在：" + (on ? "&a显示" : "&c不显示"), "",
-                    on ? "&e点击关掉" : "&e点击打开"));
+                    on ? "&e点击关掉" : "&e点击打开"), part.name() + (on ? "开" : "关")));
             h.slots.set(slot, "#part:" + part.id());
             slot += 2;
         }
@@ -312,6 +313,7 @@ public final class TitlePlugin extends JavaPlugin implements Listener {
                 "&f只影响聊天里名字前面的字，", "&f公会、军衔、婚姻本身不变，各区通用。", "&f称号在「我的称号」里换或取下。"));
         inv.setItem(26, icon(Material.OAK_DOOR, "&a关闭", false));
         h.slots.set(26, "#close");
+        Look.auto(p, inv);
         p.openInventory(inv);
     }
 
@@ -417,7 +419,7 @@ public final class TitlePlugin extends JavaPlugin implements Listener {
         if (st == null) { p.sendMessage(c(prefix() + "&c称号数据还在读取，稍等一下再试。")); load(p.getUniqueId()); return; }
         Holder h = new Holder();
         int rows = Math.min(6, Math.max(3, (defs.size() + 8) / 9 + 2));
-        Inventory inv = Bukkit.createInventory(h, rows * 9, c("&6&l我的称号"));
+        Inventory inv = Bukkit.createInventory(h, rows * 9, Look.title(c("&6&l我的称号"), "ch_" + rows));
         h.inv = inv;
         for (int i = 0; i < rows * 9; i++) h.slots.add(null);
         for (int i = 0; i < 9; i++) inv.setItem(i, icon(Material.ORANGE_STAINED_GLASS_PANE, " ", false));
@@ -432,8 +434,8 @@ public final class TitlePlugin extends JavaPlugin implements Listener {
                         "&f获得方式：&e" + d.how(), "&f佩戴效果：&b" + (d.effectText().isEmpty() ? "无" : d.effectText()), "", on ? "&a&l✔ 正在佩戴" : "&e点击佩戴"));
                 h.slots.set(slot, d.id());
             } else {
-                inv.setItem(slot, icon(Material.PAPER, d.display(), false, "", "&c还没获得", "&f获得方式：&e" + d.how(),
-                        "&f佩戴效果：&b" + (d.effectText().isEmpty() ? "无" : d.effectText())));
+                inv.setItem(slot, Look.mark(icon(Material.PAPER, d.display(), false, "", "&c还没获得", "&f获得方式：&e" + d.how(),
+                        "&f佩戴效果：&b" + (d.effectText().isEmpty() ? "无" : d.effectText())), "锁"));
             }
             slot++;
         }
@@ -455,6 +457,7 @@ public final class TitlePlugin extends JavaPlugin implements Listener {
             inv.setItem(last - 9, icon(Material.ARROW, "&f&l返回主菜单", false));
             h.slots.set(last - 9, "#menu");
         }
+        Look.auto(p, inv);
         p.openInventory(inv);
     }
 

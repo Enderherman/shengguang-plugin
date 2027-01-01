@@ -286,3 +286,7 @@ codex:
   all:
     reward: "&2&l[荒野行者] &f称号"
     commands: ["sgtitle give {player} huangye"]
+
+# 专属外观：要配合服务器材质包（shengguang-caizhi-10 起）才开
+gui:
+  look: false

@@ -108,3 +108,7 @@ chat-parts:
 
 # 「我的称号」左下角「返回主菜单」执行的指令，留空就没有这个按钮（大厅没有主菜单）
 menu-command: ""
+
+# 专属外观：要配合服务器材质包（shengguang-caizhi-10 起）才开
+gui:
+  look: false

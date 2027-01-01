@@ -226,3 +226,7 @@ messages:
   codex-group: "&6&l[图鉴] &e{player} &f集齐了 {group}&f！"
   bounty-done: "&6[悬赏] &f任务完成：&e{task}&f，输入 &e/xs &f领奖"
   bounty-claim: "&6[悬赏] &f领取了 &e{task} &f的奖励"
+
+# 专属外观：要配合服务器材质包（shengguang-caizhi-10 起）才开
+gui:
+  look: false

@@ -1,12 +1,12 @@
 // SG-Yewai：资源世界野外奇遇（野外精英、随机事件）。怪物外观和技能在 MythicMobs，掉落和节奏在本插件 config.yml。
-version = "1.3.3"
+version = "1.3.4"
 
 repositories {
     maven("https://mvn.lumine.io/repository/maven-public/")
     maven("https://repo.magmaguy.com/releases")
 }
 
-sourceSets.main { java.srcDir("../shared/yaml/src") }
+sourceSets.main { java.srcDirs("../shared/yaml/src", "../shared/look/src") }
 
 dependencies {
     compileOnly("dev.aurelium:auraskills-api-bukkit:${property("auraSkillsApiVersion")}")

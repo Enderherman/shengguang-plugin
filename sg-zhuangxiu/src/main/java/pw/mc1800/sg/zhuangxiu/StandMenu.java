@@ -8,6 +8,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 
 import java.util.function.Consumer;
+import pw.mc1800.sg.look.Look;
 
 /** 一个盔甲架的调整界面。每次点击都重新查一遍盔甲架还在不在、这块地能不能动。 */
 final class StandMenu extends Menu {
@@ -19,7 +20,7 @@ final class StandMenu extends Menu {
     private Poses.Part part = Poses.Part.HEAD;
 
     StandMenu(ZhuangxiuPlugin plugin, ArmorStand stand) {
-        super(6, "&0摆盔甲架");
+        super(6, "&0摆盔甲架", "zj");
         this.plugin = plugin;
         this.stand = stand;
     }
@@ -48,7 +49,7 @@ final class StandMenu extends Menu {
         }
 
         for (Poses.Part x : Poses.Part.values()) {
-            put(27 + x.ordinal(), Text.icon(x.icon, "&a调" + x.label, x == part, x == part ? "&f正在调这里" : "&f点一下改调这里"), t -> {
+            put(27 + x.ordinal(), Look.mark(Text.icon(x.icon, "&a调" + x.label, x == part, x == part ? "&f正在调这里" : "&f点一下改调这里"), x.label + (x == part ? "正调" : "")), t -> {
                 part = x;
                 refresh(p);
             });
@@ -71,12 +72,12 @@ final class StandMenu extends Menu {
     }
 
     private void toggle(Player p, int slot, Material m, String name, boolean on, Consumer<Boolean> set, String what) {
-        put(slot, Text.icon(m, "&f" + name + "：" + (on ? "&a开" : "&c关"), on, "&f" + what, "&e点一下切换"), t -> edit(p, () -> set.accept(!on)));
+        put(slot, Look.mark(Text.icon(m, "&f" + name + "：" + (on ? "&a开" : "&c关"), on, "&f" + what, "&e点一下切换"), name + (on ? "开" : "关")), t -> edit(p, () -> set.accept(!on)));
     }
 
     private void axis(Player p, int slot, String name, int[] a, int i) {
-        put(slot, Text.icon(new Material[]{Material.RED_DYE, Material.LIME_DYE, Material.BLUE_DYE}[i], "&f" + part.label + name + "：&e" + a[i] + " 度", false,
-                "&f左键加，右键减", "&f每次 15 度，按住 Shift 只动 3 度"), t -> edit(p, () -> {
+        put(slot, Look.mark(Text.icon(new Material[]{Material.RED_DYE, Material.LIME_DYE, Material.BLUE_DYE}[i], "&f" + part.label + name + "：&e" + a[i] + " 度", false,
+                "&f左键加，右键减", "&f每次 15 度，按住 Shift 只动 3 度"), name), t -> edit(p, () -> {
             int[] b = part.get(stand);
             b[i] += step(t, 15, 3);
             part.set(stand, b[0], b[1], b[2]);

@@ -39,6 +39,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import pw.mc1800.sg.look.Look;
 
 /**
  * 技能经验券：/dh「技能」页用杀戮尖塔战利品换，拿在手里右键选一个技能加经验。
@@ -308,7 +309,7 @@ final class SkillTickets implements Listener {
         }
         Holder h = new Holder();
         h.using = id;
-        h.inv = Bukkit.createInventory(h, 36, GearItems.c("&8选一个技能 · &2+" + ExchangeMenu.money(t.xp()) + " 经验"));
+        h.inv = Bukkit.createInventory(h, 36, Look.title(GearItems.c("&8选一个技能 · &2+" + ExchangeMenu.money(t.xp()) + " 经验"), "jq"));
         int slot = 10;
         for (Map.Entry<Skills, Material> e : ICONS.entrySet()) {
             Skill s = e.getKey();
@@ -336,6 +337,7 @@ final class SkillTickets implements Listener {
             slot++;
         }
         ExchangeMenu.border(h.inv, Material.GREEN_STAINED_GLASS_PANE);
+        Look.auto(p, h.inv);
         p.openInventory(h.inv);
     }
 

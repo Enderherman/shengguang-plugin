@@ -42,6 +42,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.logging.Level;
+import pw.mc1800.sg.look.Look;
 
 /** 在哪种水域钓鱼，好处就不一样；钓到的普通鱼换成 40 种鱼之一，记进图鉴。宝藏和垃圾一概不碰。 */
 public final class YuPlugin extends JavaPlugin implements Listener {
@@ -407,7 +408,7 @@ public final class YuPlugin extends JavaPlugin implements Listener {
             return;
         }
         Gui g = new Gui();
-        g.inv = Bukkit.createInventory(g, 54, Text.c("&8鱼王榜"));
+        g.inv = Bukkit.createInventory(g, 54, Look.title(Text.c("&8鱼王榜"), "tj"));
         int row = 0;
         for (Zone z : zones.values()) {
             if (row >= 5) {
@@ -420,7 +421,7 @@ public final class YuPlugin extends JavaPlugin implements Listener {
                 g.inv.setItem(row * 9 + 1 + i, cm > 0
                         ? Text.icon(f.look(), Text.c("&f" + f.name()), List.of(Text.c("&f最大 &e" + cm + " 厘米"), Text.c("&f鱼王 &a" + codex.recordName(f.id())), Text.c("&7你的最大 " + codex.best(p.getUniqueId(), f.id()) + " 厘米")),
                         codex.recordName(f.id()).equals(p.getName()))
-                        : Text.icon(Material.GRAY_DYE, Text.c("&7" + f.name()), List.of(Text.c("&8还没有人钓到")), false));
+                        : Look.mark(Text.icon(Material.GRAY_DYE, Text.c("&7" + f.name()), List.of(Text.c("&8还没有人钓到")), false), "锁"));
             }
             row++;
         }
@@ -438,12 +439,13 @@ public final class YuPlugin extends JavaPlugin implements Listener {
         g.commands.put(47, "yutu");
         g.inv.setItem(53, Text.icon(Material.BARRIER, Text.c("&c关闭"), List.of(), false));
         g.commands.put(53, "");
+        Look.auto(p, g.inv);
         p.openInventory(g.inv);
     }
 
     private void open(Player p) {
         Gui g = new Gui();
-        g.inv = Bukkit.createInventory(g, 54, Text.c("&8鱼类图鉴"));
+        g.inv = Bukkit.createInventory(g, 54, Look.title(Text.c("&8鱼类图鉴"), "tj"));
         UUID id = p.getUniqueId();
         String tonight = has("SG-Quest") ? QuestHook.zone() : "";
         int row = 0;
@@ -495,6 +497,7 @@ public final class YuPlugin extends JavaPlugin implements Listener {
         }
         g.inv.setItem(53, Text.icon(Material.BARRIER, Text.c("&c关闭"), List.of(), false));
         g.commands.put(53, "");
+        Look.auto(p, g.inv);
         p.openInventory(g.inv);
     }
 
@@ -512,7 +515,8 @@ public final class YuPlugin extends JavaPlugin implements Listener {
         if (codex.record(f.id()) > 0) {
             lore.add(Text.c("&f全服最大 &e" + codex.record(f.id()) + " 厘米 &7" + codex.recordName(f.id())));
         }
-        return Text.icon(n > 0 ? f.look() : Material.GRAY_DYE, Text.c(n > 0 ? "&f" + f.name() : "&7" + f.name()), lore, n > 0 && f.rank() != Fish.Rank.COMMON);
+        ItemStack it = Text.icon(n > 0 ? f.look() : Material.GRAY_DYE, Text.c(n > 0 ? "&f" + f.name() : "&7" + f.name()), lore, n > 0 && f.rank() != Fish.Rank.COMMON);
+        return n > 0 ? it : Look.mark(it, "锁");
     }
 
     private static String num(double v) {

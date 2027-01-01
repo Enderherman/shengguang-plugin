@@ -26,7 +26,7 @@ public final class Look {
     private static final TextColor GOLD = TextColor.color(0xfff3b8);
 
     /** 会整片发光的按钮：图上已经看得出状态，装了包的人不用再罩一层紫光。 */
-    private static final Set<Material> NO_GLOW = Set.of(Material.NETHER_STAR, Material.CHEST, Material.EMERALD, Material.LIME_DYE);
+    private static final Set<Material> NO_GLOW = Set.of(Material.NETHER_STAR, Material.CHEST, Material.EMERALD, Material.LIME_DYE, Material.ENDER_EYE);
 
     private Look() {
     }
@@ -46,16 +46,29 @@ public final class Look {
      * 材质包里没有的名字就还是原版物品；没写名字的玻璃片当空格。没开 gui.look 什么都不做。
      */
     public static void auto(Player p, Inventory inv) {
+        auto(p, inv, 0, inv.getSize());
+    }
+
+    /** 只管 from~to（不含 to）：别的格子放着玩家自己的东西时用。 */
+    public static void auto(Player p, Inventory inv, int from, int to) {
         if (!on()) {
             return;
         }
-        for (int i = 0; i < inv.getSize(); i++) {
+        for (int i = from; i < to; i++) {
             ItemStack it = inv.getItem(i);
             if (it == null || !it.hasItemMeta()) {
                 continue;
             }
             ItemMeta meta = it.getItemMeta();
             CustomModelDataComponent c = meta.getCustomModelDataComponent();
+            if (!c.getStrings().isEmpty() && c.getStrings().getFirst().startsWith("sg:gl:")) {   // mark 过的：图上看得出状态，不用再发光
+                if (p.hasResourcePack()) {
+                    meta.setEnchantmentGlintOverride(false);
+                    it.setItemMeta(meta);
+                    inv.setItem(i, it);
+                }
+                continue;
+            }
             if (!meta.hasDisplayName() || !c.getStrings().isEmpty()) {
                 continue;
             }
@@ -71,6 +84,18 @@ public final class Look {
             it.setItemMeta(meta);
             inv.setItem(i, it);
         }
+    }
+
+    /** 名字会变、或者同一种东西要分状态的，直接指定标记：「锁」「亮」这些，在 auto 之前打。没开就原样返回。 */
+    public static ItemStack mark(ItemStack it, String name) {
+        if (on()) {
+            it.editMeta(m -> {
+                CustomModelDataComponent c = m.getCustomModelDataComponent();
+                c.setStrings(List.of("sg:gl:" + name));
+                m.setCustomModelDataComponent(c);
+            });
+        }
+        return it;
     }
 
     private static String key(String name) {

@@ -22,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import pw.mc1800.sg.look.Look;
 
 /** B 刷怪悬赏板 /xs：每天随机日常，每周一个周常。 */
 final class BountyManager implements Listener {
@@ -314,7 +315,7 @@ final class BountyManager implements Listener {
         }
         State st = state(p);
         Holder h = new Holder(p.getUniqueId());
-        Inventory inv = Bukkit.createInventory(h, 36, PvePlugin.c("&8刷怪悬赏板 · 每天 0 点刷新"));
+        Inventory inv = Bukkit.createInventory(h, 36, Look.title(PvePlugin.c("&8刷怪悬赏板 · 每天 0 点刷新"), "xs"));
         h.inv = inv;
         ItemStack bg = item(Material.GRAY_STAINED_GLASS_PANE, "&r", List.of());
         for (int i = 0; i < 36; i++) {
@@ -329,6 +330,7 @@ final class BountyManager implements Listener {
             inv.setItem(WEEKLY_SLOT, taskItem(st.weekly, def(st.weekly, true), "&d&l周常", rankFull(p)));
         }
         inv.setItem(35, item(Material.BARRIER, "&c关闭", List.of()));
+        Look.auto(p, inv);
         p.openInventory(inv);
     }
 
@@ -363,7 +365,7 @@ final class BountyManager implements Listener {
         }
         lore.add("");
         lore.add(s.claimed ? "&a已领取" : done ? "&e&l点击领取奖励" : "&7还没完成");
-        return item(m, (s.claimed ? "&a" : "&e") + t.name(), lore);
+        return Look.mark(item(m, (s.claimed ? "&a" : "&e") + t.name(), lore), s.claimed ? "领过" : done ? "领奖" : "在打");
     }
 
     static ItemStack item(Material m, String name, List<String> lore) {

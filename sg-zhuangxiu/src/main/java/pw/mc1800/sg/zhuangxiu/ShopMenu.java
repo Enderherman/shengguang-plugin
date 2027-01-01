@@ -7,6 +7,7 @@ import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.List;
+import pw.mc1800.sg.look.Look;
 
 /** 杂货铺：第一排选货架，中间四排是头颅，左键买 1 个，按住 Shift 买 8 个。 */
 final class ShopMenu extends Menu {
@@ -20,7 +21,7 @@ final class ShopMenu extends Menu {
     private int page;
 
     ShopMenu(ZhuangxiuPlugin plugin, List<Heads.Shelf> shelves) {
-        super(6, "&0杂货铺 · 装饰头颅");
+        super(6, "&0杂货铺 · 装饰头颅", "paimai");
         this.plugin = plugin;
         this.shelves = shelves;
     }

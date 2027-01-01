@@ -362,3 +362,7 @@ halls:
   matou: {name: '渔港码头', icon: FISHING_ROD, where: '主城东边河旁', command: yuwang, text: ['鱼王榜：每种鱼最大的一条是谁钓的']}
   zhenbao: {name: '珍宝阁', icon: AMETHYST_CLUSTER, where: '主城西边竹林旁', command: zhenbao, text: ['万物图鉴：每种东西捐一件，全服一起点亮']}
   wenquan: {name: '桃源温泉', icon: WATER_BUCKET, where: '主城北边樱花林里', command: '', text: ['在池子里泡满一分钟', '两小时里种田、砍树多收，技能经验也多']}
+
+# 专属外观：要配合服务器材质包（shengguang-caizhi-10 起）才开
+gui:
+  look: false

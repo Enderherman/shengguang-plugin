@@ -141,3 +141,7 @@ totem-limit: 5
 
 # 塔里能用的指令（第一个词），其余拦下；有 sg.abyss.admin 的人不拦
 allowed-commands: [shenyuan, syt, abyss, 深渊之塔, msg, tell, w, r, m, g, gonghui, jineng, skills, stats, xiaoxi]
+
+# 专属外观：要配合服务器材质包（shengguang-caizhi-10 起）才开
+gui:
+  look: false

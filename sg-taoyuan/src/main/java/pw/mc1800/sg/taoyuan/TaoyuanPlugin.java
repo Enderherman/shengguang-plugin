@@ -37,6 +37,7 @@ import org.bukkit.util.Transformation;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import pw.mc1800.sg.yaml.SafeYaml;
+import pw.mc1800.sg.look.Look;
 
 import java.io.File;
 import java.io.IOException;
@@ -522,9 +523,9 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
 
     // ---------- 界面 ----------
 
-    private Gui gui(int rows, String title) {
+    private Gui gui(int rows, String title, String back) {
         Gui g = new Gui();
-        g.inv = Bukkit.createInventory(g, rows * 9, Text.c(title));
+        g.inv = Bukkit.createInventory(g, rows * 9, Look.title(Text.c(title), back));
         var pane = Text.icon(Material.PINK_STAINED_GLASS_PANE, Component.text(" "), List.of(), false);
         for (int i = 0; i < rows * 9; i++) {
             if (i < 9 || i >= rows * 9 - 9) {
@@ -547,7 +548,7 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
 
     /** 共建桃花源：上面一行是每座楼，盖好的点了就进；下面一行给正在盖的那座交材料。 */
     void openProject(Player p) {
-        Gui g = gui(6, "&8共建桃花源");
+        Gui g = gui(6, "&8共建桃花源", "gj");
         closeAct(g, 49, p);
         boolean working = project.open() && !project.finished();
         List<Component> top = new ArrayList<>(List.of(
@@ -583,6 +584,7 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
             getConfig().getStringList("reward.text").forEach(t -> lore.add(Text.c(t)));
             g.inv.setItem(40, Text.icon(Material.GOLD_INGOT, Text.c("&e交材料有什么奖励"), lore, false));
         }
+        Look.auto(p, g.inv);
         p.openInventory(g.inv);
     }
 
@@ -608,7 +610,8 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
                 lore.add(Text.c(cmd.isEmpty() ? "&a已经开张，直接过去就能用" : "&a点击打开 &7/" + cmd));
             }
             Material look = Material.valueOf(c.getString(id + ".icon"));
-            g.inv.setItem(slot, Text.icon(open ? look : Material.GRAY_DYE, Text.c((open ? "&6&l" : "&7&l") + c.getString(id + ".name")), lore, open));
+            g.inv.setItem(slot, Look.mark(Text.icon(open ? look : Material.GRAY_DYE, Text.c((open ? "&6&l" : "&7&l") + c.getString(id + ".name")), lore, open),
+                    c.getString(id + ".name") + (!open ? "没盖" : enough ? "" : "补交")));
             if (open && !enough) {
                 g.acts.put(slot, s -> openMakeup(p, id));
             } else if (open && !cmd.isEmpty()) {
@@ -621,7 +624,7 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
     /** 楼盖好了、自己还没交够的人补交的地方，补够了直接能用。 */
     void openMakeup(Player p, String id) {
         String ph = project.base(id);
-        Gui g = gui(5, "&8补交 · " + project.phaseName(ph));
+        Gui g = gui(5, "&8补交 · " + project.phaseName(ph), "gj_bu");
         closeAct(g, 40, p);
         back(g, 39, p);
         g.inv.setItem(4, Text.icon(Material.CHERRY_SAPLING, Text.c("&6&l" + project.phaseName(ph)), List.of(
@@ -642,6 +645,7 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
                 }
             });
         }
+        Look.auto(p, g.inv);
         p.openInventory(g.inv);
     }
 
@@ -654,7 +658,7 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
             openMakeup(p, getConfig().getString("kitchen.need-phase", "shisi"));
             return;
         }
-        Gui g = gui(6, "&8桃源食肆");
+        Gui g = gui(6, "&8桃源食肆", "gj_chu");
         closeAct(g, 49, p);
         back(g, 48, p);
         List<Dish> list = dishes.values().stream().filter(d -> !d.fine()).sorted(java.util.Comparator.comparing(Dish::kind)).toList();
@@ -721,6 +725,7 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
                 Text.c("&f每天 " + os.size() + " 张，所有人都一样，每张能交一次。"),
                 Text.c("&f这周已交 &e" + Math.min(kitchen.weekCount(p), goal) + "&7/" + goal + "&f，交满送一个 &d自选宝石袋"),
                 Text.c("&7每周一重新算")), false));
+        Look.auto(p, g.inv);
         p.openInventory(g.inv);
     }
 
@@ -733,7 +738,7 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
         if (lacks(p, "jiufang")) {
             return;
         }
-        Gui g = gui(5, "&8桃源酒坊");
+        Gui g = gui(5, "&8桃源酒坊", "gj_jiu");
         closeAct(g, 40, p);
         back(g, 39, p);
         Meal now = buffs.current(p, Buffs.Slot.DRINK);
@@ -763,6 +768,7 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
             g.inv.setItem(at, Text.icon(Material.valueOf("" + m.get("icon")), Text.c("&e" + m.get("name")), lore, false));
             at += 2;
         }
+        Look.auto(p, g.inv);
         p.openInventory(g.inv);
     }
 
@@ -771,13 +777,14 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
             p.sendMessage(Text.c("&a[种地] &7农书还没开放。"));
             return;
         }
-        Gui g = gui(5, "&8农书 · 珍品和作物王");
+        Gui g = gui(5, "&8农书 · 珍品和作物王", "gj_nong");
         closeAct(g, 40, p);
         crops.fill(g.inv, p);
         if (kitchen.open()) {
             g.inv.setItem(38, Text.icon(Material.SMOKER, Text.c("&6桃源食肆"), List.of(Text.c("&f珍品拿去做珍馐"), Text.c("&a点击打开")), false));
             g.acts.put(38, s -> openKitchen(p));
         }
+        Look.auto(p, g.inv);
         p.openInventory(g.inv);
     }
 
@@ -792,7 +799,7 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
         List<Material> list = museum.all().stream().filter(m -> !missing || museum.donor(m) == null).toList();
         int pages = Math.max(1, Math.ceilDiv(list.size(), 36));
         int at = Math.clamp(page, 0, pages - 1);
-        Gui g = gui(6, "&8万物图鉴 · " + (at + 1) + "/" + pages);
+        Gui g = gui(6, "&8万物图鉴 · " + (at + 1) + "/" + pages, "gj_wu");
         closeAct(g, 49, p);
         back(g, 48, p);
         for (int i = 0; i < 36 && at * 36 + i < list.size(); i++) {
@@ -820,6 +827,7 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
         g.acts.put(51, s -> openMuseum(p, at + 1, missing));
         g.inv.setItem(45, Text.icon(Material.SPYGLASS, Text.c(missing ? "&e看全部" : "&e只看还缺的"), List.of(), false));
         g.acts.put(45, s -> openMuseum(p, 0, !missing));
+        Look.auto(p, g.inv);
         p.openInventory(g.inv);
     }
 

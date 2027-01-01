@@ -10,6 +10,7 @@ import org.bukkit.inventory.ItemStack;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Consumer;
+import pw.mc1800.sg.look.Look;
 
 /** 一个箱子界面：每一格挂一个点击动作，里面的东西拿不走。 */
 abstract class Menu implements InventoryHolder {
@@ -17,8 +18,8 @@ abstract class Menu implements InventoryHolder {
     private final Inventory inv;
     private final Map<Integer, Consumer<ClickType>> acts = new HashMap<>();
 
-    Menu(int rows, String title) {
-        inv = Bukkit.createInventory(this, rows * 9, Text.c(title));
+    Menu(int rows, String title, String back) {
+        inv = Bukkit.createInventory(this, rows * 9, Look.title(Text.c(title), back));
     }
 
     /** 重画整页。 */
@@ -33,6 +34,7 @@ abstract class Menu implements InventoryHolder {
         inv.clear();
         acts.clear();
         draw(p);
+        Look.auto(p, inv);
     }
 
     final void put(int slot, ItemStack it, Consumer<ClickType> act) {
