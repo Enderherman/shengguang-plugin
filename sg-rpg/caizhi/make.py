@@ -4,7 +4,7 @@
 import hashlib, io, json, sys, zipfile
 import math
 from PIL import Image
-import art
+import art, loot
 JAR = zipfile.ZipFile(sys.argv[1])
 COLORS = {'o': (30, 24, 28), 'd': (52, 44, 50), 'm': (77, 70, 77), 'l': (109, 101, 109), 'h': (140, 130, 138),
           's': (40, 30, 11), 'w': (104, 78, 30), 'W': (137, 103, 39), 'g': (214, 164, 58)}
@@ -197,6 +197,22 @@ for item, marks in cases.items():
     d['model'] = {'type': 'minecraft:select', 'property': 'minecraft:custom_model_data', 'index': 0,
                   'cases': [{'when': 'sg:' + k, 'model': v} for k, v in marks.items()], 'fallback': d['model']}
     files['assets/minecraft/items/%s.json' % item] = J(d)
+
+# 怪物掉落物、稀有鱼、作物珍品：直接看名字换图（回收页里的图标名字是白色的，也算）
+named = {}
+for name, (f, item, text, color, bold) in loot.ICONS.items():
+    texture('wu_' + name, loot.draw(f), 'minecraft:item/generated')
+    when = [{'text': text, 'italic': False, 'color': color, **({'bold': True} if bold else {})}]
+    if when[0] != {'text': text, 'italic': False, 'color': 'white'}:
+        when.append({'text': text, 'italic': False, 'color': 'white'})
+    named.setdefault(item, []).append({'when': when, 'model': model('wu_' + name)})
+for item, cs in named.items():
+    p = 'assets/minecraft/items/%s.json' % item
+    assert p not in files, p
+    d = vanilla('items/' + item)
+    d['model'] = {'type': 'minecraft:select', 'property': 'minecraft:component', 'component': 'minecraft:custom_name',
+                  'cases': cs, 'fallback': d['model']}
+    files[p] = J(d)
 
 with zipfile.ZipFile(sys.argv[2], 'w', zipfile.ZIP_DEFLATED) as z:
     for n, d in files.items():
