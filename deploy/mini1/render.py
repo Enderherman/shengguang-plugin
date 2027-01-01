@@ -12,10 +12,11 @@ def col(b):
     for k in ['nether_portal','sea_lantern','froglight','blue_ice','light_blue','blackstone','leaves','log','slime','obsidian','glowstone','glass','planks','snow','ice','magenta','cyan','lime','pink','black','gray','red','white','gold','yellow','green','orange','purple','brown','stone','wool']:
         if k in b: return C.get('portal' if k=='nether_portal' else k,(150,150,150))
     return (150,150,150)
-S=4; img=Image.new('RGB',(210*S,210*S),(10,10,25))
+R=max(105, 3+max(max(abs(x),abs(z)) for x,z in top))
+S=4; img=Image.new('RGB',(2*R*S,2*R*S),(10,10,25))
 for (x,z),(y,b) in top.items():
     c=col(b); sh=min(1.3,0.75+(y-64)*0.02)
     c=tuple(min(255,int(v*sh)) for v in c)
     for i in range(S):
-        for j in range(S): img.putpixel(((x+105)*S+i,(z+105)*S+j),c)
+        for j in range(S): img.putpixel(((x+R)*S+i,(z+R)*S+j),c)
 img.save(sys.argv[2])
