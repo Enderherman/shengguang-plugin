@@ -159,16 +159,102 @@ def b_queren():
 
 BACK = {'ta': b_ta, 'shangdian': b_shangdian, 'jiamu': b_jiamu, 'huishou': b_huishou, 'paimai': b_paimai, 'duihuan': b_duihuan, 'goumai': b_goumai, 'queren': b_queren}
 
+# 拍卖行内页。列表、记录、上架和潜影盒与首页共用 36 格商品区。
+def pm_categories():
+    im, d = frame(6)
+    band(d, 0, 'jinrong')
+    band(d, 2, 'hui', 1, 8)
+    line(d, 5)
+    text(im, (SX(1) + 3, SY(1) + 15), '选择分类查看在售物品', 12, GH, NAVY0)
+    return im
+
+
+def pm_goods(hint):
+    im = b_paimai()
+    text(im, (SX(0) + 10, SY(0) + 12), hint, 12, GH, icons.LINE)
+    return im
+
+
+def pm_panel(im, d, c, r, rows, label, icon, color):
+    """一块跨三列的按钮。底图连着画满格间的缝，原按钮各格用透明玻璃标记。"""
+    x, y = SX(c) + 2, SY(r) + 2
+    dark, mid, light, ink = ROW[color]
+    height = rows * 36 - 4
+    plate(d, (x, y, x + 103, y + height - 1), mid, light, dark, icons.LINE)
+    if rows == 3:
+        d.rectangle((x + 4, y + 4, x + 99, y + 99), outline=light)
+        im.alpha_composite(pic(icon).resize((52, 40), Image.Resampling.NEAREST), (x + 26, y + 12))
+        d.rectangle((x + 6, y + 59, x + 97, y + 90), fill=dark)
+        text(im, (x + 52 - len(label) * 10, y + 64), label, 10, ink, icons.LINE, 2)
+    else:
+        left = x + (104 - 30 - len(label) * 10) // 2
+        im.alpha_composite(pic(icon), (left, y + 6))
+        text(im, (left + 30, y + 11), label, 10, ink, icons.LINE)
+
+
+def pm_confirm(bulk, buy):
+    # 同一个多格按钮只注册一次，保留 zAuctionHouse 关窗和返回时的交易状态处理。
+    if bulk:
+        im = pm_goods('请核对本次购买的物品' if buy else '请核对本次下架的物品')
+        d = ImageDraw.Draw(im)
+        left, right, row, rows = 1, 5, 5, 1
+    else:
+        im, d = frame(3)
+        wells(d, 1, 2, 4, 5)
+        left, right, row, rows = 0, 6, 0, 3
+    pm_panel(im, d, left, row, rows, '确认购买' if buy else '确认下架',
+             'dagou', 'jin' if buy else 'jinrong')
+    pm_panel(im, d, right, row, rows, '返回', 'fanhui', 'gongneng')
+    return im
+
+
+PM_BACK = {
+    'pm_leibie': pm_categories,
+    'pm_liebiao': lambda: pm_goods('鼠标移到物品上查看操作'),
+    'pm_jilu': lambda: pm_goods('点击下方排序切换记录顺序'),
+    'pm_shou': lambda: pm_goods('点击背包选物品，再调价上架'),
+    'pm_mai': lambda: pm_confirm(False, True),
+    'pm_xia': lambda: pm_confirm(False, False),
+    'pm_duomai': lambda: pm_confirm(True, True),
+    'pm_duoxia': lambda: pm_confirm(True, False),
+}
+BACK.update(PM_BACK)
+
+
 # ---- 按钮：标记 -> (小图, 字, 颜色, 会出现在哪些物品上) ----
 G = '7fb238'
 FLOOR = (('1', 'rotten_flesh'), ('2', 'bone'), ('3', 'spider_eye'), ('4', 'blaze_powder'), ('5', 'pale_oak_sapling'), ('6', 'echo_shard'), ('7', 'ender_eye'), ('8', 'golden_helmet'), ('9', 'blue_ice'), ('10', 'amethyst_shard'))
 ONE = {'ta_f' + n: ('块 blue_ice blue_ice' if n == '9' else '物 ' + t, n + 'F', 'gongneng' if int(n) < 5 else 'zhandou' if int(n) < 9 else 'zi', t) for n, t in FLOOR}
 ONE.update({
     'ta_boss': ('lieren', 'BOSS', 'hong', 'netherite_sword'), 'ta_duihuan': ('shenqi', '兑换', 'jin', 'netherite_chestplate'),
-    'fanhui': ('fanhui', '返回', 'gongneng', 'arrow clock'), 'guanbi': ('guanbi', '关闭', 'hong', 'barrier'),
+    'fanhui': ('fanhui', '返回', 'gongneng', 'arrow clock barrier'), 'guanbi': ('guanbi', '关闭', 'hong', 'barrier'),
     'shang': ('zuo', '上一页', 'hui', 'arrow player_head'), 'xia': ('you', '下一页', 'hui', 'arrow player_head'),
     'sousuo': ('fangda', '搜索', 'hui', 'compass spyglass'), 'jiamu': ('huishou', '回收价', 'gongneng', 'hopper'), 'yue': ('qian', '余额', 'jin', 'sunflower gold_ingot'),
     'xiangzi': ('huishouxiang', '回收箱', 'gongneng', 'chest hopper'), 'shangdian': ('shangdian', '商店', 'jinrong', 'emerald'),
+    'pm_all': ('xiangzi', '全部', 'jin', 'chest'),
+    'pm_wuqi': ('物 diamond_sword', '武器', 'zhandou', 'diamond_sword'),
+    'pm_hujia': ('物 diamond_chestplate', '盔甲', 'chuansong', 'diamond_chestplate'),
+    'pm_gongju': ('物 diamond_pickaxe', '工具', 'gongneng', 'diamond_pickaxe'),
+    'pm_shiyao': ('物 golden_apple', '食药', 'cheng', 'golden_apple'),
+    'pm_cailiao': ('物 diamond', '材料', 'chuansong', 'diamond'),
+    'pm_shu': ('物 enchanted_book', '附魔书', 'zi', 'enchanted_book'),
+    'pm_qita': ('物 bundle', '其他', 'hui', 'chest'),
+    'pm_quanxia': ('huishouxiang', '全下架', 'hong', 'chest'),
+    'pm_quhui': ('huishouxiang', '全取回', 'jin', 'chest'),
+    'pm_quxiao': ('guanbi', '取消', 'hong', 'red_stained_glass_pane'),
+    'pm_jian': ('zuo', '降价', 'jinrong', 'player_head'),
+    'pm_huobi': ('qian', '货币', 'jin', 'player_head'),
+    'pm_jia': ('you', '加价', 'jinrong', 'player_head'),
+    'pm_shangjia': ('dagou', '上架', 'gongneng', 'lime_stained_glass_pane'),
+    'pm_he': ('xiangzi', '潜影盒', 'zi', 'shulker_box'),
+    'pm_kan': ('fangda', '查盒内', 'zi', 'shulker_box'),
+    'pm_qian': ('zuo', '上一盒', 'hui', 'arrow'),
+    'pm_hou': ('you', '下一盒', 'hui', 'arrow'),
+    'pm_kong': ('xiangzi', '暂无', 'hui', 'barrier'),
+    'pm_zai': ('guoqi', '加载中', 'hui', 'barrier'),
+    'pm_wu': ('shu', '无记录', 'hui', 'barrier'),
+    'pm_xuan': ('xiangzi', '待选择', 'hui', 'barrier'),
+    'pm_konghe': ('xiangzi', '空盒', 'hui', 'barrier'),
     'pm_fenlei': ('物 chest_minecart', '分类', 'jinrong', 'chest'), 'pm_guoqi': ('guoqi', '过期', 'hui', 'player_head'), 'pm_yigou': ('xiangzi', '已购', 'gongneng', 'player_head'),
     'pm_zaishou': ('paimai', '在售', 'jin', 'player_head'), 'pm_qiugou': ('xuqiu', '求购', 'gongneng', 'emerald'), 'pm_shuoming': ('wenhao', '说明', 'hui', 'bell clock'), 'pm_paixu': ('paixu', '排序', 'hui', 'hopper'),
     'dh_fenjie': ('物 iron_nugget', '分解', 'zhandou', 'grindstone'), 'dh_zhaohui': ('luopan', '找回', 'chuansong', 'recovery_compass'), 'dh_shuoming': ('wenhao', '说明', 'hui', 'book'),
