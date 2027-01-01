@@ -839,7 +839,7 @@ final class Daily implements Listener {
         put(inv, slots, cfg.getInt("daily.slot", 30), Text.icon(Material.CLOCK, "&2&l每日委托", lore, b.entries.stream().anyMatch(e -> e.done && !e.claimed)), "daily");
         Task c = cityTask();
         if (c != null) {
-            put(inv, slots, cfg.getInt("city.slot", 31), cityIcon(p, c), "daily");
+            put(inv, slots, cfg.getInt("city.slot", 31), cityIcon(p, c), "city");
         }
         if (!pools.get(WEEK).isEmpty()) {
             put(inv, slots, cfg.getInt("weekly.slot", 32), Text.icon(Material.CHEST_MINECART, "&3&l每周大单", List.of(
@@ -1082,6 +1082,18 @@ final class Daily implements Listener {
     private boolean ready(Player p, String kind, Entry e) {
         Task t = task(kind, e);
         return t != null && !t.item && !e.claimed && (e.done || progress(p, t, e) >= t.goal);
+    }
+
+    /** 总界面上这个按钮的状态：有奖励能领、全做完、都不是。 */
+    String look(Player p, String act) {
+        if (act.equals("city")) {
+            return cityDone() ? Look.DONE : "";
+        }
+        List<Entry> es = board(p, act).entries;
+        if (es.stream().anyMatch(e -> ready(p, act, e))) {
+            return Look.CLAIM;
+        }
+        return !es.isEmpty() && es.stream().allMatch(e -> e.claimed) ? Look.DONE : "";
     }
 
     int claimable(Player p) {

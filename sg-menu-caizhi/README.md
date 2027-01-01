@@ -4,3 +4,9 @@
 - caidan_yulan.py：测试用，从 12-29 的 caidan.yml 推出现在的排布，生成旧版、新版两份 zMenu 菜单。真要上线，得从线上当时的 caidan.yml 改。
 - client.py 下载客户端，launch.sh、shot.sh 在云端开真客户端截图（要 Xvfb、mesa、xdotool；必须 SDL_VIDEO_FORCE_EGL=1，不然起不来）。
 - font/：Fusion Pixel（缝合像素字体，OFL 许可）10px、12px，只用来画图，不进材质包。
+
+## 任务总界面（/renwu 第一层，2027-01-01）
+- 图在 `renwu.py`，标题和标记由 SG-Quest 1.8.3 的 `Look.java` 写（config `gui.look: true` 才开）；点进去的界面不带标记。
+- 标记两个：`sg:rw_<按钮>` 和 `sg:rw_<状态>`（ling 有奖励、wan 做完、suo 没解锁、kai 正在比赛）。
+- quests.yml / config.yml / daily.yml 里换了图标物品，或加了章节、入口、全城委托，要在 `make.py` 的 HOST、`renwu.py` 的 BUTTONS 补上再出包，不然那一格是原版物品样子。
+- `make.py` 的输入要用只含武器的包（-2 或以后 sg-rpg 出的），不要拿已经加过菜单的包再跑。

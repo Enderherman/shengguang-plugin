@@ -3,7 +3,7 @@
 按钮用 custom_model_data 标记 sg:cd_*，没装包的看到原版物品。"""
 import hashlib, io, json, sys, zipfile
 from PIL import Image
-import menu
+import menu, renwu
 JAR, OLD = zipfile.ZipFile(sys.argv[1]), zipfile.ZipFile(sys.argv[2])
 J = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':')).encode()
 files = {n: OLD.read(n) for n in OLD.namelist() if not n.endswith('/')}
@@ -13,22 +13,26 @@ def png(im):
     b = io.BytesIO(); im.save(b, 'PNG'); return b.getvalue()
 
 
-# 底图切成四块（一个字最大 256 像素），用自定义字拼回去
-im = menu.back(); w, hh = im.width // 2, im.height // 2
-UP = menu.UP; prov = []; chars = '\U0010e101\U0010e102\U0010e103\U0010e104'; SP = '\U0010e110\U0010e111\U0010e112'
-for i, ch in enumerate(chars):
-    tile = im.crop((i % 2 * w, i // 2 * hh, i % 2 * w + w, i // 2 * hh + hh))
-    files['assets/sg/textures/font/caidan_%d.png' % i] = png(tile)
-    # 标题写在 y=6，基线再往下 7
-    prov.append({'type': 'bitmap', 'file': 'sg:font/caidan_%d.png' % i, 'height': hh // 2, 'ascent': 13 + UP - i // 2 * (hh // 2), 'chars': [ch]})
-half = w // 2
-prov.append({'type': 'space', 'advances': {SP[0]: -8, SP[1]: -1, SP[2]: -2 * half - 1}})
-# 单独一个字体，不放进默认字体：装了换字体模组的人，默认字体会先用他自己的字，空格字被顶掉就错位（12-31 出过）
-files['assets/sg/font/caidan.json'] = J({'providers': prov})
-title = SP[0] + chars[0] + SP[1] + chars[1] + SP[2] + chars[2] + SP[1] + chars[3]
+def font(name, im):
+    """底图切成四块（一个字最大 256 像素），用自定义字拼回去；返回标题要写的那串字。"""
+    w, hh = im.width // 2, im.height // 2
+    UP = menu.UP; prov = []; chars = '\U0010e101\U0010e102\U0010e103\U0010e104'; SP = '\U0010e110\U0010e111\U0010e112'
+    for i, ch in enumerate(chars):
+        tile = im.crop((i % 2 * w, i // 2 * hh, i % 2 * w + w, i // 2 * hh + hh))
+        files['assets/sg/textures/font/%s_%d.png' % (name, i)] = png(tile)
+        # 标题写在 y=6，基线再往下 7
+        prov.append({'type': 'bitmap', 'file': 'sg:font/%s_%d.png' % (name, i), 'height': hh // 2, 'ascent': 13 + UP - i // 2 * (hh // 2), 'chars': [ch]})
+    half = w // 2
+    prov.append({'type': 'space', 'advances': {SP[0]: -8, SP[1]: -1, SP[2]: -2 * half - 1}})
+    # 单独一个字体，不放进默认字体：装了换字体模组的人，默认字体会先用他自己的字，空格字被顶掉就错位（12-31 出过）
+    files['assets/sg/font/%s.json' % name] = J({'providers': prov})
+    return SP[0] + chars[0] + SP[1] + chars[1] + SP[2] + chars[2] + SP[1] + chars[3]
+
+
+title = font('caidan', menu.back()); title2 = font('renwu', renwu.back())
 for lang in ('en_us', 'zh_cn'):
-    # caidan.yml 标题写的是：没装包的字 + 用 sg:caidan 字体的 sg.caidan.tu；装了包才会显示后面那个
-    files['assets/sg/lang/%s.json' % lang] = J({'sg.caidan': '%s', 'sg.caidan.tu': title})
+    # 标题写的是：没装包的字 + 用 sg:caidan 字体的 sg.caidan.tu；装了包才会显示后面那个。任务总界面（SG-Quest 的 Look.java）同理
+    files['assets/sg/lang/%s.json' % lang] = J({'sg.caidan': '%s', 'sg.caidan.tu': title, 'sg.renwu': '%s', 'sg.renwu.tu': title2})
 
 MAT = {0: 'sunflower', 4: 'writable_book', 8: 'compass', 10: 'grass_block', 11: 'wooden_hoe', 12: 'beacon', 13: 'diamond_pickaxe', 14: 'enchanting_table',
        19: 'iron_sword', 20: 'ender_eye', 21: 'paper', 22: 'knowledge_book', 23: 'diamond_sword', 28: 'firework_rocket', 29: 'emerald', 30: 'hopper', 31: 'chest',
@@ -48,6 +52,31 @@ for s, b in menu.BUTTONS.items():
         files['assets/sg/models/item/cd_tou.json'] = J(base)
         m = {'type': 'minecraft:composite', 'models': [m, dict(head, base='sg:item/cd_tou')]}
     cases.setdefault(MAT[s], []).append((k, m))
+
+
+# ---- 任务总界面：标记由 SG-Quest 写，第一个是哪个按钮，第二个是状态 ----
+def flat(k, im):
+    files['assets/sg/textures/item/%s.png' % k] = png(im)
+    files['assets/sg/models/item/%s.json' % k] = J({'parent': 'minecraft:item/generated', 'textures': {'layer0': 'sg:item/' + k}})
+    return {'type': 'minecraft:model', 'model': 'sg:item/' + k}
+
+
+badges = {s: flat('rw_jiao_' + s, renwu.badge(s)) for s in ('ling', 'wan', 'kai')}
+RW = {}
+for k in renwu.BUTTONS:
+    m = flat('rw_' + k, renwu.but(k)); st = {s: {'type': 'minecraft:composite', 'models': [m, b]} for s, b in badges.items()}
+    if k.startswith('ch_'): st['suo'] = flat('rw_%s_suo' % k, renwu.locked(k))
+    if k == 'all': st['ling'] = flat('rw_all_ling', renwu.claim())
+    RW[k] = {'type': 'minecraft:select', 'property': 'minecraft:custom_model_data', 'index': 1, 'cases': [{'when': 'sg:rw_' + s, 'model': x} for s, x in st.items()], 'fallback': m}
+RW['kong'] = {'type': 'minecraft:empty'}
+# 每种标记会出现在哪些物品上，照线上 config.yml、quests.yml、daily.yml；换了图标物品要在这里补，不然那一格是原版样子
+HOST = {'jindu': 'experience_bottle', 'biaoti': 'writable_book', 'bangzhu': 'knowledge_book', 'kong': ' '.join(c + '_stained_glass_pane' for c in ('gray', 'light_blue', 'yellow', 'lime', 'orange')),
+        'ch_anjia': 'oak_sapling', 'ch_dixia': 'diamond_pickaxe', 'ch_xiajie': 'netherrack', 'ch_modi': 'end_stone', 'ch_shouhu': 'nether_star', 'ch_tanxian': 'filled_map',
+        'ch_tianyuan': 'hay_block', 'ch_lieren': 'iron_sword', 'ch_jineng': 'enchanted_book', 'ch_mingshi': 'bell', 'daily': 'clock', 'weekly': 'chest_minecart',
+        'city': 'stone_bricks zombie_head wheat cod oak_log bell emerald pink_petals golden_boots', 'bounty': 'filled_map', 'contest': 'bricks', 'link_yewai': 'spyglass',
+        'fishing': 'fishing_rod', 'link_nongshu': 'wheat', 'treasure': 'filled_map', 'menu': 'arrow', 'all': 'minecart chest_minecart', 'close': 'barrier'}
+for k, items in HOST.items():
+    for it in items.split() + ['gray_dye'] * k.startswith('ch_'): cases.setdefault(it, []).append(('rw_' + k, RW[k]))
 for item, cs in cases.items():
     p = 'assets/minecraft/items/%s.json' % item
     d = json.loads(files[p] if p in files else JAR.read(p)); new = [{'when': 'sg:' + k, 'model': m} for k, m in cs]

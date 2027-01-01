@@ -664,7 +664,9 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
     void openMain(Player p) {
         PData d = data(p);
         Holder h = new Holder("main", "");
-        Inventory inv = Bukkit.createInventory(h, 54, Text.c(getConfig().getString("gui.title", "&8圣光之城 · 生存任务")));
+        String title = getConfig().getString("gui.title", "&8圣光之城 · 生存任务");
+        boolean look = getConfig().getBoolean("gui.look", false);
+        Inventory inv = Bukkit.createInventory(h, 54, look ? Look.title(strip(title)) : Text.c(title));
         h.inv = inv;
         Map<Integer, RowStyle> rows = rowStyles();
         fillBack(inv);
@@ -781,7 +783,44 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
         }
         claimAllButton(p, inv, h);
         bottomBar(inv, h, "&f&l返回主菜单", "menu");
+        if (look) {
+            look(p, d, inv, h);
+        }
         p.openInventory(inv);
+    }
+
+    /** 给总界面的每一格加上专属外观的标记；物品、名字、说明都不动，没装材质包的人看到的还是原来的样子。 */
+    private void look(Player p, PData d, Inventory inv, Holder h) {
+        boolean pack = p.hasResourcePack();
+        for (int i = 0; i < 54; i++) {
+            ItemStack it = inv.getItem(i);
+            if (it == null) {
+                continue;
+            }
+            String act = h.slots.get(i);
+            if (act == null) {
+                Look.mark(it, i == 0 ? "jindu" : i == 4 ? "biaoti" : i == 8 ? "bangzhu" : Look.BLANK, "", false);
+                continue;
+            }
+            String state = "";
+            if (act.startsWith("ch:")) {
+                Chapter c = chapters.get(act.substring(3));
+                if (chapterLock(c, d) != null) {
+                    state = Look.LOCKED;
+                } else if (chapterReady(c, d) || c.quests.stream().anyMatch(q -> ready(p, q, d))) {
+                    state = Look.CLAIM;
+                } else if (chapterDone(c, d)) {
+                    state = Look.DONE;
+                }
+            } else if (act.equals("daily") || act.equals("weekly") || act.equals("city")) {
+                state = daily.look(p, act);
+            } else if (act.equals("fishing") && fishing.running()) {
+                state = Look.LIVE;
+            } else if (act.equals("all") && readyCount(p) > 0) {
+                state = Look.CLAIM;
+            }
+            Look.mark(it, act.replace(':', '_'), state, pack);
+        }
     }
 
     /** 中间 4 行：能点的图标按原来的先后，从行标右边第一格起挨着放。 */
@@ -1006,8 +1045,8 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
                 claim(p, q);
                 openChapter(p, q.chapter);
             }
-        } else if (act.equals("daily") || act.equals("weekly")) {
-            daily.show(p, act);
+        } else if (act.equals("daily") || act.equals("weekly") || act.equals("city")) {
+            daily.show(p, act.equals("city") ? Daily.DAY : act);
         } else if (h.kind.equals("daily") || h.kind.equals("weekly")) {
             daily.click(p, h.kind, act, e.isRightClick());
         } else if (act.equals("bounty")) {
