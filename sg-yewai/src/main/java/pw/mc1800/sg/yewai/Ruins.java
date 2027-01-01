@@ -59,7 +59,7 @@ final class Ruins implements Listener {
         }
     }
 
-    /** 值是「种类:倍数」；倍数 0 是只放杂物的箱子。 */
+    /** 值是「种类:倍数」，倍数可以带小数；倍数 0 是只放杂物的箱子。 */
     private final NamespacedKey key;
     /** 宝箱所在建筑的模板名（不带 .schem），提示时换成中文名。 */
     private final NamespacedKey nameKey;
@@ -69,6 +69,8 @@ final class Ruins implements Listener {
     private int cleaned;
     private int signs;
     private int beds;
+    private int added;
+    private int noSpot;
     /** 因为会盖到原版建筑而没放的次数，按原版建筑种类记。 */
     private final Map<String, Integer> skips = new TreeMap<>();
     private int built;
@@ -109,7 +111,7 @@ final class Ruins implements Listener {
         }
     }
 
-    /** 一座建筑贴完：最多挑两个箱子当宝箱，只有一个箱子就放双份，其余放杂物。 */
+    /** 一座建筑贴完：最多挑两个箱子当宝箱，只有一个箱子就放双份，其余放杂物。箱子多的建筑按 ruins.size-mult 再乘。 */
     void tag(String kind, String build, List<Location> containers) {
         built++;
         kinds.merge(kind, 1, Integer::sum);
@@ -119,13 +121,46 @@ final class Ruins implements Listener {
         }
         List<Location> chests = new ArrayList<>(containers.stream().filter(l -> isBox(l.getBlock().getState(false))).toList());
         Collections.shuffle(chests, plugin.rnd());
+        double size = sizeMult(chests.size());
         for (int i = 0; i < chests.size(); i++) {
-            int mult = i >= 2 ? 0 : chests.size() == 1 ? 2 : 1;
+            double mult = i >= 2 ? 0 : chests.size() == 1 ? 2 * size : size;
             Container c = (Container) chests.get(i).getBlock().getState(false);
             boxes += mult > 0 ? 1 : 0;
-            c.getPersistentDataContainer().set(key, PersistentDataType.STRING, kind + ":" + mult);
+            c.getPersistentDataContainer().set(key, PersistentDataType.STRING, kind + ":" + (mult == Math.rint(mult) ? String.valueOf((int) mult) : String.valueOf(mult)));
             c.getPersistentDataContainer().set(nameKey, PersistentDataType.STRING, build);
         }
+    }
+
+    /** ruins.size-mult 里「至少几个箱子: 倍数」，取够得上的最大一档；没写就是 1。 */
+    private double sizeMult(int chests) {
+        ConfigurationSection cfg = plugin.getConfig().getConfigurationSection("ruins.size-mult");
+        double mult = 1;
+        int best = 0;
+        for (String k : cfg == null ? Set.<String>of() : cfg.getKeys(false)) {
+            int n = Integer.parseInt(k);
+            if (n <= chests && n > best) {
+                best = n;
+                mult = cfg.getDouble(k);
+            }
+        }
+        return mult;
+    }
+
+    /** 一个箱子都没有的建筑补一个宝箱；找不到放的地方就算了。返回箱子位置，没补返回 null。 */
+    Location addChest(BoundingBox box, World w, List<Location> containers) {
+        if (!plugin.getConfig().getBoolean("ruins.add-chest", false) || containers.stream().anyMatch(l -> isBox(l.getBlock().getState(false)))) {
+            return null;
+        }
+        Block b = ChestSpot.find(w, box, plugin.rnd());
+        if (b == null) {
+            noSpot++;
+            return null;
+        }
+        org.bukkit.block.data.type.Chest data = (org.bukkit.block.data.type.Chest) Material.CHEST.createBlockData();
+        data.setFacing(ChestSpot.open(b));
+        b.setBlockData(data, false);
+        added++;
+        return b.getLocation();
     }
 
     /** 模板名换成中文名：ruins.names 里哪个词出现在模板名里就用哪个，都出现时用最长的；没写的叫「遗迹」。 */
@@ -274,7 +309,7 @@ final class Ruins implements Listener {
     }
 
     String status() {
-        return "&f开服以来生成遗迹 " + built + " 座，宝箱 " + boxes + " 个 " + kinds + last + "，清掉隐形摆件 " + cleaned + " 个、空告示牌 " + signs + " 块，修好床 " + beds + " 张，避开原版建筑 " + skips;
+        return "&f开服以来生成遗迹 " + built + " 座，宝箱 " + boxes + " 个 " + kinds + last + "，清掉隐形摆件 " + cleaned + " 个、空告示牌 " + signs + " 块，修好床 " + beds + " 张，补宝箱 " + added + " 个（没地方放 " + noSpot + " 座），避开原版建筑 " + skips;
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -310,7 +345,7 @@ final class Ruins implements Listener {
         c.getPersistentDataContainer().remove(key);
         c.getPersistentDataContainer().remove(nameKey);
         String kind = tag.substring(0, tag.lastIndexOf(':'));
-        int mult = Integer.parseInt(tag.substring(tag.lastIndexOf(':') + 1));
+        double mult = Double.parseDouble(tag.substring(tag.lastIndexOf(':') + 1));
         Inventory inv = c instanceof Chest ch ? ch.getBlockInventory() : c.getInventory();
         for (String s : plugin.getConfig().getStringList("ruins.filler")) {
             String[] a = s.trim().split("\\s+");
@@ -323,15 +358,62 @@ final class Ruins implements Listener {
             return;
         }
         for (String s : plugin.getConfig().getStringList("ruins.kinds." + kind + ".loot")) {
-            ItemStack it = plugin.item(s, mult);
+            // 带小数的倍数按几率进位：1.5 倍就是一半机会 1 份、一半机会 2 份
+            ItemStack it = plugin.item(s, Math.floor(mult) + (plugin.rnd().nextDouble() < mult - Math.floor(mult) ? 1 : 0));
             if (it != null) {
                 put(inv, it);
             }
         }
+        extras(p, inv, kind);
         plugin.codex().light(p, "yj_" + kind);
         Block b = c.getBlock();
         // 等箱子界面开完再出怪
         plugin.getServer().getScheduler().runTask(plugin, () -> plugin.guard(p, b.getLocation()));
+    }
+
+    /** 附魔书、专属旧物和要跑指令的东西（藏宝图残片）。配置里没写就什么都不多放。 */
+    private void extras(Player p, Inventory inv, String kind) {
+        var c = plugin.getConfig();
+        if (plugin.rnd().nextDouble() < c.getDouble("ruins.book.chance", 0)) {
+            int lo = c.getInt("ruins.book.min-level", 20);
+            int hi = Math.max(lo, c.getInt("ruins.book.max-level", 30));
+            put(inv, plugin.getServer().getItemFactory().enchantWithLevels(new ItemStack(Material.BOOK), lo + plugin.rnd().nextInt(hi - lo + 1), false,
+                    java.util.concurrent.ThreadLocalRandom.current()));
+        }
+        if (plugin.rnd().nextDouble() < c.getDouble("ruins.relics.chance", 0)) {
+            ItemStack it = relic(kind);
+            if (it != null) {
+                put(inv, it);
+                plugin.codex().light(p, "jw_" + kind);
+            }
+        }
+        // 写法「几率 指令」
+        for (String s : c.getStringList("ruins.commands")) {
+            String[] a = s.trim().split("\\s+", 2);
+            if (plugin.rnd().nextDouble() < Double.parseDouble(a[0])) {
+                plugin.getServer().dispatchCommand(plugin.getServer().getConsoleSender(), a[1].replace("{player}", p.getName()));
+            }
+        }
+    }
+
+    /** 这类遗迹的旧物，配置没写返回 null。 */
+    private ItemStack relic(String kind) {
+        String at = "ruins.relics.items." + kind;
+        Material m = Material.matchMaterial(plugin.getConfig().getString(at + ".icon", ""));
+        if (m == null) {
+            return null;
+        }
+        ItemStack it = new ItemStack(m);
+        var meta = it.getItemMeta();
+        meta.displayName(YewaiPlugin.c("&d" + plugin.getConfig().getString(at + ".name", kind))
+                .decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
+        meta.lore(java.util.stream.Stream.of("&7" + plugin.getConfig().getString(at + ".text", ""), "&8野外遗迹的旧物，集齐见 /yewai tujian")
+                .map(x -> (net.kyori.adventure.text.Component) YewaiPlugin.c(x)
+                        .decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false)).toList());
+        meta.setEnchantmentGlintOverride(true);
+        meta.getPersistentDataContainer().set(new org.bukkit.NamespacedKey(plugin, "relic"), PersistentDataType.STRING, kind);
+        it.setItemMeta(meta);
+        return it;
     }
 
     private void put(Inventory inv, ItemStack it) {

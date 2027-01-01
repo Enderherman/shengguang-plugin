@@ -17,6 +17,10 @@ commands:
     usage: /dh 打开兑换界面
     aliases: [duihuan]
     permission: sg.rpg.use
+  tianfu:
+    description: 战斗天赋，战斗技能每 5 级 1 点
+    usage: /tianfu
+    permission: sg.rpg.use
 permissions:
   sg.rpg.use:
     default: true

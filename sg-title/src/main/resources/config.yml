@@ -89,3 +89,22 @@ titles:
     how: "生存一区任务做完整章「城中名士」"
     attributes: ["block_interaction_range 1"]
     effect-text: "放方块、挖方块远 1 格"
+  ouhuang:
+    display: "&6&l[欧皇驾到]"
+    how: "生存一区抽奖第一期头奖（/choujiang）"
+  jinli:
+    display: "&c&l[锦鲤附体]"
+    how: "生存一区抽奖第二期头奖（/choujiang）"
+  tianxuan:
+    display: "&b&l[天选之人]"
+    how: "生存一区抽奖第三期头奖（/choujiang）"
+
+# 聊天里名字前面、玩家能自己开关的几段（/qianzhui）。SG-Hub 的聊天格式里写 %sgtitle_chat_<id>%，关掉就是空
+# text 是显示的内容（带末尾空格）；default 是没设置过的人显示不显示。各区只写本区有的
+chat-parts:
+  guild: {name: "公会名称", icon: SHIELD, text: "%sgguild_chat_name%", default: true}
+  rank: {name: "军衔等级", icon: GOLDEN_SWORD, text: "%sgrank_prefix% ", default: true}
+  marry: {name: "已婚/未婚", icon: POPPY, text: "%marriagemaster_ismarried% ", default: false}
+
+# 「我的称号」左下角「返回主菜单」执行的指令，留空就没有这个按钮（大厅没有主菜单）
+menu-command: ""

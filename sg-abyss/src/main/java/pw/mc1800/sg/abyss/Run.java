@@ -84,6 +84,8 @@ final class Run {
     }
 
     private static final double ENTITY_HP_CAP = 1000;
+    /** 这么久没人打到怪，就把剩下的怪拉回空地。 */
+    private static final long PULL_BACK_MS = 25_000;
 
     private final AbyssPlugin plugin;
     final int slot;
@@ -111,6 +113,8 @@ final class Run {
     private int waveTotal = 1;
     private long fightStart;
     private long waveStart;
+    /** 上次有人打到怪的时间。 */
+    private long lastHit;
     private long chooseUntil;
     private boolean doors;
     private int quiet;
@@ -217,7 +221,7 @@ final class Run {
         return room >= 0 && l.getWorld().equals(world) && Arena.inside(l, slot, room);
     }
 
-    private FileConfiguration cfg() {
+    FileConfiguration cfg() {
         return plugin.getConfig();
     }
 
@@ -374,7 +378,7 @@ final class Run {
         for (Member m : members) {
             m.player.showTitle(Title.title(Text.c((b ? "&c" : "&5") + "第 " + floor + " 层"), Text.c(sub),
                     Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(1400), Duration.ofMillis(300))));
-            m.player.playSound(m.player, b ? Sound.ENTITY_WITHER_SPAWN : Sound.BLOCK_END_PORTAL_FRAME_FILL, 0.6f, 0.8f);
+            m.player.playSound(m.player, b ? Sound.ENTITY_WITHER_SPAWN : Sound.BLOCK_END_PORTAL_FRAME_FILL, b ? 0.18f : 0.6f, 0.8f);
         }
         if (first) {
             first = false;
@@ -509,7 +513,7 @@ final class Run {
     }
 
     private Foe spawn(Kind k, Location at, boolean elite, Set<Affix> affixes) {
-        double hp = baseHp(floor) * k.hp * (k.boss() ? cfg().getDouble("difficulty.boss-hp", 16) * (1 + (alive().size() - 1)
+        double hp = baseHp(floor) * k.hp * (k.boss() ? cfg().getDouble("difficulty.boss-hp", 24) * (1 + (alive().size() - 1)
                 * cfg().getDouble("team.boss-extra", 0.25)) : elite ? cfg().getDouble("difficulty.elite-hp", 5) : 1);
         double dmg = baseDamage(floor) * k.dmg * (k.boss() ? cfg().getDouble("difficulty.boss-damage", 1.4) : elite ? 1.25 : 1);
         boolean wild = affixes.contains(Affix.KUANGBAO);
@@ -589,23 +593,55 @@ final class Run {
         }
     }
 
-    private void tickFight(int n) {
-        // 正常死亡在 onFoeDeath 里移除；没死却不见了（被别的插件清掉）就补一只，不能白过一层
+    /**
+     * 名单上还有、世界里却没有的怪。正常死亡在 onFoeDeath 里就移出名单了，走到这里的是没有死亡事件就消失的
+     * （被别的插件或原版清掉），不处理的话会一直显示剩一只，过不了层。
+     * 血已经空了的算打死；还有血的按剩下的血补一只，不能白过一层。返回 false = 这局已经结算。
+     */
+    private boolean recover(Foe f) {
+        foes.remove(f.mob.getUniqueId());
+        double left = f.mob.getHealth();
+        Location at = f.mob.getLocation();
+        plugin.getLogger().warning("塔里的怪没有死亡就消失了：第 " + floor + " 层 " + f.kind.title + "，剩血 "
+                + Math.round(left * f.scale) + "/" + Math.round(f.maxHp) + "，开打 " + waveAge() / 1000 + " 秒，位置 "
+                + at.getBlockX() + " " + at.getBlockY() + " " + at.getBlockZ());
+        if (left <= 0) {
+            died(f, at);
+            return true;
+        }
+        if (++vanished > 20) {
+            sayAll("&c怪物刷不出来，这一局先结算，请告诉服主");
+            for (Member m : new ArrayList<>(members)) {
+                plugin.leave(m, AbyssPlugin.End.LEAVE);
+            }
+            return false;
+        }
+        Foe again = spawn(f.kind, Arena.randomSpot(world, slot, room, anyone().getLocation(), 5, rnd), f.elite, f.affixes);
+        again.mob.setHealth(Math.clamp(left, 1, again.mob.getAttribute(Attribute.MAX_HEALTH).getValue()));
+        if (f.kind.boss()) {
+            boss = new BossFight(plugin, this, again);
+        }
+        return true;
+    }
+
+    /** 很久没人打到怪：多半是卡在墙里，或者客户端没显示。拉回空地，并让客户端重新加载。 */
+    private void pullBack() {
+        lastHit = System.currentTimeMillis();
         for (Foe f : foes()) {
-            if (!f.mob.isValid() && !f.mob.isDead()) {
-                foes.remove(f.mob.getUniqueId());
-                if (++vanished > 20) {
-                    plugin.getLogger().warning("塔里的怪老是消失，检查刷怪限制：" + f.kind);
-                    sayAll("&c怪物刷不出来，这一局先结算，请告诉服主");
-                    for (Member m : new ArrayList<>(members)) {
-                        plugin.leave(m, AbyssPlugin.End.LEAVE);
-                    }
-                    return;
-                }
-                Foe again = spawn(f.kind, Arena.randomSpot(world, slot, room, anyone().getLocation(), 5, rnd), f.elite, f.affixes);
-                if (f.kind.boss()) {
-                    boss = new BossFight(plugin, this, again);
-                }
+            f.mob.teleport(Arena.randomSpot(world, slot, room, anyone().getLocation(), 3, rnd));
+            f.mob.setGlowing(true);
+            for (Member m : members) {
+                m.player.hideEntity(plugin, f.mob);
+                m.player.showEntity(plugin, f.mob);
+            }
+        }
+        sayAll("&7剩下的怪被拉回了空地，正在发光");
+    }
+
+    private void tickFight(int n) {
+        for (Foe f : foes()) {
+            if (!f.mob.isValid() && !recover(f)) {
+                return;
             }
         }
         long now = System.currentTimeMillis();
@@ -637,6 +673,9 @@ final class Run {
         if (n % 4 == 0) {
             for (Member m : members) {
                 m.second(n / 4);
+            }
+            if (!foes.isEmpty() && now - Math.max(lastHit, waveStart) > PULL_BACK_MS) {
+                pullBack();
             }
         }
         String name = "&5第 " + floor + " 层 &7· ";
@@ -715,7 +754,8 @@ final class Run {
         if (skip > 0 && members.stream().anyMatch(m -> m.has(Relic.SHALOU))) {
             skip += 8;
         }
-        boolean jump = type == Room.FIGHT && sec < skip && !isBoss(floor + 1);
+        // 首领层和它前一层（一定有商人和营地）都不能跳过
+        boolean jump = type == Room.FIGHT && sec < skip && !isBoss(floor + 1) && !isBoss(floor + 2);
         if (jump) {
             cleared = floor + 1;
         }
@@ -830,12 +870,18 @@ final class Run {
                 lore.add("&f场景：&b" + Arena.SCENES[scene]);
             }
             lore.add(t.desc);
+            if (t == Room.SHOP) {
+                lore.add("&f你现在有 &e" + leader().coins + " &f塔币");
+            }
             lore.add("");
             lore.add("&e点击前往");
             c.add(t.icon, 1, (t == Room.ELITE ? "&6&l" : t.fight() ? "&c&l" : "&a&l") + t.title, lore, t == Room.ELITE, () -> {
                 go(next, t, scene);
                 return true;
             });
+        }
+        if (isBoss(next + 1)) {
+            sayAll("&f再下一层就是首领，这层可以去&a商人&f花塔币，或去&a营地&f休整");
         }
         restartClock();
         Member lead = leader();
@@ -850,7 +896,7 @@ final class Run {
         }
     }
 
-    /** 下一层的两三扇门：一定有战斗；每 5 层最多歇两次，首领前一层一定有一次歇脚的机会。 */
+    /** 下一层的门：一定有战斗。首领前一层固定有商人和营地；其余层有几率出不打怪的门，每 5 层最多歇两次。 */
     private List<Object[]> doorsFor(int next) {
         List<Object[]> l = new ArrayList<>();
         int a = otherScene(-1);
@@ -858,9 +904,11 @@ final class Run {
         if (next >= 3 && rnd.nextInt(100) < cfg().getInt("doors.elite", 55)) {
             l.add(new Object[]{Room.ELITE, otherScene(a)});
         }
-        boolean before = isBoss(next + 1);
-        if (quiet < 2 && (before || type.fight() && next > 2 && rnd.nextInt(100) < cfg().getInt("doors.quiet", 40))) {
-            List<Room> q = before ? List.of(Room.CAMP, Room.SHOP) : List.of(Room.CHEST, Room.SHOP, Room.EVENT, Room.EVENT);
+        if (isBoss(next + 1)) {
+            l.add(new Object[]{Room.SHOP, -1});
+            l.add(new Object[]{Room.CAMP, -1});
+        } else if (quiet < 2 && type.fight() && next > 2 && rnd.nextInt(100) < cfg().getInt("doors.quiet", 40)) {
+            List<Room> q = List.of(Room.CHEST, Room.SHOP, Room.EVENT, Room.EVENT);
             l.add(new Object[]{q.get(rnd.nextInt(q.size())), -1});
         }
         if (l.size() == 1) {
@@ -932,7 +980,7 @@ final class Run {
             return;
         }
         if (by != null) {
-            f.last = by;
+            hit(f, by);
         }
         int keep = f.mob.getNoDamageTicks();
         f.mob.setNoDamageTicks(0);
@@ -940,9 +988,21 @@ final class Run {
         f.mob.setNoDamageTicks(keep);
     }
 
+    /** 记下谁打到了这只怪。 */
+    void hit(Foe f, Member by) {
+        f.last = by;
+        lastHit = System.currentTimeMillis();
+    }
+
     void onFoeDeath(LivingEntity e) {
         Foe f = foes.remove(e.getUniqueId());
-        if (f == null || state != State.FIGHT) {
+        if (f != null) {
+            died(f, e.getLocation());
+        }
+    }
+
+    private void died(Foe f, Location at) {
+        if (state != State.FIGHT) {
             return;
         }
         int coin = f.kind.boss() ? cfg().getInt("coins.boss", 40) : f.elite ? cfg().getInt("coins.elite", 25) : cfg().getInt("coins.kill", 2);
@@ -951,11 +1011,11 @@ final class Run {
         }
         if (f.has(Affix.FENLIE)) {
             for (int i = 0; i < 2; i++) {
-                spawn(f.kind, e.getLocation());
+                spawn(f.kind, at);
             }
         }
         if (f.last != null && f.last.alive()) {
-            f.last.onKill(f, e.getLocation().add(0, 0.8, 0));
+            f.last.onKill(f, at.clone().add(0, 0.8, 0));
         }
     }
 

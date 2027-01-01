@@ -92,8 +92,13 @@ final class RuinHook implements Listener {
         if (plugin.allowed(w)) {
             List<StructureType> t = e.getFitAnything().getSchematicContainer().getGeneratorConfigFields().getStructureTypes();
             String build = e.getFitAnything().getSchematicContainer().getClipboardFilename().replace(".schem", "");
-            plugin.ruins().tag(kind(w, t == null || t.isEmpty() ? StructureType.UNDEFINED : t.get(0)), build, e.getContainerLocations());
             plugin.ruins().tidy(BoundingBox.of(e.getLowestCorner(), e.getHighestCorner()).expand(1), w, beds(build, e));
+            List<Location> boxes = new ArrayList<>(e.getContainerLocations());
+            Location add = plugin.ruins().addChest(BoundingBox.of(e.getLowestCorner(), e.getHighestCorner()), w, boxes);
+            if (add != null) {
+                boxes.add(0, add);
+            }
+            plugin.ruins().tag(kind(w, t == null || t.isEmpty() ? StructureType.UNDEFINED : t.get(0)), build, boxes);
         }
     }
 

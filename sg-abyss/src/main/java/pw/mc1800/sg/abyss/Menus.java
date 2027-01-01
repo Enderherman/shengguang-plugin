@@ -92,9 +92,13 @@ final class Menus {
                 "&f精英和首领给 &6遗物&f，整局有效",
                 "&f每 5 层一个首领，&c地上的预警要躲开",
                 "&f" + skip + " 秒内清完一层，&a直接跳过下一层",
+                "&f首领前一层不会被跳过，一定有&a商人&f和&a营地",
+                "&f选祝福、选路超过 " + pl.getConfig().getInt("choose-seconds", 45) + " 秒，会自动替你选",
                 "",
                 "&f你自己的装备和技能照常有用",
-                "&a死亡不掉落，也不消耗图腾"), null);
+                "&a死亡不掉落 &f· &6不死图腾&f拿在手里能保命，每局最多用 &e" + pl.totemLimit() + " &f个",
+                "&f图腾打劫掠塔最好拿，先用祝福和遗物的复活，最后才用它",
+                "&c服务器重启会中断这一局&f，按已经清完的层数发奖"), null);
         List<String> go = new ArrayList<>();
         go.add("&f从第 &d" + set[0] + " &f层开始" + (set[1] > 0 ? "，侵蚀 &c" + set[1] : ""));
         go.add(y == null ? "&f单人" : "&f队伍 " + y.members.size() + " 人");
@@ -167,6 +171,7 @@ final class Menus {
         l.add("");
         l.add("&7今天已经打过的层（" + pl.store().todayBest(p.getUniqueId()) + " 层以内）");
         l.add("&7金币给 " + pct(pl, "rewards.repeat-ratio", 0.15) + "，碎片给 " + pct(pl, "shards.repeat-ratio", 0.4) + "，首领奖励不重复给");
+        l.add("&7每天凌晨 " + pl.getConfig().getInt("rewards.day-start-hour", 4) + " 点重新算");
         return l;
     }
 
@@ -210,11 +215,20 @@ final class Menus {
 
     private static final int[][] SPOTS = {{}, {13}, {11, 15}, {11, 13, 15}, {10, 12, 14, 16}};
 
+    /** 塔币怎么花、剩下的怎么算。 */
+    private static List<String> coinLore(Member m) {
+        int each = m.run.cfg().getInt("coins.per-shard", 50);
+        return each <= 0 ? List.of("&f在商人那里花，这一局结束就没了") : List.of("&f在商人那里花",
+                "&f局终剩的每 &e" + each + " &f个换 1 深渊碎片，最多换 &d" + m.run.cfg().getInt("coins.shards-max", 20),
+                "&7开局送的塔币不能换");
+    }
+
     static void choice(Member m) {
         Choice c = m.current;
         if (c == null) {
             return;
         }
+        c.refresh.forEach(Runnable::run);
         int n = c.options.size();
         boolean big = n > 4;
         Page g = new Page(big ? 36 : 27, c.title, Material.PURPLE_STAINED_GLASS_PANE);
@@ -225,7 +239,7 @@ final class Menus {
             g.put(slot, o.icon, o.amount, o.name, o.lore, o.glow, () -> m.run.pick(m, c, at));
         }
         int row = big ? 27 : 18;
-        g.put(row + 3, Material.GOLD_NUGGET, "&e塔币 " + m.coins, List.of("&f在商人那里花，这一局结束就没了"), null);
+        g.put(row + 3, Material.GOLD_NUGGET, "&e塔币 " + m.coins, coinLore(m), null);
         if (c.reroll != null) {
             g.put(row + 5, m.rerolls > 0 ? Material.QUARTZ : Material.GRAY_DYE, "&f换一批 &7（还能换 " + m.rerolls + " 次）",
                     List.of("&e点击重抽"), () -> m.run.reroll(m, c));
