@@ -90,7 +90,7 @@ def pai(spec, row, at=(1, 3)):
 
 def pian(label, on):
     """开关下面那块：绿的开，红的关。"""
-    dark, mid, light, ink = ROW['gongneng' if on else 'hong']; im = Image.new('RGBA', (32, 32)); d = ImageDraw.Draw(im)
+    dark, mid, light, ink = ROW['hui' if on is None else 'gongneng' if on else 'hong']; im = Image.new('RGBA', (32, 32)); d = ImageDraw.Draw(im)
     plate(d, (0, 1, 31, 18), mid, light, dark, icons.LINE); w = int(menu.face(10).getlength(label)); text(im, ((33 - w) // 2, 5), label, 10, ink, icons.LINE)
     d.polygon([(15, 21), (9, 27), (22, 27)], fill=ROW['hui'][1]); return im
 

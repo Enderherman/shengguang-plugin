@@ -66,8 +66,8 @@ def bs_xuan(): im, d = frame(3); band(d, 1, 'zi'); wells(d, 1, 2, 1, 8); line(d,
 def jq(): im, d = frame(4); note(im, 0, 0, '左键用一张，按住 Shift 左键全用完', 'gongneng'); wells(d, 1, 3, 1, 8); line(d, 3); return im
 
 
-def gj():
-    im, d = frame(6); band(d, 0, 'jin'); note(im, 0, 0, '大家一起盖房子', 'jin'); note(im, 0, 5, '盖好多样玩法', 'jin', dx=12); band(d, 1, 'gongneng'); note(im, 2, 0, '上面是房子，亮着的点了就进去', 'hui'); band(d, 3, 'cheng'); line(d, 5); return im
+def gj(gong=True):
+    im, d = frame(6); band(d, 0, 'jin'); note(im, 0, 0, '大家一起盖房子', 'jin'); note(im, 0, 5, '盖好多一样玩法', 'jin', dx=12); band(d, 1, 'gongneng'); note(im, 2, 0, '上面是房子，亮着的点了就进去', 'hui'); band(d, 3, 'cheng') if gong else note(im, 3, 0, '现在没有在盖的，开工会全服通知', 'hui'); line(d, 5); return im
 
 
 def gj_bu(): im, d = frame(5); band(d, 0, 'jin'); note(im, 1, 0, '点包裹，把背包里对得上的交进去', 'hui'); band(d, 2, 'cheng'); line(d, 4); return im
@@ -92,7 +92,7 @@ def gj_wu(): im, d = frame(6); band(d, 0, 'jin'); note(im, 0, 0, '亮的有人�
 
 
 def sy():
-    im, d = frame(6); note(im, 0, 0, '每层三选一，死了不掉东西', 'zi'); band(d, 1, 'zi')
+    im, d = frame(6); note(im, 0, 0, '每清一层自己选路，死了不掉东西', 'zi'); band(d, 1, 'zi')
     plate(d, (SX(4) - 8, SY(1) - 6, SX(5) + 7, SY(2) + 5), ROW['zi'][0], GL, GD, icons.LINE)
     band(d, 3, 'hui'); band(d, 4, 'hui'); tag(im, d, 3, '准备', 'chuansong'); tag(im, d, 4, '看看', 'hui'); line(d, 5); return im
 
@@ -131,9 +131,9 @@ def zj():
     band(d, 4, 'jinrong', 0, 3); band(d, 4, 'zi', 4, 5); band(d, 4, 'cheng', 6, 9); note(im, 5, 0, '左键加，右键减', 'hui'); line(d, 5); return im
 
 
-def gg():
+def gg(zu=False):
     im, d = frame(6); wells(d, 0, 4, 1, 7); box(d, 0, 4, 7, 9)
-    for i, (s, c) in enumerate((('左键', 'jin'), ('去他的店', 'hui'), ('右键', 'jin'), ('看详情', 'hui'))): text(im, (SX(7) + 8, SY(0) + 14 + i * 30), s, 12 if c == 'jin' else 10, ROW[c][2])
+    for i, (s, c) in enumerate((('绿的', 'jin'), ('点了租', 'hui'), ('红的', 'jin'), ('有人了', 'hui')) if zu else (('左键', 'jin'), ('去他的店', 'hui'), ('右键', 'jin'), ('看详情', 'hui'))): text(im, (SX(7) + 8, SY(0) + 14 + i * 30), s, 12 if c == 'jin' else 10, ROW[c][2])
     note(im, 4, 0, '一共二十四块，每人能租一块', 'hui'); line(d, 5); return im
 
 
@@ -144,8 +144,8 @@ def paihang(): im, d = frame(3); note(im, 0, 0, '看看谁最厉害', 'jin'); ba
 
 
 BACK = {'yw': tujian(5, False), 'tj': tujian(6), 'qg_queren': qg_queren, 'xs': xs, **{'ch_%d' % n: ch(n) for n in (3, 4, 5, 6)}, 'lt': lt, 'tf': tf, 'bs': bs, 'bs_xiang': bs_xiang, 'bs_xuan': bs_xuan, 'jq': jq,
-        'gj': gj, 'gj_bu': gj_bu, 'gj_chu': gj_chu, 'gj_jiu': gj_jiu, 'gj_nong': gj_nong, 'gj_wu': gj_wu, 'sy': sy, 'sy_zt': sy_zt, 'sy_xuan3': sy_xuan(3), 'sy_xuan4': sy_xuan(4), 'sy_tf': sy_tf, 'sy_ge': sy_ge, 'sy_zf': sy_zf,
-        'sy_bang': sy_bang, 'sy_dui': sy_dui, 'zj': zj, 'gg': gg, 'gg_wo': gg_wo, 'paihang': paihang}
+        'gj': gj, 'gj_xian': lambda: gj(False), 'gj_bu': gj_bu, 'gj_chu': gj_chu, 'gj_jiu': gj_jiu, 'gj_nong': gj_nong, 'gj_wu': gj_wu, 'sy': sy, 'sy_zt': sy_zt, 'sy_xuan3': sy_xuan(3), 'sy_xuan4': sy_xuan(4), 'sy_tf': sy_tf, 'sy_ge': sy_ge, 'sy_zf': sy_zf,
+        'sy_bang': sy_bang, 'sy_dui': sy_dui, 'zj': zj, 'gg': gg, 'gg_zu': lambda: gg(True), 'gg_wo': gg_wo, 'paihang': paihang}
 
 _T = [
     # 求购
@@ -208,6 +208,6 @@ def tiles():
     for f in range(1, 11):
         for it, r in (('bookshelf', 'hui'), ('gold_block', 'jin')): out.append((it, '%dF' % f, tile('jianta', '%dF' % f, r)))
     for it, r in (('bookshelf', 'zhandou'), ('gold_block', 'jin')): out.append((it, '首领', tile('lieren', '首领', r)))
-    out += [('paper', '锁', suo()), ('lime_dye', '亮', pai('dagou', 'gongneng', (3, 6))), ('wither_rose', '侵蚀', pai(I('wither_rose'), 'hong')),
-            ('gray_stained_glass_pane', '空位', pian('空位', True)), ('light_gray_stained_glass_pane', '空位', pian('不看', False)), ('lime_stained_glass_pane', '可租', pian('可租', True)), ('red_stained_glass_pane', '有主', pian('有主', False)), ('red_stained_glass_pane', '停业', pian('停业', False))]
+    out += [('paper', '锁', suo()), ('lime_dye', '亮', pai('dagou', 'gongneng', (3, 6))), ('wither_rose', '侵蚀', pai(I('wither_rose'), 'jinrong')),
+            ('gray_stained_glass_pane', '空位', pian('空位', None)), ('light_gray_stained_glass_pane', '空位', pian('不看', False)), ('lime_stained_glass_pane', '可租', pian('可租', True)), ('red_stained_glass_pane', '有主', pian('有主', False)), ('red_stained_glass_pane', '停业', pian('停业', False))]
     return out
