@@ -200,7 +200,7 @@ guests:
         - {text: '&f蜂蜜瓶 ×8', commands: [], items: ['HONEY_BOTTLE 8']}
         - {text: '&b技能经验券·小 ×2', commands: ['dh giveticket {player} xiao 2'], items: []}
         - {text: '&f摆件「一篮新桃」', commands: [], items: ['head 78404cfe7ad116681b4850b89998acf03cebe4685cc76638930652dc4afc3762 一篮新桃']}
-        - {text: '&6食谱「罗宋汤」', commands: ['mm items give {player} SG_ShiPu_LuoSong 1'], items: []}
+        - {text: '&6食谱「罗宋汤」', commands: ['mm items give -s {player} SG_ShiPu_LuoSong 1'], items: []}
         - {text: '&d自选宝石袋 ×1&f、&f摆件「阿桃扎的花」', commands: ['dh givegem {player} zixuan 1'], items: ['head a728c161cb9a3ba58488cf4c31a1a19886ccba17a2a55e905161da32b9cbdddb 阿桃扎的花']}
     yuweng:
       name: '&b老渔翁'
@@ -222,7 +222,7 @@ guests:
         - {text: '&f热带鱼桶 ×1、&f鹦鹉螺壳 ×1', commands: [], items: ['TROPICAL_FISH_BUCKET 1', 'NAUTILUS_SHELL 1']}
         - {text: '&b技能经验券·小 ×2', commands: ['dh giveticket {player} xiao 2'], items: []}
         - {text: '&f摆件「老渔翁的鱼缸」', commands: [], items: ['head 14272a9a883c525f3d97031778ba1ac11ae1ff0d37ceaa8428a94f2f252e5333 老渔翁的鱼缸']}
-        - {text: '&6食谱「渔夫杂鱼锅」', commands: ['mm items give {player} SG_ShiPu_YuFu 1'], items: []}
+        - {text: '&6食谱「渔夫杂鱼锅」', commands: ['mm items give -s {player} SG_ShiPu_YuFu 1'], items: []}
         - {text: '&d自选宝石袋 ×1&f、&f摆件「满满一桶鱼」', commands: ['dh givegem {player} zixuan 1'], items: ['head 4a6bb2ec1335f05d825f299d27bb73cdeb29d3de56e0a8b258ea0f6e1de4304f 满满一桶鱼']}
     lushu:
       name: '&6木匠鲁叔'
@@ -266,7 +266,7 @@ guests:
         - {text: '&f樱花树苗 ×4、&f牡丹 ×8', commands: [], items: ['CHERRY_SAPLING 4', 'PEONY 8']}
         - {text: '&b技能经验券·小 ×2', commands: ['dh giveticket {player} xiao 2'], items: []}
         - {text: '&f摆件「婆婆的盆栽」', commands: [], items: ['head 54f24e08849fe2d40680d60d44bb217a832099aab043baf0a1251f5ff0ea907a 婆婆的盆栽']}
-        - {text: '&6食谱「桃源长寿面」', commands: ['mm items give {player} SG_ShiPu_ChangShou 1'], items: []}
+        - {text: '&6食谱「桃源长寿面」', commands: ['mm items give -s {player} SG_ShiPu_ChangShou 1'], items: []}
         - {text: '&d自选宝石袋 ×1&f、&f摆件「婆婆的花束」', commands: ['dh givegem {player} zixuan 1'], items: ['head 68259bfd41a9c6f01644c7253303a669401985681fcddf362b4abe4711e2c02e 婆婆的花束']}
     xiaoshi:
       name: '&7石匠小石'
@@ -310,7 +310,7 @@ guests:
         - {text: '&f面包 ×16、&f熟牛排 ×16', commands: [], items: ['BREAD 16', 'COOKED_BEEF 16']}
         - {text: '&b技能经验券·小 ×2', commands: ['dh giveticket {player} xiao 2'], items: []}
         - {text: '&f摆件「胖婶的小锅」', commands: [], items: ['head f78e39e3aa14dab77ea3b51f0a72fb0ca555d7eb16dc592f70fa10c43029d734 胖婶的小锅']}
-        - {text: '&6食谱「铁锅炖鱼」', commands: ['mm items give {player} SG_ShiPu_TieGuo 1'], items: []}
+        - {text: '&6食谱「铁锅炖鱼」', commands: ['mm items give -s {player} SG_ShiPu_TieGuo 1'], items: []}
         - {text: '&d自选宝石袋 ×1&f、&f摆件「婶子包的饺子」', commands: ['dh givegem {player} zixuan 1'], items: ['head 1af15ce3085aff7fcac262c42261b3a58413fb881daf4f50a0b2ea15f0c4b36b 婶子包的饺子']}
     langzhong:
       name: '&a陈郎中'
@@ -377,15 +377,15 @@ pets:
     guest: {chance: 0.1, sure: 12}
   # perk 帮什么忙，每级 each：MINE 挖得快 CROP 庄稼多掉一份 FISH 等鱼快 WALK 走得快 FALL 多高摔不疼（格）SWIM 憋气 LUCK 幸运 EXP 原版经验
   list:
-    huli: {name: 小狐狸, type: FOX, icon: SWEET_BERRIES, skills: [farming], perk: CROP, each: 0.0033, perk-text: '&a亲手收成熟庄稼，{n} 机会多掉一份', from: '第一只可以选它', way: '', story: '趁你收庄稼，偷偷把最红的浆果叼走'}
-    tuzi: {name: 小兔子, type: RABBIT, icon: CARROT, skills: [agility], perk: WALK, each: 0.0025, perk-text: '&a走路快 {n}', from: '第一只可以选它', way: '', story: '跑得比你快，又总在前面等你'}
-    qiuyu: {name: 小犰狳, type: ARMADILLO, icon: ARMADILLO_SCUTE, skills: [mining, excavation], perk: MINE, each: 0.004, perk-text: '&a挖东西快 {n}', from: '第一只可以选它', way: '', story: '遇事先缩成一团，再想办法'}
+    huli: {name: 小狐狸, type: FOX, icon: SWEET_BERRIES, skills: [farming], perk: CROP, each: 0.0033, perk-text: '&a亲手收成熟庄稼，{n} 机会多掉一份', from: '第一只可以选它，或者亲手收成熟庄稼时遇到', way: crop, story: '趁你收庄稼，偷偷把最红的浆果叼走'}
+    tuzi: {name: 小兔子, type: RABBIT, icon: CARROT, skills: [agility], perk: WALK, each: 0.0025, perk-text: '&a走路快 {n}', from: '第一只可以选它，或者招待桃源来客以后遇到', way: guest, story: '跑得比你快，又总在前面等你'}
+    qiuyu: {name: 小犰狳, type: ARMADILLO, icon: ARMADILLO_SCUTE, skills: [mining, excavation], perk: MINE, each: 0.004, perk-text: '&a挖东西快 {n}', from: '第一只可以选它，或者挖矿石时遇到', way: ore, story: '遇事先缩成一团，再想办法'}
     meixi: {name: 小美西螈, type: AXOLOTL, icon: AXOLOTL_BUCKET, skills: [fishing], perk: FISH, each: 0.004, perk-text: '&a钓鱼等的时间短 {n}', from: '钓鱼的时候遇到', way: fish, story: '对着水面笑了一天，不知道在笑什么'}
     haigui: {name: 小海龟, type: TURTLE, icon: TURTLE_SCUTE, skills: [fishing], perk: SWIM, each: 0.1, perk-text: '&a憋气，相当于水下呼吸 {n} 级', from: '钓鱼的时候遇到', way: fish, story: '很慢，但从来没有迷过路'}
     mifeng: {name: 小蜜蜂, type: BEE, icon: HONEYCOMB, skills: [farming, foraging], perk: CROP, each: 0.005, perk-text: '&a亲手收成熟庄稼，{n} 机会多掉一份', from: '亲手收成熟庄稼的时候遇到', way: crop, story: '把每朵花都问候一遍才肯走'}
     shanyang: {name: 小山羊, type: GOAT, icon: GOAT_HORN, skills: [mining], perk: FALL, each: 0.15, perk-text: '&a再高 {n} 格跳下来也不疼', from: '挖矿石的时候遇到，精准采集挖的不算', way: ore, story: '没有它上不去的地方，下来就不一定了'}
     xiutan: {name: 小嗅探兽, type: SNIFFER, icon: SNIFFER_EGG, skills: [excavation], perk: EXP, each: 0.005, perk-text: '&a捡到的经验球多 {n}', from: '挖泥土、沙子、沙砾、黏土的时候遇到', way: dig, story: '鼻子贴着地，一路闻到你家'}
-    yueling: {name: 小悦灵, type: ALLAY, icon: AMETHYST_SHARD, skills: [foraging, mining], perk: LUCK, each: 0.03, perk-text: '&a幸运 +{n}，钓鱼和开宝箱更好一点', from: '远航商队靠岸收货的时候遇到', way: voyage, story: '藏在货箱里跟着船来的，哼着歌'}
+    yueling: {name: 小悦灵, type: ALLAY, icon: AMETHYST_SHARD, skills: [foraging, mining], perk: LUCK, each: 0.03, perk-text: '&a幸运 +{n}，钓鱼和开宝箱更好一点', from: '远航商队靠岸收货的时候遇到，渔港码头盖好才有商队', way: voyage, story: '藏在货箱里跟着船来的，哼着歌'}
     mao: {name: 小猫, type: CAT, icon: COD, skills: [agility], perk: WALK, each: 0.0035, perk-text: '&a走路快 {n}', from: '招待桃源来客以后遇到', way: guest, story: '客人走了，它没走'}
 
 # 界面专属外观：要配合新的资源包，没有新包就写 false

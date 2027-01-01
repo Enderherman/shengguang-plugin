@@ -534,7 +534,7 @@ final class Pets implements Listener {
         if (lv < max()) {
             l.add("&7满级：" + perkText(k, max()).replace("&a", "&7"));
         }
-        l.add("&f拿手：&e" + plugin.getConfig().getString("pets.skill-names." + k.skills().stream().findFirst().orElse(""), "什么都会一点"));
+        l.add("&f拿手：&e" + String.join("、", k.skills().stream().sorted().map(s -> plugin.getConfig().getString("pets.skill-names." + s, s)).toList()));
         return l;
     }
 

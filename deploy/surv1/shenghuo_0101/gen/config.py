@@ -138,7 +138,7 @@ guests:
   # items 写「材质 数量」或「head 贴图编号 名字」
   list:""")
 ticket = lambda k, n: (f"&b技能经验券·{'小' if k == 'xiao' else '中'} ×{n}", [f"dh giveticket {{player}} {k} {n}"])
-def sp(k, n): return (f"&6食谱「{n}」", [f"mm items give {{player}} SG_ShiPu_{k} 1"])
+def sp(k, n): return (f"&6食谱「{n}」", [f"mm items give -s {{player}} SG_ShiPu_{k} 1"])
 gem = ("&d自选宝石袋 ×1", ["dh givegem {player} zixuan 1"])
 def g5(food, hd, hname, last, book=None):
     a = [(food[0], [], food[1]), (ticket("xiao", 2)[0], ticket("xiao", 2)[1], []), (f"&f摆件「{hname}」", [], [head(hd, hname)]), (book or ticket("zhong", 1)) + ([],), (gem[0] + "&f、" + f"&f摆件「{last[1]}」", gem[1], [head(last[0], last[1])])]
@@ -204,15 +204,15 @@ pets:
   # perk 帮什么忙，每级 each：MINE 挖得快 CROP 庄稼多掉一份 FISH 等鱼快 WALK 走得快 FALL 多高摔不疼（格）SWIM 憋气 LUCK 幸运 EXP 原版经验
   list:""")
 Q = [
- ("huli", "小狐狸", "FOX", "SWEET_BERRIES", "farming", "CROP", 0.0033, "&a亲手收成熟庄稼，{n} 机会多掉一份", "第一只可以选它", "", "趁你收庄稼，偷偷把最红的浆果叼走"),
- ("tuzi", "小兔子", "RABBIT", "CARROT", "agility", "WALK", 0.0025, "&a走路快 {n}", "第一只可以选它", "", "跑得比你快，又总在前面等你"),
- ("qiuyu", "小犰狳", "ARMADILLO", "ARMADILLO_SCUTE", "mining,excavation", "MINE", 0.004, "&a挖东西快 {n}", "第一只可以选它", "", "遇事先缩成一团，再想办法"),
+ ("huli", "小狐狸", "FOX", "SWEET_BERRIES", "farming", "CROP", 0.0033, "&a亲手收成熟庄稼，{n} 机会多掉一份", "第一只可以选它，或者亲手收成熟庄稼时遇到", "crop", "趁你收庄稼，偷偷把最红的浆果叼走"),
+ ("tuzi", "小兔子", "RABBIT", "CARROT", "agility", "WALK", 0.0025, "&a走路快 {n}", "第一只可以选它，或者招待桃源来客以后遇到", "guest", "跑得比你快，又总在前面等你"),
+ ("qiuyu", "小犰狳", "ARMADILLO", "ARMADILLO_SCUTE", "mining,excavation", "MINE", 0.004, "&a挖东西快 {n}", "第一只可以选它，或者挖矿石时遇到", "ore", "遇事先缩成一团，再想办法"),
  ("meixi", "小美西螈", "AXOLOTL", "AXOLOTL_BUCKET", "fishing", "FISH", 0.004, "&a钓鱼等的时间短 {n}", "钓鱼的时候遇到", "fish", "对着水面笑了一天，不知道在笑什么"),
  ("haigui", "小海龟", "TURTLE", "TURTLE_SCUTE", "fishing", "SWIM", 0.1, "&a憋气，相当于水下呼吸 {n} 级", "钓鱼的时候遇到", "fish", "很慢，但从来没有迷过路"),
  ("mifeng", "小蜜蜂", "BEE", "HONEYCOMB", "farming,foraging", "CROP", 0.005, "&a亲手收成熟庄稼，{n} 机会多掉一份", "亲手收成熟庄稼的时候遇到", "crop", "把每朵花都问候一遍才肯走"),
  ("shanyang", "小山羊", "GOAT", "GOAT_HORN", "mining", "FALL", 0.15, "&a再高 {n} 格跳下来也不疼", "挖矿石的时候遇到，精准采集挖的不算", "ore", "没有它上不去的地方，下来就不一定了"),
  ("xiutan", "小嗅探兽", "SNIFFER", "SNIFFER_EGG", "excavation", "EXP", 0.005, "&a捡到的经验球多 {n}", "挖泥土、沙子、沙砾、黏土的时候遇到", "dig", "鼻子贴着地，一路闻到你家"),
- ("yueling", "小悦灵", "ALLAY", "AMETHYST_SHARD", "foraging,mining", "LUCK", 0.03, "&a幸运 +{n}，钓鱼和开宝箱更好一点", "远航商队靠岸收货的时候遇到", "voyage", "藏在货箱里跟着船来的，哼着歌"),
+ ("yueling", "小悦灵", "ALLAY", "AMETHYST_SHARD", "foraging,mining", "LUCK", 0.03, "&a幸运 +{n}，钓鱼和开宝箱更好一点", "远航商队靠岸收货的时候遇到，渔港码头盖好才有商队", "voyage", "藏在货箱里跟着船来的，哼着歌"),
  ("mao", "小猫", "CAT", "COD", "agility", "WALK", 0.0035, "&a走路快 {n}", "招待桃源来客以后遇到", "guest", "客人走了，它没走"),
 ]
 for id, n, t, ic, sk, pk, e, tx, fr, way, st in Q:

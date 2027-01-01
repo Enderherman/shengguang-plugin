@@ -167,7 +167,7 @@ final class Fleet {
                 lore.add("&f来回 &e" + length(r.minutes()));
                 lore.add("&f这条船能装值 &e" + Text.num(hold(r, lv)) + " &f金币的货");
                 if (r.crewAmount() > 0) {
-                    lore.add("&f另外要带船员口粮：&e" + plugin.group(r.crew()).name() + " ×" + r.crewAmount());
+                    lore.add("&f另外要带 &e" + plugin.group(r.crew()).name() + " ×" + r.crewAmount());
                 }
                 lore.add("&f这条航线的异乡风物：&e" + relics(p, r) + " &7/ " + r.relics().size());
                 lore.add("");
@@ -215,7 +215,7 @@ final class Fleet {
         }
         int lv = level(p);
         List<String> l = new ArrayList<>(List.of("&f升到 &e" + (lv + 1) + " 级&f，能装的货变多："));
-        routes.values().forEach(r -> l.add("&7 " + r.name() + " &f" + Text.num(hold(r, lv)) + " → &a" + Text.num(hold(r, lv + 1)) + (r.level() == lv + 1 ? " &e新开" : "")));
+        routes.values().stream().filter(r -> r.level() <= lv + 1).forEach(r -> l.add("&7 " + r.name() + (r.level() == lv + 1 ? " &e新开&f，能装 &a" : " &f" + Text.num(hold(r, lv)) + " → &a") + Text.num(hold(r, lv + 1))));
         l.add("");
         l.add("&f要用：");
         l.add("&7 - &6" + Text.num(((Number) up.get("money")).longValue()) + " 金币");
@@ -282,7 +282,7 @@ final class Fleet {
         int max = hold(r, level(p));
         double v = value(h);
         Gui g = new Gui(p, "装货", "zhuanghuo");
-        g.set(4, r.icon(), r.name(), List.of("&f来回 &e" + length(r.minutes()), "&f装的货越多，带回来的越多。", "&f一类货最多装半船，所以要装两类以上。"), null);
+        g.set(4, r.icon(), r.name(), List.of("&f来回 &e" + length(r.minutes()), "&f装的货越多，带回来的越多。", "&f一类货最多装半船，想装满要两类以上。"), null);
         int slot = 10;
         for (String id : r.cargo()) {
             Group c = plugin.group(id);
