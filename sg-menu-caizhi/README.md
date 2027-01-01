@@ -9,7 +9,7 @@
 - 图在 `renwu.py`，标题和标记由 SG-Quest 1.8.3 的 `Look.java` 写（config `gui.look: true` 才开）；点进去的界面不带标记。
 - 标记两个：`sg:rw_<按钮>` 和 `sg:rw_<状态>`（ling 有奖励、wan 做完、suo 没解锁、kai 正在比赛）。
 - quests.yml / config.yml / daily.yml 里换了图标物品，或加了章节、入口、全城委托，要在 `make.py` 的 HOST、`renwu.py` 的 BUTTONS 补上再出包，不然那一格是原版物品样子。
-- `make.py` 的输入要用只含武器的包（-2 或以后 sg-rpg 出的），不要拿已经加过菜单的包再跑。
+- `make.py` 的输入要用只含武器的包（现在是 设计/圣光外观-1231/武器包-含玄铁重盾.zip，或 sg-rpg/caizhi 现做），不要拿已经加过菜单的包再跑。
 
 ## 常用二级界面（2027-01-01，材质包 -7）
 - 图在 `jiemian.py`（单独跑出预览图）。尖塔电梯、拍卖行是 zMenu 菜单文件，标记由部署包 `deploy/surv1/erji_waiguan_0101/gai.py` 加在线上文件上；系统商店、回收（SG-Shop 1.3.8）和 /dh（SG-RPG 1.17.1）的标记由 `shared/look` 的 `Look.java` 写，config 的 `gui.look: true` 才开。
