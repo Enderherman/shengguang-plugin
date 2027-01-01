@@ -27,3 +27,9 @@
 - 插件里三步：标题 `Look.title(原标题, "底图名")`，要分状态的按钮 `Look.mark(物品, "名字")`，打开前 `Look.auto(p, inv)`。config.yml 的 `gui.look: true` 才开。
 - 同一种物品、同一个名字只能有一张图，重了 make.py 会停下报出来。同名但不想换图的（技能券里的「钓鱼」）用 `Look.mark(it, "原样")`。
 - 底包换成 `武器包-含掉落物和宝石.zip`（sg-rpg/caizhi 出的，含 56 种掉落物图标）。掉落物按物品名字认，在我们的标记外层没认出来时才生效，两边不打架。
+
+## 桃源生活（第四批，shenghuo.py）
+- 主菜单 37 号格「桃源生活」（sg:cd_taoyuan）点进 zMenu 的 taoyuan.yml；旧的 sg:cd_gongjian 还留在包里。
+- SG-Shenghuo 的界面：标题底图名是 shangdui、zhuanghuo、hanghairizhi、fengwu、chaguan、laike、zhaodai、jiaoqing、huoban、huoban_xuan。
+- 客人按名字认；小伙伴能改名，按 config 里的编号认（huli，正带着的是 huli带）。加客人、加小伙伴、改航线名要同时出新包。
+- 任务活动行的入口是 SG-Quest config.yml 的 gui.links，标记 sg:rw_link_<名字>，图在 renwu.py 和 make.py 的 HOST。

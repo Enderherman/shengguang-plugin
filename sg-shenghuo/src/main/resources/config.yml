@@ -388,6 +388,6 @@ pets:
     yueling: {name: 小悦灵, type: ALLAY, icon: AMETHYST_SHARD, skills: [foraging, mining], perk: LUCK, each: 0.03, perk-text: '&a幸运 +{n}，钓鱼和开宝箱更好一点', from: '远航商队靠岸收货的时候遇到，渔港码头盖好才有商队', way: voyage, story: '藏在货箱里跟着船来的，哼着歌'}
     mao: {name: 小猫, type: CAT, icon: COD, skills: [agility], perk: WALK, each: 0.0035, perk-text: '&a走路快 {n}', from: '招待桃源来客以后遇到', way: guest, story: '客人走了，它没走'}
 
-# 界面专属外观：要配合新的资源包，没有新包就写 false
+# 界面专属外观：图在材质包 shengguang-caizhi-12 起；没装包的玩家看到的还是原来的样子。false = 关掉
 gui:
-  look: false
+  look: true
