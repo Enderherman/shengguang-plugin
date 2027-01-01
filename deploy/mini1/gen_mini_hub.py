@@ -8,11 +8,15 @@
 - 南：圣诞小镇（溜冰场、旋转木马、姜饼屋、圣诞老人工坊、雪人）
 - 四角浮岛（栈桥连过去）：大雪人、冰雪城堡、霓虹摩天轮、驯鹿牧场
 输出：主城命令.txt、holo.json、hub.json（给 SG-Mini 的传送门/彩蛋/弹跳垫/台球桌位置）、model.json
-用法：python3 gen_mini_hub.py <输出目录> [世界key，默认 minecraft:zhucheng]
+用法：python3 gen_mini_hub.py <输出目录> [世界key，默认 minecraft:zhucheng] [--winter-only]
+--winter-only 只输出雪季增量和预览模型，已有主城不要运行默认清场命令。
 """
 import json, math, os, random, sys
 from collections import defaultdict
 
+winter_only = '--winter-only' in sys.argv
+if winter_only:
+    sys.argv.remove('--winter-only')
 OUT = sys.argv[1]
 WORLD = sys.argv[2] if len(sys.argv) > 2 else "minecraft:zhucheng"
 os.makedirs(OUT, exist_ok=True)
@@ -983,15 +987,30 @@ holo("isle_ranch", a + 0.5, G + 7.5, b + 0.5, ["&6&l🦌 驯鹿牧场", "&f鲁�
 # 输出
 # =====================================================================
 P = f"execute in {WORLD} run "
-cmds = [P + "forceload add -104 -104 104 104"]
-# 先把旧主城（v1 到 ±101）整块清空
-for bx in range(-112, 112, 16):
-    for bz in range(-112, 112, 16):
-        cmds.append(P + f"fill {bx} 40 {bz} {bx + 15} 167 {bz + 15} minecraft:air")
-LATE_KEYS = ("lantern", "iron_chain", "carpet", "door", "fence", "wall", "end_rod", "chest", "snow[", "nether_portal", "pumpkin", "glass_pane")
+if winter_only:
+    from winter import build
+    addition = build(W)
+    for pos, block in addition.items():
+        if block == 'air':
+            W.pop(pos, None)
+        else:
+            W[pos] = block
+    # 只导出新区域。六处开口仅替换云杉栏杆。
+    cmds = [P + "forceload add -58 -122 58 -56"]
+    for side in (-1, 1):
+        group = [pos for pos in addition if pos[0]*side > 0 and addition[pos] != 'air']
+        print('西岛' if side < 0 else '东岛', len(group), [(min(v), max(v)) for v in zip(*group)])
+else:
+    cmds = [P + "forceload add -104 -104 104 104"]
+    # 先把旧主城（v1 到 ±101）整块清空
+    for bx in range(-112, 112, 16):
+        for bz in range(-112, 112, 16):
+            cmds.append(P + f"fill {bx} 40 {bz} {bx + 15} 167 {bz + 15} minecraft:air")
+LATE_KEYS = ("lantern", "iron_chain", "carpet", "door", "fence", "wall", "end_rod", "chest", "snow[", "nether_portal", "pumpkin", "glass_pane", "spruce_sign")
 def is_late(b): return any(k in b for k in LATE_KEYS)
 solid = defaultdict(lambda: defaultdict(set)); late = []
-for (x, y, z), b in W.items():
+for (x, y, z), b in (addition if winter_only else W).items():
+    if b == 'air': continue
     if is_late(b): late.append((x, y, z, b))
     else: solid[y][b].add((x, z))
 def fillc(x0, y0, z0, x1, y1, z1, b): cmds.append(P + f"fill {x0} {y0} {z0} {x1} {y1} {z1} minecraft:{b}")
@@ -1013,14 +1032,23 @@ def late_key(t):
     return (1 if "hanging=true" in b else 2 if "nether_portal" in b else 0, y, z, x)
 for x, y, z, b in sorted(late, key=late_key):
     cmds.append(P + f"setblock {x} {y} {z} minecraft:{b}")
-# 天气和群系：下雪的夜晚
-for bx in range(-112, 112, 16):
-    for bz in range(-112, 112, 16):
-        cmds.append(P + f"fillbiome {bx} 40 {bz} {bx + 15} 167 {bz + 15} minecraft:snowy_taiga")
-cmds.append(P + "forceload remove -104 -104 104 104")
-open(os.path.join(OUT, "主城命令.txt"), "w", encoding="utf-8").write("\n".join(cmds) + "\n")
-json.dump(HOLO, open(os.path.join(OUT, "holo.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-HUB["spawn"] = "%s %s %s %s 0" % SPAWN
-json.dump(HUB, open(os.path.join(OUT, "hub.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+if winter_only:
+    # 增量仅填空气，桥面完工再拆入口护栏。
+    cmds[1:] = [cmd + " keep" for cmd in cmds[1:]]
+    for (x, y, z), block in addition.items():
+        if block == 'air':
+            cmds.append(P + f"fill {x} {y} {z} {x} {y} {z} minecraft:air replace minecraft:spruce_fence")
+    cmds.append(P + "forceload remove -58 -122 58 -56")
+    open(os.path.join(OUT, "雪季增量.txt"), "w", encoding="utf-8").write("\n".join(cmds) + "\n")
+else:
+    # 天气和群系：下雪的夜晚
+    for bx in range(-112, 112, 16):
+        for bz in range(-112, 112, 16):
+            cmds.append(P + f"fillbiome {bx} 40 {bz} {bx + 15} 167 {bz + 15} minecraft:snowy_taiga")
+    cmds.append(P + "forceload remove -104 -104 104 104")
+    open(os.path.join(OUT, "主城命令.txt"), "w", encoding="utf-8").write("\n".join(cmds) + "\n")
+    json.dump(HOLO, open(os.path.join(OUT, "holo.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    HUB["spawn"] = "%s %s %s %s 0" % SPAWN
+    json.dump(HUB, open(os.path.join(OUT, "hub.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 json.dump({"blocks": [[x, y, z, b] for (x, y, z), b in W.items()]}, open(os.path.join(OUT, "model.json"), "w"))
 print("blocks", len(W), "cmds", len(cmds), "holo", len(HOLO), "eggs", len(HUB["eggs"]))
