@@ -1,5 +1,5 @@
 // SG-Jiaren：管 FakePresence 的假人进出，让每个名字的军衔固定
-version = "1.0.1"
+version = "1.1.0"
 
 tasks.processResources {
     val props = mapOf(

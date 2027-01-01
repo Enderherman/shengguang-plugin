@@ -1,6 +1,13 @@
 # 假人由这里管进出，FakePresence 只负责显示：它的 min-online、max-online 要填 0，进出提示留空。改完重启生效。
 min-online: 6
 max-online: 7
+# 分时段人数："开始-结束"（整点，0 到 24）: "最少-最多"。没写到的钟点用上面两个数
+timezone: "Asia/Shanghai"
+times: {}
+# 这个时段只下线不上线，例如 "0-7"；留空 = 没有
+quiet-hours: ""
+# 人多了要减时，隔多久下一个（秒）
+leave-gap-seconds: [180, 720]
 # 每隔多久有一个人下线，多久后换一个人上来（秒）
 change-interval-seconds: [1200, 2700]
 rejoin-after-seconds: [30, 120]

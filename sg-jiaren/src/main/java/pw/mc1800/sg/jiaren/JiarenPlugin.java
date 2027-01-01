@@ -6,6 +6,8 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.lang.reflect.Method;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -26,10 +28,11 @@ public final class JiarenPlugin extends JavaPlugin {
     private Method add;
     private Method remove;
     private Method online;
-    private int min;
-    private int max;
+    private Hours hours;
+    private ZoneId zone;
     private int[] change;
     private int[] rejoin;
+    private int[] leaveGap;
     private String joinMessage;
     private String leaveMessage;
     private long nextChange;
@@ -40,10 +43,20 @@ public final class JiarenPlugin extends JavaPlugin {
     public void onEnable() {
         saveDefaultConfig();
         var c = getConfig();
-        min = c.getInt("min-online", 6);
-        max = Math.max(min, c.getInt("max-online", 7));
+        int min = c.getInt("min-online", 6);
+        Hours.Range all = new Hours.Range(min, Math.max(min, c.getInt("max-online", 7)));
+        zone = ZoneId.of(c.getString("timezone", "Asia/Shanghai"));
+        try {
+            Map<String, String> times = new LinkedHashMap<>();
+            strings(c.getConfigurationSection("times"), times);
+            hours = new Hours(times, c.getString("quiet-hours", ""), all, JiarenPlugin::random);
+        } catch (IllegalArgumentException e) {
+            getLogger().warning("times 或 quiet-hours 写错了（" + e.getMessage() + "），全天按 min-online、max-online");
+            hours = new Hours(Map.of(), "", all, JiarenPlugin::random);
+        }
         change = range("change-interval-seconds", 1200, 2700);
         rejoin = range("rejoin-after-seconds", 30, 120);
+        leaveGap = range("leave-gap-seconds", 180, 720);
         joinMessage = c.getString("join-message", "");
         leaveMessage = c.getString("leave-message", "");
         strings(c.getConfigurationSection("ranks"), ranks);
@@ -61,10 +74,12 @@ public final class JiarenPlugin extends JavaPlugin {
 
     private void tick() {
         try {
+            int hour = ZonedDateTime.now(zone).getHour();
             if (!started) {
                 connect();
                 started = true;
-                int n = random(min, max);
+                Hours.Range want = hours.at(hour);
+                int n = random(want.min(), want.max());
                 List<String> free = free(names());
                 while (n-- > 0 && !free.isEmpty()) {
                     join(free.remove(ThreadLocalRandom.current().nextInt(free.size())), false);
@@ -75,9 +90,10 @@ public final class JiarenPlugin extends JavaPlugin {
             }
             long now = System.currentTimeMillis();
             Set<String> on = names();
-            // 真人用同名号上线会挤掉假人，不等下一次换班，很快补上
-            if (on.size() < min && nextChange - now > rejoin[1] * 1000L) {
-                schedule(rejoin);
+            // 换了时段，或真人用同名号上线挤掉了假人：不等下一次换班，很快调整
+            int[] gap = on.size() > hours.at(hour).max() ? leaveGap : rejoin;
+            if (hours.off(hour, on.size()) && nextChange - now > gap[1] * 1000L) {
+                schedule(gap);
             }
             if (now < nextChange) {
                 return;
@@ -87,19 +103,23 @@ public final class JiarenPlugin extends JavaPlugin {
             if (free.size() > 1) {
                 free.remove(justLeft);
             }
-            boolean canAdd = on.size() < max && !free.isEmpty();
-            if (canAdd && (on.size() < min || ThreadLocalRandom.current().nextBoolean())) {
-                join(free.get(ThreadLocalRandom.current().nextInt(free.size())), true);
-                schedule(on.size() + 1 < min ? rejoin : change);
-            } else if (on.size() >= min && !on.isEmpty()) {
-                List<String> l = new ArrayList<>(on);
-                justLeft = l.get(ThreadLocalRandom.current().nextInt(l.size()));
-                remove.invoke(fp, justLeft);
-                say(leaveMessage, justLeft);
-                schedule(on.size() - 1 < min ? rejoin : change);
-            } else {
-                schedule(rejoin);
+            int size = on.size();
+            switch (hours.next(hour, size, !free.isEmpty())) {
+                case JOIN -> {
+                    join(free.get(ThreadLocalRandom.current().nextInt(free.size())), true);
+                    size++;
+                }
+                case LEAVE -> {
+                    List<String> l = new ArrayList<>(on);
+                    justLeft = l.get(ThreadLocalRandom.current().nextInt(l.size()));
+                    remove.invoke(fp, justLeft);
+                    say(leaveMessage, justLeft);
+                    size--;
+                }
+                case NONE -> {
+                }
             }
+            schedule(!hours.off(hour, size) ? change : size > hours.at(hour).max() ? leaveGap : rejoin);
         } catch (ReflectiveOperationException | RuntimeException e) {
             getLogger().warning("假人安排出错，5 分钟后再试：" + e + (e.getCause() == null ? "" : " / " + e.getCause()));
             nextChange = System.currentTimeMillis() + 300_000L;
