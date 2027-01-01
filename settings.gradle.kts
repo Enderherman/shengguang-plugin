@@ -14,6 +14,7 @@ include(
     "sg-hub",
     "sg-icewater",
     "sg-island",
+    "sg-jiaren",
     "sg-lingdi",
     "sg-log",
     "sg-mini",

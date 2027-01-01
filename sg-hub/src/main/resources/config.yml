@@ -73,6 +73,12 @@ portals:
 online-count:
   servers: []
   interval-seconds: 5
+  # 填了地址的区改为直接 ping：人数含假人，还能知道有没有运行；ALL 也按这些区加上本服算
+  ping: {}
+  #  sky1: "127.0.0.1:30002"
+  # 变量 %sghub_door_<服名>%：运行时显示第一行，没运行时显示第二行
+  door-open: "&6在线人数&b: &a{online}&b/&c100"
+  door-closed: "&e版本更新暂未开放"
 
 # 大厅模式：只在大厅开
 lobby:

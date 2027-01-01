@@ -1,0 +1,20 @@
+-- 假人的军衔记录，库 sg_global。已有同名的行就跳过那一个。uuid 用 FakePresence 的，不会和真人账号撞
+START TRANSACTION;
+INSERT INTO sg_rank_player (uuid, name, exp, level) SELECT '8134cc24-de36-3dd2-8338-bbccdb4d504c', 'William_07', 91, 2 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sg_rank_player WHERE name = 'William_07');
+INSERT INTO sg_rank_player (uuid, name, exp, level) SELECT '871c7f12-6b01-3f72-8b30-18c7cc79a558', 'xiaohele', 83, 2 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sg_rank_player WHERE name = 'xiaohele');
+INSERT INTO sg_rank_player (uuid, name, exp, level) SELECT '8771cc45-7e96-355e-923c-56e3f1aad362', 'Aqiu233', 1180, 6 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sg_rank_player WHERE name = 'Aqiu233');
+INSERT INTO sg_rank_player (uuid, name, exp, level) SELECT '1a929fd3-16dd-345c-8394-47968cf0508c', 'MoYu_cat', 400, 4 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sg_rank_player WHERE name = 'MoYu_cat');
+INSERT INTO sg_rank_player (uuid, name, exp, level) SELECT 'e08d8a98-4e71-35b3-9e9a-354d9740d078', 'Kevin0412', 231, 3 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sg_rank_player WHERE name = 'Kevin0412');
+INSERT INTO sg_rank_player (uuid, name, exp, level) SELECT 'f1047086-81d1-3446-99e8-47ddb1649265', 'nuomici', 43, 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sg_rank_player WHERE name = 'nuomici');
+INSERT INTO sg_rank_player (uuid, name, exp, level) SELECT '8f54895d-8225-3ffc-9b59-7d28360fe904', 'LittleStar_', 240, 3 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sg_rank_player WHERE name = 'LittleStar_');
+INSERT INTO sg_rank_player (uuid, name, exp, level) SELECT '3ca0cfbd-d3fd-36e1-8765-e4e93d80a081', 'tangyuan99', 378, 4 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sg_rank_player WHERE name = 'tangyuan99');
+INSERT INTO sg_rank_player (uuid, name, exp, level) SELECT 'd9c1ee43-6ea8-3824-836c-f89002b51266', 'Jayden_Li', 1168, 6 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sg_rank_player WHERE name = 'Jayden_Li');
+INSERT INTO sg_rank_player (uuid, name, exp, level) SELECT '4022f79f-fa13-3ee4-9016-e4f51b2a197f', 'beichen', 273, 3 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sg_rank_player WHERE name = 'beichen');
+INSERT INTO sg_rank_player (uuid, name, exp, level) SELECT '4733fc3c-1541-34c5-97d4-eae7e5aacefd', 'Yukiii', 240, 3 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sg_rank_player WHERE name = 'Yukiii');
+INSERT INTO sg_rank_player (uuid, name, exp, level) SELECT '8318f5bf-2e81-3993-8966-f8870bf09b4a', 'xiaolu_', 45, 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sg_rank_player WHERE name = 'xiaolu_');
+INSERT INTO sg_rank_player (uuid, name, exp, level) SELECT '95ce4f88-f831-359b-8eec-515f99bbcbe0', 'Leo_wang', 19, 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sg_rank_player WHERE name = 'Leo_wang');
+INSERT INTO sg_rank_player (uuid, name, exp, level) SELECT 'ca5985ff-654f-337d-af2c-a75b0d30a695', 'qingfeng21', 132, 2 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sg_rank_player WHERE name = 'qingfeng21');
+INSERT INTO sg_rank_player (uuid, name, exp, level) SELECT '6dca0256-14c4-3c15-8e63-95ef768ee1ec', 'Momo_tea', 564, 4 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sg_rank_player WHERE name = 'Momo_tea');
+INSERT INTO sg_rank_player (uuid, name, exp, level) SELECT '69fbe287-fbaf-37b2-adb6-43dff8584da6', 'SkyFox77', 666, 5 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sg_rank_player WHERE name = 'SkyFox77');
+COMMIT;
+SELECT name, exp, level FROM sg_rank_player WHERE name IN ('William_07','xiaohele','Aqiu233','MoYu_cat','Kevin0412','nuomici','LittleStar_','tangyuan99','Jayden_Li','beichen','Yukiii','xiaolu_','Leo_wang','qingfeng21','Momo_tea','SkyFox77') ORDER BY exp DESC;

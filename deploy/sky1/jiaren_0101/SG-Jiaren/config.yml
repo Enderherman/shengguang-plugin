@@ -1,0 +1,42 @@
+# 假人由这里管进出，FakePresence 只负责显示：它的 min-online、max-online 要填 0，进出提示留空。改完重启生效。
+min-online: 6
+max-online: 7
+# 分时段人数（北京时间）："开始-结束"（整点）: "最少-最多"。没写到的钟点用上面两个数
+timezone: "Asia/Shanghai"
+times:
+  "0-7": "0-1"
+  "7-8": "0-1"
+  "8-10": "1-2"
+  "10-11": "2-3"
+  "11-12": "3-4"
+  "12-14": "4-5"
+  "14-18": "5-6"
+  "18-24": "6-7"
+# 这个时段只下线不上线
+quiet-hours: "0-7"
+# 人多了要减时，隔多久下一个（秒）
+leave-gap-seconds: [60, 300]
+# 每隔多久有一个人下线，多久后换一个人上来（秒）
+change-interval-seconds: [1200, 2700]
+rejoin-after-seconds: [30, 120]
+# <rank> 换成下面 ranks 里的前缀
+join-message: "<dark_gray>[<green>+<dark_gray>] <rank><gray><name> <dark_gray>来到了空岛一区"
+leave-message: "<dark_gray>[<red>-<dark_gray>] <gray><name> <dark_gray>离开了空岛一区"
+# 军衔：和 FakePresence 的 ranks 名字一致
+ranks:
+  liebing: "<green>[列兵] "
+  shangdengbing: "<green>[上等兵] "
+  xiashi: "<yellow>[下士] "
+  zhongshi: "<yellow>[中士] "
+  shangshi: "<yellow>[上士] "
+  shaowei: "<aqua>[少尉] "
+# 名字: 军衔
+players:
+  Jayden_Li: shaowei
+  beichen: xiashi
+  Yukiii: xiashi
+  xiaolu_: liebing
+  Leo_wang: liebing
+  qingfeng21: shangdengbing
+  Momo_tea: zhongshi
+  SkyFox77: shangshi
