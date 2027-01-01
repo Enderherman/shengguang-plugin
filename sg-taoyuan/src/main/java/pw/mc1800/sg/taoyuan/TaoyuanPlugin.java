@@ -200,6 +200,11 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
         return project.opened(id);
     }
 
+    /** 给 SG-Shenghuo 问的：楼盖好了，而且这个人自己交够了材料。 */
+    public boolean allowed(UUID who, String id) {
+        return project.opened(id) && project.enough(id, who);
+    }
+
     /** 楼盖好了，但这个人还没交够材料。是就打开补交界面。 */
     private boolean lacks(Player p, String id) {
         if (!project.opened(id) || project.enough(id, p.getUniqueId())) {

@@ -1,0 +1,27 @@
+name: SG-Shenghuo
+version: '${version}'
+main: pw.mc1800.sg.shenghuo.ShenghuoPlugin
+api-version: '${apiVersion}'
+description: 圣光之城 · 桃源生活：远航商队、茶馆、桃源来客、小伙伴
+authors: [shengguang]
+depend: [Vault]
+softdepend: [AuraSkills, SG-Taoyuan, SG-Shop, Residence, PlotSquared, 3DGames]
+commands:
+  shangdui:
+    description: 远航商队，装货出海
+    usage: /shangdui
+  chaguan:
+    description: 茶馆，打牌下棋
+    usage: /chaguan
+  laike:
+    description: 桃源来客，招待到家里的客人
+    usage: /laike
+  huoban:
+    description: 小伙伴，带一只小动物
+    usage: /huoban
+  sgshenghuo:
+    description: 桃源生活管理
+    permission: sg.shenghuo.admin
+permissions:
+  sg.shenghuo.admin:
+    default: op

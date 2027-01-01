@@ -24,6 +24,7 @@ include(
     "sg-respawn",
     "sg-restool",
     "sg-rpg",
+    "sg-shenghuo",
     "sg-shop",
     "sg-sign",
     "sg-skin",

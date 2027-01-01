@@ -1,0 +1,393 @@
+# SG-Shenghuo 桃源生活：远航商队、茶馆牌桌、桃源来客、小伙伴。改完用 /sgshenghuo reload 生效。
+# 玩家的进度在 data.yml，不要手改。东西的价钱读 SG-Shop 的 recycle.yml，回收价改了这里跟着变。
+
+world: zhucheng
+modules: {fleet: true, teahouse: true, guests: true, pets: true}   # 关掉一样不影响别的
+
+# ---------- 同一类东西 ----------
+# 商队的货、客人要的东西、升级材料都按类算，同类的都收。good: 开头是优质作物，dish:* 是随便什么桃源的菜
+groups:
+  crop: {name: 庄稼, icon: WHEAT, text: ['小麦、胡萝卜、马铃薯、甜菜根', '干草块也收'], items: ['WHEAT', 'HAY_BLOCK', 'CARROT', 'POTATO', 'BEETROOT']}
+  garden: {name: 瓜果, icon: PUMPKIN, text: ['南瓜、西瓜、甘蔗、可可豆、仙人掌', '浆果、蘑菇、苹果、地狱疣'], items: ['PUMPKIN', 'CARVED_PUMPKIN', 'MELON', 'SUGAR_CANE', 'COCOA_BEANS', 'CACTUS', 'SWEET_BERRIES', 'GLOW_BERRIES', 'RED_MUSHROOM', 'BROWN_MUSHROOM', 'APPLE', 'NETHER_WART']}
+  good: {name: 优质作物, icon: GOLDEN_CARROT, text: ['亲手收成熟庄稼有机会掉'], items: ['good:WHEAT', 'good:CARROT', 'good:POTATO', 'good:BEETROOT', 'good:COCOA_BEANS', 'good:NETHER_WART']}
+  honey: {name: 蜂蜜和蜜脾, icon: HONEY_BOTTLE, text: ['蜂蜜瓶、蜂蜜块、蜜脾、蜜脾块'], items: ['HONEY_BOTTLE', 'HONEY_BLOCK', 'HONEYCOMB', 'HONEYCOMB_BLOCK']}
+  log: {name: 原木, icon: OAK_LOG, text: ['哪种树的都收，去皮的、菌柄也收'], items: ['OAK_LOG', 'SPRUCE_LOG', 'BIRCH_LOG', 'JUNGLE_LOG', 'ACACIA_LOG', 'DARK_OAK_LOG', 'MANGROVE_LOG', 'CHERRY_LOG', 'PALE_OAK_LOG', 'POPLAR_LOG', 'CRIMSON_STEM', 'WARPED_STEM', 'STRIPPED_OAK_LOG', 'STRIPPED_SPRUCE_LOG', 'STRIPPED_BIRCH_LOG', 'STRIPPED_JUNGLE_LOG', 'STRIPPED_ACACIA_LOG', 'STRIPPED_DARK_OAK_LOG', 'STRIPPED_MANGROVE_LOG', 'STRIPPED_CHERRY_LOG', 'STRIPPED_PALE_OAK_LOG', 'STRIPPED_POPLAR_LOG', 'STRIPPED_CRIMSON_STEM', 'STRIPPED_WARPED_STEM']}
+  fish: {name: 鲜鱼, icon: COD, text: ['鳕鱼、鲑鱼、热带鱼、河豚，生熟都收', '图鉴里的那些稀有鱼不收'], items: ['COD', 'SALMON', 'TROPICAL_FISH', 'PUFFERFISH', 'COOKED_COD', 'COOKED_SALMON']}
+  meat: {name: 肉, icon: BEEF, text: ['牛、猪、羊、兔、鸡，生熟都收'], items: ['BEEF', 'PORKCHOP', 'MUTTON', 'RABBIT', 'CHICKEN', 'COOKED_BEEF', 'COOKED_PORKCHOP', 'COOKED_MUTTON', 'COOKED_RABBIT', 'COOKED_CHICKEN']}
+  food: {name: 熟食, icon: BREAD, text: ['烤肉、烤鱼、面包、烤马铃薯、曲奇', '南瓜派、蛋糕、各种汤'], items: ['COOKED_BEEF', 'COOKED_PORKCHOP', 'COOKED_MUTTON', 'COOKED_RABBIT', 'COOKED_CHICKEN', 'COOKED_COD', 'COOKED_SALMON', 'BREAD', 'BAKED_POTATO', 'COOKIE', 'PUMPKIN_PIE', 'CAKE', 'BEETROOT_SOUP', 'RABBIT_STEW', 'MUSHROOM_STEW']}
+  wool: {name: 羊毛和皮革, icon: WHITE_WOOL, text: ['羊毛什么颜色都收', '皮革、兔子皮也收'], items: ['WHITE_WOOL', 'ORANGE_WOOL', 'MAGENTA_WOOL', 'LIGHT_BLUE_WOOL', 'YELLOW_WOOL', 'LIME_WOOL', 'PINK_WOOL', 'GRAY_WOOL', 'LIGHT_GRAY_WOOL', 'CYAN_WOOL', 'PURPLE_WOOL', 'BLUE_WOOL', 'BROWN_WOOL', 'GREEN_WOOL', 'RED_WOOL', 'BLACK_WOOL', 'LEATHER', 'RABBIT_HIDE']}
+  metal: {name: 金属, icon: IRON_INGOT, text: ['铁、铜、金，锭和块都收'], items: ['IRON_INGOT', 'IRON_BLOCK', 'COPPER_INGOT', 'COPPER_BLOCK', 'GOLD_INGOT', 'GOLD_BLOCK']}
+  gem: {name: 矿产, icon: REDSTONE, text: ['煤炭、木炭、红石、青金石、石英', '紫水晶、荧石、绿宝石、钻石，成块的也收'], items: ['COAL', 'COAL_BLOCK', 'CHARCOAL', 'REDSTONE', 'REDSTONE_BLOCK', 'LAPIS_LAZULI', 'LAPIS_BLOCK', 'QUARTZ', 'QUARTZ_BLOCK', 'AMETHYST_SHARD', 'AMETHYST_BLOCK', 'GLOWSTONE_DUST', 'GLOWSTONE', 'EMERALD', 'EMERALD_BLOCK', 'DIAMOND', 'DIAMOND_BLOCK']}
+  stone: {name: 石料, icon: STONE, text: ['圆石、石头、石砖、深板岩、花岗岩', '闪长岩、安山岩、凝灰岩、砂岩、黏土块'], items: ['COBBLESTONE', 'STONE', 'STONE_BRICKS', 'SMOOTH_STONE', 'MOSSY_COBBLESTONE', 'MOSSY_STONE_BRICKS', 'COBBLED_DEEPSLATE', 'DEEPSLATE', 'POLISHED_DEEPSLATE', 'DEEPSLATE_BRICKS', 'DEEPSLATE_TILES', 'GRANITE', 'DIORITE', 'ANDESITE', 'POLISHED_GRANITE', 'POLISHED_DIORITE', 'POLISHED_ANDESITE', 'TUFF', 'POLISHED_TUFF', 'TUFF_BRICKS', 'CALCITE', 'BLACKSTONE', 'POLISHED_BLACKSTONE', 'BASALT', 'SANDSTONE', 'RED_SANDSTONE', 'SMOOTH_SANDSTONE', 'CUT_SANDSTONE', 'CLAY']}
+  sea: {name: 海货, icon: PRISMARINE_SHARD, text: ['海带、墨囊、海晶碎片和砂粒', '海泡菜、鹦鹉螺壳、海龟鳞甲'], items: ['KELP', 'DRIED_KELP', 'DRIED_KELP_BLOCK', 'INK_SAC', 'GLOW_INK_SAC', 'PRISMARINE_SHARD', 'PRISMARINE_CRYSTALS', 'SEA_PICKLE', 'NAUTILUS_SHELL', 'TURTLE_SCUTE']}
+  mob: {name: 怪物材料, icon: GUNPOWDER, text: ['骨头、线、蜘蛛眼、火药、腐肉', '史莱姆球、烈焰棒、岩浆膏、幻翼膜'], items: ['BONE', 'BONE_BLOCK', 'STRING', 'SPIDER_EYE', 'GUNPOWDER', 'ROTTEN_FLESH', 'SLIME_BALL', 'SLIME_BLOCK', 'BLAZE_ROD', 'MAGMA_CREAM', 'PHANTOM_MEMBRANE']}
+  flower: {name: 花, icon: PEONY, text: ['小花、大花、粉红色花簇、野花丛都收'], items: ['PINK_PETALS', 'WILDFLOWERS', 'DANDELION', 'POPPY', 'BLUE_ORCHID', 'ALLIUM', 'AZURE_BLUET', 'RED_TULIP', 'ORANGE_TULIP', 'WHITE_TULIP', 'PINK_TULIP', 'OXEYE_DAISY', 'CORNFLOWER', 'LILY_OF_THE_VALLEY', 'TORCHFLOWER', 'CLOSED_EYEBLOSSOM', 'OPEN_EYEBLOSSOM', 'SUNFLOWER', 'LILAC', 'ROSE_BUSH', 'PEONY']}
+  coal: {name: 煤炭或木炭, icon: COAL, text: [], items: ['COAL', 'CHARCOAL']}
+  iron: {name: 铁锭, icon: IRON_INGOT, text: [], items: ['IRON_INGOT']}
+  copper: {name: 铜锭, icon: COPPER_INGOT, text: [], items: ['COPPER_INGOT']}
+  string: {name: 线, icon: STRING, text: [], items: ['STRING']}
+  woolonly: {name: 羊毛, icon: WHITE_WOOL, text: ['什么颜色都收'], items: ['WHITE_WOOL', 'ORANGE_WOOL', 'MAGENTA_WOOL', 'LIGHT_BLUE_WOOL', 'YELLOW_WOOL', 'LIME_WOOL', 'PINK_WOOL', 'GRAY_WOOL', 'LIGHT_GRAY_WOOL', 'CYAN_WOOL', 'PURPLE_WOOL', 'BLUE_WOOL', 'BROWN_WOOL', 'GREEN_WOOL', 'RED_WOOL', 'BLACK_WOOL']}
+  dish: {name: 桃源的菜, icon: RABBIT_STEW, text: ['在食肆做的菜，哪道都行'], items: ['dish:*']}
+  crew: {name: 船员口粮, icon: BREAD, text: ['面包、熟肉、熟鱼、烤马铃薯，哪种都行'], items: ['BREAD', 'COOKED_BEEF', 'COOKED_PORKCHOP', 'COOKED_MUTTON', 'COOKED_RABBIT', 'COOKED_CHICKEN', 'COOKED_COD', 'COOKED_SALMON', 'BAKED_POTATO']}
+
+# recycle.yml 里没有的东西，在这里补价钱（只用来算货值和茶钱）
+prices: {}
+
+# ---------- 远航商队 ----------
+fleet:
+  need: matou                   # SG-Taoyuan 里这座楼盖好、自己交够材料才能用；空着就不限制
+  not-built: '&3[商队] &7渔港码头还没盖好，盖好了商船才能下水。输入 &a/gongjian &7看看还缺什么。'
+  not-enough: '&3[商队] &c你还没给渔港码头交够材料。&f输入 &a/gongjian &f点渔港码头补交，交够就能用。'
+  least: 0.3                    # 至少装到三成才能出海
+  bonus: 0.05                   # 带回来的比货值多这么多，船每升一级再多 0.02
+  # 从 1 级升 2 级、2 级升 3 级……
+  upgrades:
+    - {money: 5000, items: ['log 128', 'iron 64']}
+    - {money: 15000, items: ['log 256', 'woolonly 64', 'iron 128']}
+    - {money: 40000, items: ['log 512', 'copper 256', 'string 128']}
+    - {money: 100000, items: ['log 1024', 'iron 512', 'woolonly 256']}
+  # minutes 来回多久；hold 各级能装的货值；loot 写「材质 定价 一次最多几个」，定价低于回收价的会自动不给；
+  # relics 写「编号|名字|图标|故事」，正好 8 件，编号上线后不能改
+  routes:
+    jinhai:
+      name: '&b近海'
+      icon: COD
+      minutes: 120
+      level: 1
+      hold: [150, 200, 260, 330, 400]
+      cargo: [crop, garden, fish, meat, log, stone, wool, metal]
+      text: ['沿着海岸跑一圈，', '带回海货和常见的花草。']
+      loot: ['KELP 0.8 32', 'SEA_PICKLE 1 16', 'INK_SAC 1 16', 'GLOW_INK_SAC 2 12', 'CLAY 1 32', 'LILY_PAD 1 16', 'PRISMARINE_SHARD 2 16', 'PRISMARINE_CRYSTALS 2 16', 'TUBE_CORAL 2.5 6', 'BRAIN_CORAL 2.5 6', 'BUBBLE_CORAL 2.5 6', 'FIRE_CORAL 2.5 6', 'HORN_CORAL 2.5 6', 'PINK_PETALS 1.5 16', 'LANTERN 2 8', 'NAUTILUS_SHELL 27 1', 'SUGAR_CANE 1 24']
+      relic-chance: 0.35
+      relic-sure: 4            # 连着这么多趟没有新的，这一趟一定有
+      commands: []
+      title-name: '&b&l[近海舵手]'
+      title-commands: ['sgtitle give {player} haijin']
+      relics:
+        - 'beike|会响的贝壳|NAUTILUS_SHELL|贴在耳边，能听见涨潮的声音'
+        - 'piaoliuping|漂流瓶|GLASS_BOTTLE|里面的信只写了四个字：你也好啊'
+        - 'yuwang|百结渔网|COBWEB|老渔夫补了三十年，没有一处破洞'
+        - 'tonglun|铜舵轮|COMPASS|从沉船里捞上来的，擦一擦还很亮'
+        - 'haizhu|一颗小海珠|SNOWBALL|不值钱，但是圆得很认真'
+        - 'zhangzu|干海星|HORN_CORAL_FAN|五个角，一个都没少'
+        - 'lanyin|蓝印花布|BLUE_WOOL|岛上的人用海水染的，怎么洗都不褪色'
+        - 'taodeng|渔火陶灯|LANTERN|夜里挂在船头，鱼会跟着走'
+      logs:
+        - '今天风平浪静，船员在甲板上打了一下午瞌睡。'
+        - '一群海豚跟着船跑了十里地。'
+        - '路过一座小岛，岛上只有一只羊，它看了我们很久。'
+        - '撞上一片大雾，靠敲钟才没跟别的船撞上。'
+        - '钓上来一只靴子，还是新的，可惜只有一只。'
+        - '收网的时候多了一条大鱼，大家当晚喝了鱼汤。'
+        - '傍晚的海是橘子色的。'
+        - '船头落了只海鸥，赶都赶不走，干脆给它起了名字。'
+    nanyang:
+      name: '&a南洋'
+      icon: COCOA_BEANS
+      minutes: 480
+      level: 2
+      hold: [400, 400, 600, 850, 1100]
+      cargo: [crop, garden, good, honey, fish, log, wool, metal, gem, stone, food]
+      text: ['一直往南，去雨林和珊瑚海。', '带回热带的花木、海晶石料，', '每趟另有一张技能经验券·小。']
+      loot: ['COCOA_BEANS 1.6 24', 'JUNGLE_SAPLING 4 8', 'MANGROVE_PROPAGULE 5 8', 'SPORE_BLOSSOM 10 4', 'BIG_DRIPLEAF 4 8', 'SMALL_DRIPLEAF 4 8', 'FLOWERING_AZALEA 5 8', 'MOSS_BLOCK 1.5 32', 'TUBE_CORAL_BLOCK 4 16', 'BRAIN_CORAL_BLOCK 4 16', 'FIRE_CORAL_BLOCK 4 16', 'PEARLESCENT_FROGLIGHT 8 12', 'VERDANT_FROGLIGHT 8 12', 'OCHRE_FROGLIGHT 8 12', 'SEA_LANTERN 18 8', 'PRISMARINE_BRICKS 15 16', 'DARK_PRISMARINE 15 16', 'NAUTILUS_SHELL 27 2', 'HONEY_BLOCK 26 2', 'BAMBOO 0.3 64']
+      relic-chance: 0.4
+      relic-sure: 4            # 连着这么多趟没有新的，这一趟一定有
+      commands: ['dh giveticket {player} xiao 1']
+      title-name: '&b&l[南洋船长]'
+      title-commands: ['sgtitle give {player} nanyang']
+      relics:
+        - 'yingwu|彩羽扇|FEATHER|七种颜色的羽毛，扇起来有股果子香'
+        - 'yeke|椰壳碗|BOWL|当地人喝椰汁都用它，摔不坏'
+        - 'muou|笑脸木偶|ARMOR_STAND|不管怎么摆，它都在看着你笑'
+        - 'xiangliao|一小盒香料|BROWN_DYE|打开盖子，整条船都打了喷嚏'
+        - 'gudong|手鼓|NOTE_BLOCK|拍三下，岛上的人就会跟着跳舞'
+        - 'luojia|大法螺|GOAT_HORN|吹响它，十里外都能听见'
+        - 'canglu|藏宝图的一角|MAP|只剩一角，上面写着：不在这里'
+        - 'baoshi|猫眼石|ENDER_EYE|转到哪边，它都盯着你'
+      logs:
+        - '雨林里的猴子偷走了船长的帽子，第二天又还了回来。'
+        - '珊瑚海清得能看见船的影子落在海底。'
+        - '集市上用一桶鱼换了一筐不认识的果子，甜的。'
+        - '夜里海面会发光，船开过去像踩着星星。'
+        - '遇上一场大雨，接满了所有的水桶。'
+        - '岛上的小孩教大家编草环，船员人手一个。'
+        - '有人把鹦鹉带上了船，它学会了骂人，又被送回去了。'
+        - '沙滩上看见一只海龟下蛋，大家绕着走。'
+    yuanyang:
+      name: '&d远洋'
+      icon: SPYGLASS
+      minutes: 1440
+      level: 3
+      hold: [900, 900, 900, 1700, 2600]
+      cargo: [good, honey, fish, meat, log, wool, metal, gem, sea, mob, food]
+      crew: crew
+      crew-amount: 32
+      text: ['去地图边上都没画的地方。', '带回末地、下界和冰原的稀罕东西，', '每趟另有一张技能经验券·中。']
+      loot: ['QUARTZ_BLOCK 10 16', 'AMETHYST_BLOCK 10 16', 'CRYING_OBSIDIAN 16 8', 'END_ROD 6 16', 'CHORUS_FLOWER 20 2', 'SHULKER_SHELL 60 1', 'BLUE_ICE 30 8', 'GLOWSTONE 10 16', 'SPONGE 120 1', 'HEART_OF_THE_SEA 80 1', 'ECHO_SHARD 220 1', 'PALE_OAK_SAPLING 6 6', 'GOLDEN_APPLE 20 2', 'EXPERIENCE_BOTTLE 12 8', 'MYCELIUM 60 2', 'PURPUR_BLOCK 2 32', 'GILDED_BLACKSTONE 16 8', 'LAPIS_LAZULI 2 32']
+      relic-chance: 0.5
+      relic-sure: 3            # 连着这么多趟没有新的，这一趟一定有
+      commands: ['dh giveticket {player} zhong 1']
+      title-name: '&b&l[远洋船王]'
+      title-commands: ['sgtitle give {player} yuanyang']
+      relics:
+        - 'xingpan|古星盘|CLOCK|上面的星星，和我们头顶的不太一样'
+        - 'bingxin|不化的冰|BLUE_ICE|揣在怀里三天了，还是凉的'
+        - 'longlin|一片大鳞|PHANTOM_MEMBRANE|说是龙的，卖的人自己也不太信'
+        - 'yuetu|月光石|AMETHYST_SHARD|只有晚上才亮，亮度跟着月亮走'
+        - 'heijing|黑镜子|TINTED_GLASS|照不出人，只照得出身后的海'
+        - 'guqin|断弦的琴|JUKEBOX|没有弦，可船员都说夜里听见过它响'
+        - 'shengxiang|沉默的石像|CHISELED_DEEPSLATE|谁也说不清它刻的是谁'
+        - 'zhongzi|世界尽头的种子|TORCHFLOWER_SEEDS|种下去会长出什么？卖家说：看你'
+      logs:
+        - '第九天看见一座会动的岛，靠近才发现是条鲸鱼。'
+        - '路过世界的边，船长往外扔了一枚金币，没听见响。'
+        - '冰山从船边漂过，里面冻着一艘更老的船。'
+        - '极光亮了一整夜，没有人舍得去睡。'
+        - '碰上一支鬼船，双方互相挥了挥手。'
+        - '海图在这里是空白的，船员自己画上了一只猫。'
+        - '风停了五天，大家把能讲的故事都讲完了。'
+        - '有颗流星落在船头前面，水花溅了一甲板。'
+
+# ---------- 茶馆 ----------
+teahouse:
+  door: '-41.5 66 -16.5 180'
+  area: ['zhucheng -51 62 -31 -33 75 -13']     # 只有在这里面才能开新的牌桌：世界 x1 y1 z1 x2 y2 z2
+  about:
+    - '在主城祠堂西边，随时开着，不花钱。'
+    - '麻将、斗地主、象棋、围棋、五子棋、'
+    - '飞行棋、大富翁等二十多种。'
+    - '只图一乐，不赌金币。'
+  help:
+    - '&f① 到茶馆里，站到地上深色的桌位'
+    - '&f② 点「开一桌」，选玩什么、几个人'
+    - '&f③ 朋友在同一个菜单里加入你的桌'
+    - '&f④ 都点准备就开始；人不够可以加机器人'
+    - '&f⑤ 牌和棋子都在桌上，对着它点'
+    - ''
+    - '&7两张桌子中间要隔开三格。'
+    - '&7中途走开，位子留两分钟。'
+    - '&7桌子空半小时会自动收走。'
+
+# ---------- 桃源来客 ----------
+guests:
+  arrive-minutes: [5, 45, 120]  # 每天在线满几分钟各来一位，凌晨 0 点重新算
+  max-waiting: 5                # 最多几位在等，满了就先不来
+  love: 20                      # 招待一次加多少交情
+  hearts: [40, 100, 200, 320, 480]   # 每颗心要多少交情
+  tea-rate: 1.5                 # 茶钱 = 东西的回收价 × 这个数
+  tea-min: 30
+  tea-max: 400
+  # asks 写「类 数量」，第一条是新人见到头一位客人时要的；letters 和 gifts 各 5 条，一颗心一条；house 是交情满了住进主城的位置
+  # items 写「材质 数量」或「head 贴图编号 名字」
+  list:
+    atao:
+      name: '&d阿桃'
+      job: farmer
+      type: plains
+      icon: PINK_TULIP
+      about: '山下种桃子的姑娘，走到哪儿都提着篮子'
+      house: '10.5 65 -25.5 90'
+      asks: ['crop 16', 'crop 64', 'garden 32', 'flower 16', 'good 8']
+      hello: ['路过你家，闻着好香，就进来了。', '你家的地种得真好，我能学学吗？', '走累了，能歇会儿吗？']
+      thanks: ['太好啦，回去给你捎桃子！', '你真好，我记住这个地方了。', '这下今晚有着落了，谢谢你。']
+      letters:
+        - '上回的粮食都吃完啦，颗颗都香。给你捎了点蜂蜜。'
+        - '我给地里的桃树都起了名字，有一棵跟你同名，长得最快。'
+        - '今年第一篮桃子，挑最大的给你。别舍不得吃。'
+        - '阿婆教我的菜谱，她说只能传给会种地的人。我看你就行。'
+        - '我想好了，就搬来桃花源，离你家近一点。以后常来吃桃。'
+      gifts:
+        - {text: '&f蜂蜜瓶 ×8', commands: [], items: ['HONEY_BOTTLE 8']}
+        - {text: '&b技能经验券·小 ×2', commands: ['dh giveticket {player} xiao 2'], items: []}
+        - {text: '&f摆件「一篮新桃」', commands: [], items: ['head 78404cfe7ad116681b4850b89998acf03cebe4685cc76638930652dc4afc3762 一篮新桃']}
+        - {text: '&6食谱「罗宋汤」', commands: ['mm items give -s {player} SG_ShiPu_LuoSong 1'], items: []}
+        - {text: '&d自选宝石袋 ×1&f、&f摆件「阿桃扎的花」', commands: ['dh givegem {player} zixuan 1'], items: ['head a728c161cb9a3ba58488cf4c31a1a19886ccba17a2a55e905161da32b9cbdddb 阿桃扎的花']}
+    yuweng:
+      name: '&b老渔翁'
+      job: fisherman
+      type: swamp
+      icon: FISHING_ROD
+      about: '一辈子都在水边，说话慢，钓鱼更慢'
+      house: '33.5 65 -35.5 90'
+      asks: ['fish 16', 'fish 32', 'string 24', 'sea 24', 'crew 8']
+      hello: ['水边的风凉，来你家避避。', '今天一条都没上钩，唉。', '你家离水近不近？']
+      thanks: ['好，好。鱼不急，人也不急。', '这够我钓三天的了。', '你是个懂鱼的人。']
+      letters:
+        - '昨天那条跑了。今天这条没跑，给你。'
+        - '钓鱼的诀窍就一个字：等。你已经会了一半。'
+        - '这个小鱼缸跟了我二十年，你替我养着。'
+        - '船上煮鱼就照这个方子，别放太多盐。'
+        - '老了，不跑远了。就在桃花源的桥头钓，你来，我给你留个位子。'
+      gifts:
+        - {text: '&f热带鱼桶 ×1、&f鹦鹉螺壳 ×1', commands: [], items: ['TROPICAL_FISH_BUCKET 1', 'NAUTILUS_SHELL 1']}
+        - {text: '&b技能经验券·小 ×2', commands: ['dh giveticket {player} xiao 2'], items: []}
+        - {text: '&f摆件「老渔翁的鱼缸」', commands: [], items: ['head 14272a9a883c525f3d97031778ba1ac11ae1ff0d37ceaa8428a94f2f252e5333 老渔翁的鱼缸']}
+        - {text: '&6食谱「渔夫杂鱼锅」', commands: ['mm items give -s {player} SG_ShiPu_YuFu 1'], items: []}
+        - {text: '&d自选宝石袋 ×1&f、&f摆件「满满一桶鱼」', commands: ['dh givegem {player} zixuan 1'], items: ['head 4a6bb2ec1335f05d825f299d27bb73cdeb29d3de56e0a8b258ea0f6e1de4304f 满满一桶鱼']}
+    lushu:
+      name: '&6木匠鲁叔'
+      job: toolsmith
+      type: taiga
+      icon: CRAFTING_TABLE
+      about: '什么都能用木头做出来，除了安静'
+      house: '-10.5 65 -31.5 0'
+      asks: ['log 32', 'log 64', 'iron 16', 'string 16', 'honey 4']
+      hello: ['你家这根梁，啧，位置真准。', '借个地方歇歇，斧子沉。', '这门是你自己装的？不错。']
+      thanks: ['好料！一看就是亲手砍的。', '成，回头给你打个小玩意儿。', '够我忙活一阵了。']
+      letters:
+        - '剩了些好木料，丢了可惜，你拿去用。'
+        - '我在你家门口量了量尺寸，别担心，就是手痒。'
+        - '打了个小木箱，接缝你看，一根钉子都没用。'
+        - '这手艺本来不外传，你就当是捡到的。'
+        - '我那铺子搬来桃花源了，以后你家缺个门缺个窗，喊一声就到。'
+      gifts:
+        - {text: '&f樱花原木 ×32', commands: [], items: ['CHERRY_LOG 32']}
+        - {text: '&b技能经验券·小 ×2', commands: ['dh giveticket {player} xiao 2'], items: []}
+        - {text: '&f摆件「鲁叔的木箱」', commands: [], items: ['head 66e88c2177cb43f68986d018474159d4c9cc1447f32486d834a2f98ae5e83963 鲁叔的木箱']}
+        - {text: '&b技能经验券·中 ×1', commands: ['dh giveticket {player} zhong 1'], items: []}
+        - {text: '&d自选宝石袋 ×1&f、&f摆件「鲁叔做的鸟屋」', commands: ['dh givegem {player} zixuan 1'], items: ['head 9a964b00e6385c5d56a7319e9c73dee290c84b303ffaeeea191033c1b5d5be68 鲁叔做的鸟屋']}
+    huapo:
+      name: '&d花婆婆'
+      job: shepherd
+      type: savanna
+      icon: PEONY
+      about: '满头白发，衣襟上总别着一朵花'
+      house: '13.5 65 25.5 180'
+      asks: ['flower 16', 'flower 32', 'honey 6', 'garden 24', 'wool 16']
+      hello: ['好孩子，你家有花吗？', '我闻到花香，就慢慢走过来了。', '让婆婆坐一坐，不用倒茶。']
+      thanks: ['真香。你闻闻。', '婆婆没什么好给的，给你个笑脸。', '这颜色正好，做件衣裳。']
+      letters:
+        - '花种子你收着，撒在窗根底下，明年就开。'
+        - '昨天梦见一片花海，醒来想起你家。'
+        - '这盆我养了三年，送你。记得浇水，也记得晒太阳。'
+        - '年轻时候的手艺，写给你，别让它跟着我走了。'
+        - '婆婆在桃花源找了间向阳的屋子，门口种满花，你路过就进来坐。'
+      gifts:
+        - {text: '&f樱花树苗 ×4、&f牡丹 ×8', commands: [], items: ['CHERRY_SAPLING 4', 'PEONY 8']}
+        - {text: '&b技能经验券·小 ×2', commands: ['dh giveticket {player} xiao 2'], items: []}
+        - {text: '&f摆件「婆婆的盆栽」', commands: [], items: ['head 54f24e08849fe2d40680d60d44bb217a832099aab043baf0a1251f5ff0ea907a 婆婆的盆栽']}
+        - {text: '&6食谱「桃源长寿面」', commands: ['mm items give -s {player} SG_ShiPu_ChangShou 1'], items: []}
+        - {text: '&d自选宝石袋 ×1&f、&f摆件「婆婆的花束」', commands: ['dh givegem {player} zixuan 1'], items: ['head 68259bfd41a9c6f01644c7253303a669401985681fcddf362b4abe4711e2c02e 婆婆的花束']}
+    xiaoshi:
+      name: '&7石匠小石'
+      job: mason
+      type: desert
+      icon: STONECUTTER
+      about: '不爱说话，口袋里总装着几块石头'
+      house: '52.5 65 -11.5 90'
+      asks: ['stone 64', 'stone 128', 'coal 32', 'copper 32', 'food 8']
+      hello: ['……你家的墙，好看。', '我能摸摸这块石头吗？', '……打扰了。']
+      thanks: ['……谢谢。很好的石头。', '我会用好它的。', '……下次我带石头来给你看。']
+      letters:
+        - '这些是我自己磨的。不太平，别嫌弃。'
+        - '我给每块石头都编了号。你家那块是一号。'
+        - '刻了个罐子。有一点歪。我觉得歪得挺好。'
+        - '师父说话最多的时候，是教我这个。写给你。'
+        - '……我搬来桃花源了。你要是来，我就多说两句。'
+      gifts:
+        - {text: '&f石英块 ×32', commands: [], items: ['QUARTZ_BLOCK 32']}
+        - {text: '&b技能经验券·小 ×2', commands: ['dh giveticket {player} xiao 2'], items: []}
+        - {text: '&f摆件「有点歪的陶罐」', commands: [], items: ['head a0ec26f1c6ebaeaffa0230bf7ca73fb318ce5b018cf679181871ac7e032ffe9e 有点歪的陶罐']}
+        - {text: '&b技能经验券·中 ×1', commands: ['dh giveticket {player} zhong 1'], items: []}
+        - {text: '&d自选宝石袋 ×1&f、&f摆件「小石磨的水晶球」', commands: ['dh givegem {player} zixuan 1'], items: ['head 152353641d287ce9ed30906f938ae9c517ec04caa8da71571954c81b09db454c 小石磨的水晶球']}
+    pangshen:
+      name: '&6掌勺胖婶'
+      job: butcher
+      type: plains
+      icon: SMOKER
+      about: '嗓门大，锅也大，见谁都觉得瘦'
+      house: '-0.5 65 50.5 180'
+      asks: ['meat 16', 'meat 32', 'good 8', 'food 12', 'crop 64']
+      hello: ['哎哟，瞧你瘦的！吃饭没？', '婶子来看看你家灶台。', '快，搭把手，锅里还炖着呢！']
+      thanks: ['好肉！今晚给你留一碗。', '这就对了嘛，做饭要舍得放料。', '成了，等着闻香味儿吧！']
+      letters:
+        - '自家烤的面包，多拿几个，别跟婶子客气！'
+        - '昨天那锅炖肉，街坊四邻都来了，碗都不够用。'
+        - '这口小锅给你，一个人吃饭也别凑合。'
+        - '铁锅炖鱼的方子，婶子的看家本事，就传你一个！'
+        - '婶子在桃花源支了口大锅，你啥时候来，啥时候有热的。'
+      gifts:
+        - {text: '&f面包 ×16、&f熟牛排 ×16', commands: [], items: ['BREAD 16', 'COOKED_BEEF 16']}
+        - {text: '&b技能经验券·小 ×2', commands: ['dh giveticket {player} xiao 2'], items: []}
+        - {text: '&f摆件「胖婶的小锅」', commands: [], items: ['head f78e39e3aa14dab77ea3b51f0a72fb0ca555d7eb16dc592f70fa10c43029d734 胖婶的小锅']}
+        - {text: '&6食谱「铁锅炖鱼」', commands: ['mm items give -s {player} SG_ShiPu_TieGuo 1'], items: []}
+        - {text: '&d自选宝石袋 ×1&f、&f摆件「婶子包的饺子」', commands: ['dh givegem {player} zixuan 1'], items: ['head 1af15ce3085aff7fcac262c42261b3a58413fb881daf4f50a0b2ea15f0c4b36b 婶子包的饺子']}
+    langzhong:
+      name: '&a陈郎中'
+      job: cleric
+      type: jungle
+      icon: BREWING_STAND
+      about: '背着药箱到处走，随手都能认出三种草'
+      house: '-26.5 65 38.5 -90'
+      asks: ['garden 32', 'honey 6', 'mob 24', 'flower 16', 'sea 16']
+      hello: ['气色不错，最近睡得好？', '采药路过，讨杯水喝。', '你家门口那丛草，是药。']
+      thanks: ['够了够了，能配好几副。', '多谢，改天给你把把脉。', '这个正缺，来得巧。']
+      letters:
+        - '两瓶治跌打的药水，希望你用不上。'
+        - '山里有种花夜里才开，我守了三晚，值得。'
+        - '药罐子送你一个，当花瓶也行，别说是我说的。'
+        - '医书抄了几页给你，字丑，方子是真的。'
+        - '桃花源的医院缺个人，我就留下了。你没病也可以来坐。'
+      gifts:
+        - {text: '&f金苹果 ×2', commands: [], items: ['GOLDEN_APPLE 2']}
+        - {text: '&b技能经验券·小 ×2', commands: ['dh giveticket {player} xiao 2'], items: []}
+        - {text: '&f摆件「郎中的药壶」', commands: [], items: ['head cac6a1415a9c73a4a74c17150b4227a898ac95e48a5e29f9240c12440463a0b7 郎中的药壶']}
+        - {text: '&b技能经验券·中 ×1', commands: ['dh giveticket {player} zhong 1'], items: []}
+        - {text: '&d自选宝石袋 ×1&f、&f摆件「郎中抄的医书」', commands: ['dh givegem {player} zixuan 1'], items: ['head bbc6168bc89f623b204882813551b086705d84d282251eeecd89b38474fec0 郎中抄的医书']}
+    afu:
+      name: '&e货郎阿福'
+      job: cartographer
+      type: snow
+      icon: BUNDLE
+      about: '挑着担子走南闯北，什么新鲜事都知道'
+      house: '11.5 65 -59.5 90'
+      asks: ['metal 24', 'gem 24', 'wool 24', 'food 12', 'mob 32']
+      hello: ['新鲜玩意儿！啊，你家不买，那我讨口水。', '打东边来，鞋都走破了。', '跟你说个事儿，你可别往外传。']
+      thanks: ['爽快！下回给你留好东西。', '这趟没白跑。', '行，这人情我记账上了。']
+      letters:
+        - '南边来的海晶灯，人家要价可高了，我说是给朋友的。'
+        - '上个月走到一个地方，那儿的人用石头打招呼。真事儿。'
+        - '这只招财猫给你，我摆了它以后，腿脚都快了。'
+        - '走了这么多路，攒下点心得，都在这张券里了。'
+        - '担子放下了，在桃花源开了个小铺。外面的新鲜事，以后坐着讲给你听。'
+      gifts:
+        - {text: '&f海晶灯 ×8', commands: [], items: ['SEA_LANTERN 8']}
+        - {text: '&b技能经验券·小 ×2', commands: ['dh giveticket {player} xiao 2'], items: []}
+        - {text: '&f摆件「阿福的招财猫」', commands: [], items: ['head 1c7b986f99cff8f348fc69669f817c874a005d5c43b5f6d71282df235e28d26f 阿福的招财猫']}
+        - {text: '&b技能经验券·中 ×1', commands: ['dh giveticket {player} zhong 1'], items: []}
+        - {text: '&d自选宝石袋 ×1&f、&f摆件「阿福的百宝箱」', commands: ['dh givegem {player} zixuan 1'], items: ['head a0ac0560bd456a10b4bf81f52c8d820b8fda8a23d116dffda82d3aea26904267 阿福的百宝箱']}
+
+# ---------- 小伙伴 ----------
+pets:
+  max-level: 30
+  xp-per-level: 300             # 从 n 级升下一级要 300 × n 点技能经验
+  other-skill: 0.25             # 练的不是它拿手的技能，只算这么多
+  speed: 1.4
+  starters: [huli, tuzi, qiuyu] # 第一只从这里面白选一只
+  disabled-worlds: [shuaguai, shenyuan]
+  disabled-regions: ['zhucheng 969 -31 1031 31']   # 演武场
+  skill-names: {farming: 种植, mining: 采矿, excavation: 挖掘, fishing: 钓鱼, foraging: 伐木, agility: 敏捷}
+  # 做这些事会遇到：chance 每次的机会，sure 做到这么多次还没遇到就一定来
+  ways:
+    crop: {chance: 0.0005, sure: 3000}
+    fish: {chance: 0.01, sure: 150}
+    ore: {chance: 0.001, sure: 1500}
+    dig: {chance: 0.0004, sure: 4000}
+    voyage: {chance: 0.15, sure: 10}
+    guest: {chance: 0.1, sure: 12}
+  # perk 帮什么忙，每级 each：MINE 挖得快 CROP 庄稼多掉一份 FISH 等鱼快 WALK 走得快 FALL 多高摔不疼（格）SWIM 憋气 LUCK 幸运 EXP 原版经验
+  list:
+    huli: {name: 小狐狸, type: FOX, icon: SWEET_BERRIES, skills: [farming], perk: CROP, each: 0.0033, perk-text: '&a亲手收成熟庄稼，{n} 机会多掉一份', from: '第一只可以选它，或者亲手收成熟庄稼时遇到', way: crop, story: '趁你收庄稼，偷偷把最红的浆果叼走'}
+    tuzi: {name: 小兔子, type: RABBIT, icon: CARROT, skills: [agility], perk: WALK, each: 0.0025, perk-text: '&a走路快 {n}', from: '第一只可以选它，或者招待桃源来客以后遇到', way: guest, story: '跑得比你快，又总在前面等你'}
+    qiuyu: {name: 小犰狳, type: ARMADILLO, icon: ARMADILLO_SCUTE, skills: [mining, excavation], perk: MINE, each: 0.004, perk-text: '&a挖东西快 {n}', from: '第一只可以选它，或者挖矿石时遇到', way: ore, story: '遇事先缩成一团，再想办法'}
+    meixi: {name: 小美西螈, type: AXOLOTL, icon: AXOLOTL_BUCKET, skills: [fishing], perk: FISH, each: 0.004, perk-text: '&a钓鱼等的时间短 {n}', from: '钓鱼的时候遇到', way: fish, story: '对着水面笑了一天，不知道在笑什么'}
+    haigui: {name: 小海龟, type: TURTLE, icon: TURTLE_SCUTE, skills: [fishing], perk: SWIM, each: 0.1, perk-text: '&a憋气，相当于水下呼吸 {n} 级', from: '钓鱼的时候遇到', way: fish, story: '很慢，但从来没有迷过路'}
+    mifeng: {name: 小蜜蜂, type: BEE, icon: HONEYCOMB, skills: [farming, foraging], perk: CROP, each: 0.005, perk-text: '&a亲手收成熟庄稼，{n} 机会多掉一份', from: '亲手收成熟庄稼的时候遇到', way: crop, story: '把每朵花都问候一遍才肯走'}
+    shanyang: {name: 小山羊, type: GOAT, icon: GOAT_HORN, skills: [mining], perk: FALL, each: 0.15, perk-text: '&a再高 {n} 格跳下来也不疼', from: '挖矿石的时候遇到，精准采集挖的不算', way: ore, story: '没有它上不去的地方，下来就不一定了'}
+    xiutan: {name: 小嗅探兽, type: SNIFFER, icon: SNIFFER_EGG, skills: [excavation], perk: EXP, each: 0.005, perk-text: '&a捡到的经验球多 {n}', from: '挖泥土、沙子、沙砾、黏土的时候遇到', way: dig, story: '鼻子贴着地，一路闻到你家'}
+    yueling: {name: 小悦灵, type: ALLAY, icon: AMETHYST_SHARD, skills: [foraging, mining], perk: LUCK, each: 0.03, perk-text: '&a幸运 +{n}，钓鱼和开宝箱更好一点', from: '远航商队靠岸收货的时候遇到，渔港码头盖好才有商队', way: voyage, story: '藏在货箱里跟着船来的，哼着歌'}
+    mao: {name: 小猫, type: CAT, icon: COD, skills: [agility], perk: WALK, each: 0.0035, perk-text: '&a走路快 {n}', from: '招待桃源来客以后遇到', way: guest, story: '客人走了，它没走'}
+
+# 界面专属外观：要配合新的资源包，没有新包就写 false
+gui:
+  look: false
