@@ -24,6 +24,9 @@ public final class MiniPlugin extends JavaPlugin {
 
     private Database database;
     private HubFun fun;
+    private LightningGame lightning;
+
+    boolean playingLightning(Player p) { return lightning.active(p); }
     private Store store;
     private ParkourService parkour;
     private Menus menus;
@@ -50,6 +53,8 @@ public final class MiniPlugin extends JavaPlugin {
         hub.load();
         Bukkit.getPluginManager().registerEvents(parkour, this);
         Bukkit.getPluginManager().registerEvents(menus, this);
+        lightning = new LightningGame(this);
+        Bukkit.getPluginManager().registerEvents(lightning, this);
         fun = new HubFun(this);
         Bukkit.getPluginManager().registerEvents(fun, this);
         Bukkit.getScheduler().runTaskTimer(this, fun::tick, 30L, 10L);
@@ -70,6 +75,7 @@ public final class MiniPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (lightning != null) lightning.stop();
         if (parkour != null) parkour.saveAll();
         if (database != null) database.close();
     }
@@ -225,7 +231,9 @@ public final class MiniPlugin extends JavaPlugin {
         switch (args[0].toLowerCase()) {
             case "reload" -> {
                 if (!sender.hasPermission("sg.mini.admin")) return true;
+                lightning.stop();
                 reloadConfig();
+                lightning.load();
                 loadCourses();
                 hub.load();
                 refreshTops();

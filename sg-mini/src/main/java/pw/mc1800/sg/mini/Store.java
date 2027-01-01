@@ -32,7 +32,60 @@ public final class Store {
                     + " updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,"
                     + " KEY idx_wins (wins)"
                     + ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
-    ));
+    ), List.of("""
+        CREATE TABLE IF NOT EXISTS sg_mini_lightning (
+            period_key VARCHAR(10) NOT NULL, uuid CHAR(36) NOT NULL, name VARCHAR(16) NOT NULL,
+            hits INT NOT NULL, combo INT NOT NULL, PRIMARY KEY (period_key, uuid),
+            KEY idx_score (period_key, hits, combo)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+        """));
+
+    /** 同分保留最长连击。先更新连击，再更新分数，避免 MySQL 读到更新后的 hits。 */
+    CompletableFuture<String> lightning(UUID id, String name, LightningRound.Score score) {
+        String week = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Shanghai"))
+                .with(java.time.DayOfWeek.MONDAY).toString();
+        return db.query(c -> {
+            try (PreparedStatement ps = c.prepareStatement("""
+                    INSERT INTO sg_mini_lightning (period_key, uuid, name, hits, combo)
+                    VALUES (?, ?, ?, ?, ?), (?, ?, ?, ?, ?)
+                    ON DUPLICATE KEY UPDATE name=VALUES(name),
+                    combo=CASE WHEN VALUES(hits)>hits THEN VALUES(combo)
+                               WHEN VALUES(hits)=hits THEN GREATEST(combo, VALUES(combo)) ELSE combo END,
+                    hits=GREATEST(hits, VALUES(hits))
+                    """)) {
+                for (int offset : new int[]{0, 5}) {
+                    ps.setString(offset + 1, offset == 0 ? "all" : week);
+                    ps.setString(offset + 2, id.toString());
+                    ps.setString(offset + 3, name);
+                    ps.setInt(offset + 4, score.hits());
+                    ps.setInt(offset + 5, score.best());
+                }
+                ps.executeUpdate();
+            }
+            StringBuilder result = new StringBuilder();
+            try (PreparedStatement ps = c.prepareStatement("""
+                    SELECT hits, combo FROM sg_mini_lightning WHERE period_key='all' AND uuid=?
+                    """)) {
+                ps.setString(1, id.toString());
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) result.append("&e个人最佳 ").append(new LightningRound.Score(
+                            rs.getInt(1), rs.getInt(2)).display());
+                }
+            }
+            try (PreparedStatement ps = c.prepareStatement("""
+                    SELECT name, hits, combo FROM sg_mini_lightning WHERE period_key=?
+                    ORDER BY hits DESC, combo DESC, uuid LIMIT 5
+                    """)) {
+                ps.setString(1, week);
+                result.append("\n&d本周前五（分数 / 最长连击）");
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) result.append("\n&f").append(rs.getString(1)).append("  &b")
+                            .append(rs.getInt(2)).append(" / ").append(rs.getInt(3));
+                }
+            }
+            return result.toString();
+        });
+    }
 
     public record Row(String name, long value, long extra) {}
 

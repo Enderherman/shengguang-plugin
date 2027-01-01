@@ -313,3 +313,14 @@ courses:
       - "-338 60 -132"
       - "-338 64 -121"
       - "-334 63 -110"
+
+# 北街机厅一楼，补好三面灯墙后开启。墙朝东，中心从北到南排列。
+lightning:
+  enabled: false
+  world: zhucheng
+  wall-x: -16
+  bottom-y: 65
+  centers-z: [-71, -67, -63]
+  seconds: 30
+  invite-seconds: 5
+  target-ms: 2000

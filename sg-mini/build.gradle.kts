@@ -3,7 +3,7 @@ plugins {
 }
 
 // SG-Mini：小游戏服（跑酷记录/排行、台球胜场）
-version = "1.0.7"
+version = "1.1.0"
 
 dependencies {
     implementation(project(":sg-common"))
