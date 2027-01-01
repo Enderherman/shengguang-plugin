@@ -15,3 +15,7 @@
 - 图在 `jiemian.py`（单独跑出预览图）。尖塔电梯、拍卖行是 zMenu 菜单文件，标记由部署包 `deploy/surv1/erji_waiguan_0101/gai.py` 加在线上文件上；系统商店、回收（SG-Shop 1.3.8）和 /dh（SG-RPG 1.17.1）的标记由 `shared/look` 的 `Look.java` 写，config 的 `gui.look: true` 才开。
 - 会变的标题（分类名、页码）由服务器写在底图左上角；右上角不放字，那里有 JEI 的按钮。
 - shop.yml、recycle.yml 换了分类图标或加了分类，要在 `jiemian.py` 的 SD、HS 补上再出包，不然那一格是原版物品样子。
+
+## 签到、抽奖、地皮、领地、公会（2027-01-01，材质包 -8）
+- 图在 `guanli.py`。标记是 `sg:gl:<按钮名字的第一段>`，由 `shared/look` 的 `Look.auto` 在界面打开前统一写上（SG-Sign 1.0.3、SG-Choujiang 1.2.2、SG-Lingdi 1.5.1、SG-Guild 1.3.3，config 的 `gui.look: true` 才开）；公会菜单是 zMenu，标记由 `deploy/surv1/erji_waiguan2_0101/gai.py` 加。
+- **改了按钮名字的第一段或物品种类，要在 `guanli.py` 的 `_T`、`_G`、`_E` 同步再出包**，不然那一格是原版物品样子（能点，只是不好看）。

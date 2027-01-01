@@ -49,6 +49,8 @@ reminder:
 
 # 签到日历界面（/qd gui，菜单里的签到入口用这个）
 gui:
+  # 专属外观：要配合服务器材质包（shengguang-caizhi-8 起）才开
+  look: false
   title: "&8每日签到 · 已连续 &a{streak} &8天"
 
 messages:

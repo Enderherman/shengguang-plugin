@@ -17,7 +17,7 @@ final class MainMenu extends Menu {
     private final ChoujiangPlugin plugin;
 
     MainMenu(ChoujiangPlugin plugin) {
-        super(5, "&0抽奖");
+        super(5, "&0抽奖", "choujiang");
         this.plugin = plugin;
     }
 

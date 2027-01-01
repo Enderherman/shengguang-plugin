@@ -143,7 +143,7 @@ final class ResPanel {
         List<ClaimedResidence> mine = mine(p);
         Extra extra = LingdiPlugin.extra();
         int max = extra.max(p);
-        Panel g = new Panel(5, "&2领地管理");
+        Panel g = new Panel(5, "&2领地管理", "gl_lie");
         g.put(4, Material.FILLED_MAP, "&6&l我的领地 " + mine.size() + " / " + max, List.of("上面一排是你自己的领地，点一块去管理", "下面一排是别人信任你的领地，点了传过去"), null);
         int i = 0;
         for (ClaimedResidence r : mine) {
@@ -229,7 +229,7 @@ final class ResPanel {
 
     static void one(Player p, ClaimedResidence r) {
         String n = r.getResidenceName();
-        Panel g = new Panel(5, "&2领地：" + n);
+        Panel g = new Panel(5, "&2领地：" + n, "gl_kuai");
         g.put(4, icon(r.getWorldName()), "&a&l" + n, plus(facts(r), "", "&7漏斗整块领地一起算，领地越大能放的越多：",
                 "&7最小 10×10 是 " + LingdiPlugin.hoppers().base() + " 个，最多 " + LingdiPlugin.hoppers().cap() + " 个"), null);
         g.put(10, Material.ENDER_PEARL, "&b&l传送过去", List.of("传到这块领地的传送点"), q -> run(q, "res tp " + n));
@@ -289,7 +289,7 @@ final class ResPanel {
 
     private static void members(Player p, ClaimedResidence r) {
         String n = r.getResidenceName();
-        Panel g = new Panel(6, "&2成员：" + n);
+        Panel g = new Panel(6, "&2成员：" + n, "gl_ren");
         Set<UUID> have = new HashSet<>(Set.of(p.getUniqueId()));
         g.put(4, Material.BOOK, "&6&l成员能做什么", List.of("盖房子、拆方块、开箱子、用门、传送进来", "&c只加信得过的人"), null);
         int i = 0;
@@ -323,7 +323,7 @@ final class ResPanel {
     /** 站在领地里的外人，点一下送出去。 */
     private static void guests(Player p, ClaimedResidence r) {
         String n = r.getResidenceName();
-        Panel g = new Panel(3, "&2现在在里面的外人");
+        Panel g = new Panel(3, "&2现在在里面的外人", "gl_keren");
         int i = 0;
         for (Player o : r.getPlayersInResidence()) {
             if (i >= 7 || r.isOwner(o.getUniqueId()) || r.isTrusted(o) || !p.canSee(o)) {
@@ -349,7 +349,7 @@ final class ResPanel {
     private static void flags(Player p, ClaimedResidence r, boolean guest) {
         String n = r.getResidenceName();
         List<Opt> opts = guest ? GUEST : ENV;
-        Panel g = new Panel(6, guest ? "&2外人能做什么：" + n : "&2环境设置：" + n);
+        Panel g = new Panel(6, guest ? "&2外人能做什么：" + n : "&2环境设置：" + n, "gl_kaiguan");
         for (int i = 0; i < opts.size(); i++) {
             Opt o = opts.get(i);
             int slot = 10 + i / 7 * 18 + i % 7;

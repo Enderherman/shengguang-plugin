@@ -3,7 +3,10 @@ plugins {
 }
 
 // 每个插件版本号独立，只发布改过的那个 jar
-version = "1.3.2"
+version = "1.3.3"
+
+// 界面的专属外观，几个插件共用一份源码
+sourceSets.main { java.srcDir("../shared/look/src") }
 
 repositories {
     maven("https://repo.codemc.org/repository/bentoboxworld/") {

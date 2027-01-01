@@ -20,7 +20,7 @@ final class ResultMenu extends Menu {
     private BukkitTask task;
 
     ResultMenu(ChoujiangPlugin plugin, List<ChoujiangPlugin.Result> got) {
-        super(4, "&0抽到了");
+        super(4, "&0抽到了", "jieguo");
         this.plugin = plugin;
         this.got = got;
     }

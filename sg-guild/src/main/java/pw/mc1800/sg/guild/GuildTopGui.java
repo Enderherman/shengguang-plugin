@@ -15,6 +15,7 @@ import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import pw.mc1800.sg.look.Look;
 import pw.mc1800.sg.guild.model.Guild;
 import pw.mc1800.sg.guild.model.Land;
 
@@ -57,7 +58,7 @@ final class GuildTopGui implements Listener {
         List<Guild> all = new ArrayList<>(gm.guilds());
         all.sort(Comparator.comparingDouble((Guild g) -> g.fundsTotal()).reversed());
         Holder h = new Holder();
-        Inventory inv = Bukkit.createInventory(h, 54, Component.text("公会排行 · 累计捐献"));
+        Inventory inv = Bukkit.createInventory(h, 54, Look.title(Component.text("公会排行 · 累计捐献"), "gl_ren"));
         h.inv = inv;
         ItemStack pane = item(Material.GRAY_STAINED_GLASS_PANE, Component.text(" "), List.of());
         for (int i = 0; i < 54; i++) {
@@ -89,6 +90,7 @@ final class GuildTopGui implements Listener {
         }
         inv.setItem(CLOSE, item(Material.BARRIER, Component.text("关闭", NamedTextColor.RED)
                 .decoration(TextDecoration.BOLD, true).decoration(TextDecoration.ITALIC, false), List.of()));
+        Look.auto(p, inv);
         p.openInventory(inv);
     }
 

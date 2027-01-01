@@ -25,7 +25,7 @@ final class ListMenu extends Menu {
     private int page;
 
     private ListMenu(ChoujiangPlugin plugin, String title, String none, Supplier<List<Row>> rows) {
-        super(6, title);
+        super(6, title, "qingdan");
         this.plugin = plugin;
         this.none = none;
         this.rows = rows;

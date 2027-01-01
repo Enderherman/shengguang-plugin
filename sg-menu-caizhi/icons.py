@@ -332,3 +332,11 @@ def guoqi(c):
 
 def xuqiu(c):
     c.p([(12.5, 0), (20, 5), (20, 12), (12.5, 18), (5, 12), (5, 5)], E1).p([(12.5, 2), (17, 6), (17, 11), (12.5, 16), (8, 11), (8, 6)], E2).p([(12.5, 2), (12.5, 16), (8, 11), (8, 6)], E3)
+
+
+def shu(c): book(c, 5, B1, B2, 1)
+def fangzi(c): house(c, 4, B1, B2)
+def dituzi(c): ditu(c, False)
+def bianjie(c): fence(c, 1, 24)
+def xing(c): c.p(star(12.5, 9.5, 9.5, 4), G2).p(star(12, 9, 5.5, 2.4), G3)
+def flag_(c): flag(c, 8)

@@ -3,7 +3,7 @@
 按钮用 custom_model_data 标记 sg:cd_*，没装包的看到原版物品。"""
 import hashlib, io, json, sys, zipfile
 from PIL import Image
-import jiemian, menu, renwu
+import guanli, jiemian, menu, renwu
 JAR, OLD = zipfile.ZipFile(sys.argv[1]), zipfile.ZipFile(sys.argv[2])
 J = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':')).encode()
 files = {n: OLD.read(n) for n in OLD.namelist() if not n.endswith('/')}
@@ -33,7 +33,7 @@ def font(name, im, text=False):
 title = font('caidan', menu.back()); title2 = font('renwu', renwu.back())
 jiemian.JAR = JAR
 # 二级界面：zMenu 的标题（尖塔电梯、拍卖行）各用 sg.名字；插件画的（商店、回收、兑换）共用 sg.jm，第一个参数是原来的标题，第二个是底图加字
-JM = {'sg.ta': '%s', 'sg.paimai': '%s', 'sg.jm': '%2$s', **{'sg.%s.tu' % k: font(k, f(), True) for k, f in jiemian.BACK.items()}}
+JM = {'sg.ta': '%s', 'sg.paimai': '%s', 'sg.jm': '%2$s', **{'sg.%s.tu' % k: font(k, f(), True) for k, f in {**jiemian.BACK, **guanli.BACK}.items()}, 'sg.gonghui': '%s'}
 for lang in ('en_us', 'zh_cn'):
     # 标题写的是：没装包的字 + 用 sg:caidan 字体的 sg.caidan.tu；装了包才会显示后面那个。任务总界面（SG-Quest 的 Look.java）同理
     files['assets/sg/lang/%s.json' % lang] = J({'sg.caidan': '%s', 'sg.caidan.tu': title, 'sg.renwu': '%s', 'sg.renwu.tu': title2, **JM})
@@ -86,6 +86,8 @@ for k, (im, on, items) in jiemian.tiles().items():
     m = flat('jm_' + k, im)
     if on: m = {'type': 'minecraft:select', 'property': 'minecraft:custom_model_data', 'index': 1, 'cases': [{'when': 'sg:jm_xuan', 'model': flat('jm_%s_xuan' % k, on)}], 'fallback': m}
     for it in items: cases.setdefault(it, []).append(('jm_' + k, m))
+for i, (it, name, im) in enumerate(guanli.tiles()):   # 签到、抽奖、地皮、领地、公会：标记是按钮名字
+    cases.setdefault(it, []).append(('gl:' + name, flat('gl_%03d' % i, im)))
 for c in 'white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black'.split():
     cases.setdefault(c + '_stained_glass_pane', []).append(('jm_kong', {'type': 'minecraft:empty'}))
 for item, cs in cases.items():

@@ -4,24 +4,78 @@ import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.components.CustomModelDataComponent;
+import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * 常用二级界面的专属外观（config.yml 的 gui.look: true 才开）。图在材质包里，源码 sg-menu-caizhi/jiemian.py；
+ * 常用二级界面的专属外观（config.yml 的 gui.look: true 才开）。图在材质包里，源码 sg-menu-caizhi 的 jiemian.py、guanli.py；
  * 这里只写标题和物品上的标记，物品种类、名字、说明都不变，没装材质包的人看到的和原来一样。
  */
 public final class Look {
 
     private static final TextColor GOLD = TextColor.color(0xfff3b8);
 
+    /** 会整片发光的按钮：图上已经看得出状态，装了包的人不用再罩一层紫光。 */
+    private static final Set<Material> NO_GLOW = Set.of(Material.NETHER_STAR, Material.CHEST, Material.EMERALD, Material.LIME_DYE);
+
     private Look() {
+    }
+
+    /** 这个插件的 config.yml 开没开 gui.look。 */
+    public static boolean on() {
+        return JavaPlugin.getProvidingPlugin(Look.class).getConfig().getBoolean("gui.look", false);
+    }
+
+    /** 开了就换成带底图的标题，没开原样返回；字用原来标题的字。 */
+    public static Component title(Component plain, String back) {
+        return on() ? title(plain, back, PlainTextComponentSerializer.plainText().serialize(plain)) : plain;
+    }
+
+    /**
+     * 按钮很多、名字又是现拼的界面用：标记直接取按钮名字的第一段（「我的地皮 3 / 7」取「我的地皮」），
+     * 材质包里没有的名字就还是原版物品；没写名字的玻璃片当空格。没开 gui.look 什么都不做。
+     */
+    public static void auto(Player p, Inventory inv) {
+        if (!on()) {
+            return;
+        }
+        for (int i = 0; i < inv.getSize(); i++) {
+            ItemStack it = inv.getItem(i);
+            if (it == null || !it.hasItemMeta()) {
+                continue;
+            }
+            ItemMeta meta = it.getItemMeta();
+            CustomModelDataComponent c = meta.getCustomModelDataComponent();
+            if (!meta.hasDisplayName() || !c.getStrings().isEmpty()) {
+                continue;
+            }
+            String key = key(PlainTextComponentSerializer.plainText().serialize(meta.displayName()));
+            if (key.isEmpty() && !it.getType().name().endsWith("_STAINED_GLASS_PANE")) {
+                continue;
+            }
+            c.setStrings(List.of(key.isEmpty() ? "sg:jm_kong" : "sg:gl:" + key));
+            meta.setCustomModelDataComponent(c);
+            if (NO_GLOW.contains(it.getType()) && p.hasResourcePack()) {
+                meta.setEnchantmentGlintOverride(false);
+            }
+            it.setItemMeta(meta);
+            inv.setItem(i, it);
+        }
+    }
+
+    static String key(String name) {
+        String s = name.replaceFirst("^[✔✘ ]+", "").strip();
+        return s.startsWith("一键：") ? s : s.split("[ ：]", 2)[0];
     }
 
     /**

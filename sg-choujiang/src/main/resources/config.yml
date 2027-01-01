@@ -105,3 +105,8 @@ periods:
     spare: [yinghuo, hunhuo]
     cosmetic: [huaban, xuehua, aixin, huapu, guoyuan, mengchong]
     block: [b_haijing, b_anhai, b_hai, b_shujia, b_diaoshu, b_jiangtai, b_deng, b_tongdeng, b_tongshan, b_tong, b_yangtong, b_boli, b_zhankuang, b_guan]
+
+# ---------- 界面外观 ----------
+# 专属外观：要配合服务器材质包（shengguang-caizhi-8 起）才开；没装包的玩家看到的还是原来的样子
+gui:
+  look: false

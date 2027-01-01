@@ -230,7 +230,7 @@ final class PlotPanel {
         List<Plot> mine = mine(p);
         int count = PlotQuery.newQuery().ownedBy(p.getUniqueId()).count();
         int max = limit(p, "plots.plot");
-        Panel g = new Panel(5, "&2地皮管理");
+        Panel g = new Panel(5, "&2地皮管理", "gl_lie");
         g.put(4, Material.FILLED_MAP, "&6&l我的地皮 " + count + (max > 100 ? "" : " / " + max), List.of("上面一排是你自己的地皮，点一块去管理", "下面一排是别人让你一起建的，点了传过去"), null);
         int i = 0;
         for (Plot x : mine) {
@@ -287,7 +287,7 @@ final class PlotPanel {
 
     static void one(Player p, Plot x) {
         String k = key(x);
-        Panel g = new Panel(5, "&2" + title(x));
+        Panel g = new Panel(5, "&2" + title(x), "gl_kuai");
         g.put(4, Material.GRASS_BLOCK, "&a&l" + title(x), facts(x), null);
         g.put(10, Material.ENDER_PEARL, "&b&l传送过去", List.of("传到这块地皮的传送点"), q -> with(q, k, y -> {
             q.closeInventory();
@@ -359,7 +359,7 @@ final class PlotPanel {
 
     private static void people(Player p, Plot x, boolean ban) {
         String k = key(x);
-        Panel g = new Panel(6, ban ? "&4黑名单：" + title(x) : "&2一起建的人：" + title(x));
+        Panel g = new Panel(6, ban ? "&4黑名单：" + title(x) : "&2一起建的人：" + title(x), "gl_ren");
         Set<UUID> have = new HashSet<>(Set.of(p.getUniqueId()));
         have.addAll(x.getTrusted());
         have.addAll(x.getMembers());
@@ -457,7 +457,7 @@ final class PlotPanel {
 
     private static void guest(Player p, Plot x) {
         String k = key(x);
-        Panel g = new Panel(6, "&2外人能做什么：" + title(x));
+        Panel g = new Panel(6, "&2外人能做什么：" + title(x), "gl_kaiguan");
         Consumer<Plot> again = y -> guest(p, y);
         boolean open = !closed(x);
         g.toggle(10, Material.LEATHER_BOOTS, "走进来", "关掉以后只有你和一起建的人能进", open, "允许", "不允许", q -> with(q, k, y -> {
@@ -520,7 +520,7 @@ final class PlotPanel {
 
     private static void env(Player p, Plot x) {
         String k = key(x);
-        Panel g = new Panel(6, "&2环境设置：" + title(x));
+        Panel g = new Panel(6, "&2环境设置：" + title(x), "gl_kaiguan");
         for (int i = 0; i < ENV.size(); i++) {
             opt(g, 10 + i / 8 * 18 + i % 8, ENV.get(i), k, x, "开", "关", y -> env(p, y));
         }
@@ -550,7 +550,7 @@ final class PlotPanel {
         String k = key(x);
         PlotFlag<?, ?> f = flag(x, "music");
         String now = f == null ? "" : f.toString().replace("minecraft:", "");
-        Panel g = new Panel(5, "&2背景音乐：" + title(x));
+        Panel g = new Panel(5, "&2背景音乐：" + title(x), "gl_xuan");
         for (int i = 0; i < MUSIC.length; i++) {
             String id = (String) MUSIC[i][0];
             boolean on = id.equals(now);
@@ -568,7 +568,7 @@ final class PlotPanel {
 
     private static void biomes(Player p, Plot x) {
         String k = key(x);
-        Panel g = new Panel(5, "&2改群系：" + title(x));
+        Panel g = new Panel(5, "&2改群系：" + title(x), "gl_xuan");
         for (int i = 0; i < BIOMES.length; i++) {
             String id = (String) BIOMES[i][0];
             g.put(10 + i / 7 * 9 + i % 7, (Material) BIOMES[i][2], "&a&l" + BIOMES[i][1], List.of("&e▶ 点击改成这个", "&7改完要重进游戏才看得到新颜色"), q -> inside(q, k, y -> run(q, "plot setbiome " + id)));
@@ -580,7 +580,7 @@ final class PlotPanel {
         String k = key(x);
         Location l = p.getLocation();
         Plot at = com.plotsquared.core.location.Location.at(l.getWorld().getName(), l.getBlockX(), l.getBlockY(), l.getBlockZ()).getPlotAbs();
-        Panel g = new Panel(5, "&2合并地皮：" + title(x));
+        Panel g = new Panel(5, "&2合并地皮：" + title(x), "gl_hebing");
         PlotArea area = x.getArea();
         PlotExpression e = area == null ? null : area.getPrices().get("merge");
         double price = e == null ? 0 : e.evaluate(x.getConnectedPlots().size());
