@@ -34,6 +34,7 @@ title = font('caidan', menu.back()); title2 = font('renwu', renwu.back())
 jiemian.JAR = JAR
 # 二级界面：zMenu 的标题（尖塔电梯、拍卖行）各用 sg.名字；插件画的（商店、回收、兑换）共用 sg.jm，第一个参数是原来的标题，第二个是底图加字
 JM = {'sg.ta': '%s', 'sg.paimai': '%s', 'sg.jm': '%2$s', **{'sg.%s.tu' % k: font(k, f(), True) for k, f in {**jiemian.BACK, **guanli.BACK, **renwuli.BACK, **changyong.BACK, **shenghuo.BACK}.items()}, 'sg.gonghui': '%s', 'sg.paihang': '%s', 'sg.taoyuan': '%s'}
+JM.update({'sg.' + k: '%s' for k in jiemian.PM_BACK})
 # 格子底色：画在标题里，第 i 种底色在第 r 行是 U+E300 + i*8 + r（SG-Quest 的 Look.java 照这个写）；四个空格是 退 1、进 18、退 162、进 1
 prov = [{'type': 'space', 'advances': {'\ue2f0': -1, '\ue2f1': 18, '\ue2f2': -162, '\ue2f3': 1}}]
 for i, im in enumerate(renwuli.plates()):
