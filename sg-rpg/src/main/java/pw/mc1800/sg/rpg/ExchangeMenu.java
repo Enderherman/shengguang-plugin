@@ -80,7 +80,7 @@ final class ExchangeMenu implements Listener {
 
     /** 各档装备以外的东西默认放哪格（装备 id → 格子）。gear.yml 写了 menu-page 的按那边。 */
     private static final Map<String, Integer> DEFAULT_SLOTS = Map.ofEntries(
-            Map.entry("xuantie_dun", 47), Map.entry("shenjian", 51),
+            Map.entry("xuantie_dun", 17), Map.entry("shenjian", 26),
             Map.entry("ay_pickaxe", 15), Map.entry("wz_pickaxe", 16),
             Map.entry("ronglu_gao", 24), Map.entry("shuangmo_gao", 25), Map.entry("famu_fu", 33), Map.entry("kaishan_gao", 34),
             Map.entry("baibao_dai", 20), Map.entry("yemingzhu", 22), Map.entry("cishi_hufu", 24),

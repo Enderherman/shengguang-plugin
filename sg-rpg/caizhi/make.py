@@ -1,8 +1,11 @@
-"""做生存一区的材质包（现在只有鹤嘴锄）：python make.py 输出.zip   要 Pillow
-没装包的人看到原版铜镐；装了的人，带 custom_model_data 标记的才换成专门画的，普通铜镐不变。
-输出固定（时间写死），同样内容 sha1 不变。"""
+"""做圣光之城的材质包：python make.py 客户端.jar 输出.zip   要 Pillow；客户端用 26.3 的（26.1~26.4.1 这几个物品的定义都一样）
+没装包的人看到原版样子；装了的人，带 custom_model_data 标记的才换成专门画的，普通物品不变。标记和装备的对应在 gear.yml 的 looks。
+输出固定（时间写死），同样内容 sha1 不变。扔出去的三叉戟是实体，改不了单独一把，飞出去时还是原版样子。"""
 import hashlib, io, json, sys, zipfile
+import math
 from PIL import Image
+import art
+JAR = zipfile.ZipFile(sys.argv[1])
 COLORS = {'o': (30, 24, 28), 'd': (52, 44, 50), 'm': (77, 70, 77), 'l': (109, 101, 109), 'h': (140, 130, 138),
           's': (40, 30, 11), 'w': (104, 78, 30), 'W': (137, 103, 39), 'g': (214, 164, 58)}
 ART = """
@@ -28,23 +31,120 @@ for y, row in enumerate(ART):
     for x, ch in enumerate(row):
         if ch != '.':
             im.putpixel((x, y), COLORS[ch] + (255,))
-png = io.BytesIO()
-im.save(png, 'PNG')
-vanilla = {'type': 'minecraft:model', 'model': 'minecraft:item/copper_pickaxe'}
-J = lambda o: json.dumps(o, ensure_ascii=False, indent=1).encode()
-files = {
-    'pack.mcmeta': J({'pack': {'description': '圣光之城', 'min_format': 80, 'max_format': 200}}),
-    'pack.png': png.getvalue(),
-    'assets/minecraft/items/copper_pickaxe.json': J({'model': {
-        'type': 'minecraft:select', 'property': 'minecraft:custom_model_data', 'index': 0,
-        'cases': [{'when': 'sg:hezuichu', 'model': {'type': 'minecraft:model', 'model': 'sg:item/hezuichu'}}],
-        'fallback': vanilla}}),
-    'assets/sg/models/item/hezuichu.json': J({'parent': 'minecraft:item/handheld', 'textures': {'layer0': 'sg:item/hezuichu'}}),
-    'assets/sg/textures/item/hezuichu.png': png.getvalue(),
-}
-with zipfile.ZipFile(sys.argv[1], 'w', zipfile.ZIP_DEFLATED) as z:
+
+
+def png(image):
+    b = io.BytesIO()
+    image.save(b, 'PNG')
+    return b.getvalue()
+
+
+J = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':')).encode()
+vanilla = lambda path: json.loads(JAR.read('assets/minecraft/' + path + '.json'))
+model = lambda name: {'type': 'minecraft:model', 'model': 'sg:item/' + name}
+files = {'pack.mcmeta': J({'pack': {'description': '圣光之城', 'min_format': 80, 'max_format': 200}}),
+         'pack.png': png(im.resize((64, 64), 0))}
+
+
+def texture(name, image, parent):
+    files['assets/sg/textures/item/%s.png' % name] = png(image)
+    files['assets/sg/models/item/%s.json' % name] = J({'parent': parent, 'textures': {'layer0': 'sg:item/' + name}})
+
+
+def swap(o, names):
+    """把原版定义里的模型换成我们的。"""
+    if isinstance(o, dict):
+        if o.get('type') == 'minecraft:model' and o['model'] in names:
+            return model(names[o['model']])
+        return {k: swap(v, names) for k, v in o.items()}
+    return [swap(x, names) for x in o] if isinstance(o, list) else o
+
+
+cases = {'copper_pickaxe': {'hezuichu': model('hezuichu')}}
+texture('hezuichu', im, 'minecraft:item/handheld')
+for name, (f, line) in art.ART.items():
+    texture(name, art.draw(f, line), 'minecraft:item/' + {'shengguang_chui': 'handheld_mace', 'shengguang_mao': 'generated',
+                                                          'shengguang_ji': 'generated'}.get(name, 'handheld'))
+for item, names in {'netherite_sword': ['shengguang_jian'], 'mace': ['shengguang_chui'], 'netherite_axe': ['shengguang_fu', 'famu_fu'],
+                    'netherite_pickaxe': ['ronglu_gao', 'shuangmo_gao', 'kaishan_gao']}.items():
+    cases[item] = {n: model(n) for n in names}
+
+# 弓、弩：每一帧照原版轮廓上色，拉弦、装箭的判断沿用原版
+for item, mark in (('bow', 'shengguang_gong'), ('crossbow', 'shengguang_nu')):
+    names = {}
+    for frame in {'bow': ['bow', 'bow_pulling_0', 'bow_pulling_1', 'bow_pulling_2'],
+                  'crossbow': ['crossbow', 'crossbow_arrow', 'crossbow_firework', 'crossbow_pulling_0', 'crossbow_pulling_1',
+                               'crossbow_pulling_2']}[item]:
+        src = Image.open(io.BytesIO(JAR.read('assets/minecraft/textures/item/%s.png' % frame.replace('crossbow', 'crossbow_standby')
+                                             if frame == 'crossbow' else 'assets/minecraft/textures/item/%s.png' % frame)))
+        mine = frame.replace(item, mark)
+        texture(mine, art.bow(src), 'minecraft:item/' + item)
+        names['minecraft:item/' + frame] = mine
+    cases[item] = {mark: swap(vanilla('items/' + item)['model'], names)}
+
+# 矛：手里的图要长，照原版 32×32 那张上色
+src = Image.open(io.BytesIO(JAR.read('assets/minecraft/textures/item/netherite_spear_in_hand.png')))
+texture('shengguang_mao_in_hand', art.spear_hand(src), 'minecraft:item/spear_in_hand')
+cases['netherite_spear'] = {'shengguang_mao': swap(vanilla('items/netherite_spear')['model'], {
+    'minecraft:item/netherite_spear': 'shengguang_mao', 'minecraft:item/netherite_spear_in_hand': 'shengguang_mao_in_hand'})}
+
+
+# 三叉戟：原版手里是实体模型，换不了图，所以照它的尺寸搭一个。原点在原版那里，整体抬高 16 再用显示位移补回来
+def rot(a, v):
+    x, y, z = v
+    c, s = [math.cos(math.radians(t)) for t in a], [math.sin(math.radians(t)) for t in a]
+    x, y = x * c[2] - y * s[2], x * s[2] + y * c[2]
+    x, z = x * c[1] + z * s[1], -x * s[1] + z * c[1]
+    y, z = y * c[0] - z * s[0], y * s[0] + z * c[0]
+    return x, y, z
+
+
+SWATCH = [art.GRIP[1], art.GRIP[2], art.GOLD[2], art.GOLD[3], art.WHITE[3], art.WHITE[4], art.GEM[1], art.GOLD[1]]
+tex = Image.new('RGBA', (16, 16))
+for i, c in enumerate(SWATCH):
+    for x in range(4):
+        for y in range(4):
+            tex.putpixel((i % 4 * 4 + x, i // 4 * 4 + y), c)
+files['assets/sg/textures/item/shengguang_ji_3d.png'] = png(tex)
+
+
+def box(a, b, c):
+    u, v = c % 4 * 4 + 1, c // 4 * 4 + 1
+    return {'from': [a[0], a[1] + 16, a[2]], 'to': [b[0], b[1] + 16, b[2]],
+            'faces': {f: {'uv': [u, v, u + 2, v + 2], 'texture': '#t'} for f in ('north', 'south', 'east', 'west', 'up', 'down')}}
+
+
+parts = [box((-.5, -27 + i * 5, -.5), (.5, -23 + i * 5, .5), i % 2) for i in range(5)]
+parts += [box((-.65, -23 + i * 5, -.65), (.65, -22 + i * 5, .65), 2) for i in range(5)]
+parts += [box((-.7, -27.8, -.7), (.7, -27, .7), 6), box((-3, -2, -.6), (3, -.8, .6), 3), box((-.9, -2.6, -.9), (.9, -.2, .9), 6)]
+for x in (-2.5, 0, 2.5):
+    top = 5 if x == 0 else 3.4
+    parts += [box((x - .5, -.8, -.5), (x + .5, top - 1.6, .5), 4), box((x - .4, top - 1.6, -.4), (x + .4, top, .4), 5)]
+for x in (-3.5, 2.7):
+    parts.append(box((x, 1, -.35), (x + .8, 2, .35), 3))
+for pose in ('in_hand', 'throwing'):
+    show = vanilla('models/item/trident_' + pose)['display']
+    for d in show.values():
+        off = rot(d['rotation'], [0, -16 * d['scale'][1], 0])
+        d['translation'] = [round(t + o, 3) for t, o in zip(d['translation'], off)]
+    files['assets/sg/models/item/shengguang_ji_%s.json' % pose] = J({
+        'gui_light': 'front', 'textures': {'t': 'sg:item/shengguang_ji_3d', 'particle': 'sg:item/shengguang_ji_3d'},
+        'elements': parts, 'display': show})
+t = vanilla('items/trident')['model']
+t['cases'][0]['model'] = model('shengguang_ji')
+t['fallback'] = {'type': 'minecraft:condition', 'property': 'minecraft:using_item',
+                 'on_true': model('shengguang_ji_throwing'), 'on_false': model('shengguang_ji_in_hand')}
+cases['trident'] = {'shengguang_ji': t}
+
+for item, marks in cases.items():
+    d = vanilla('items/' + item)
+    d['model'] = {'type': 'minecraft:select', 'property': 'minecraft:custom_model_data', 'index': 0,
+                  'cases': [{'when': 'sg:' + k, 'model': v} for k, v in marks.items()], 'fallback': d['model']}
+    files['assets/minecraft/items/%s.json' % item] = J(d)
+
+with zipfile.ZipFile(sys.argv[2], 'w', zipfile.ZIP_DEFLATED) as z:
     for n, d in files.items():
         i = zipfile.ZipInfo(n, (2026, 12, 31, 0, 0, 0))
         i.compress_type = zipfile.ZIP_DEFLATED
         z.writestr(i, d)
-print(hashlib.sha1(open(sys.argv[1], 'rb').read()).hexdigest())
+print(hashlib.sha1(open(sys.argv[2], 'rb').read()).hexdigest())
