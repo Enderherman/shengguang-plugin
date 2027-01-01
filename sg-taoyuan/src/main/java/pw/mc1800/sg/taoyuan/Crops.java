@@ -350,7 +350,8 @@ final class Crops {
         if (f.king() && y.getDouble(rec + "jin") > 0) {
             lore.add(Text.c("&f全服最重 &e" + y.getDouble(rec + "jin") + " 斤 &7" + y.getString(rec + "name")));
         }
-        return Text.icon(n > 0 ? c.icon() : Material.GRAY_DYE, Text.c((n > 0 ? f.king() ? "&6&l" : "&b" : "&7") + f.name()), lore, n > 0);
+        ItemStack it = Text.icon(n > 0 ? c.icon() : Material.GRAY_DYE, Text.c((n > 0 ? f.king() ? "&6&l" : "&b" : "&7") + f.name()), lore, n > 0);
+        return n > 0 ? it : pw.mc1800.sg.look.Look.mark(it, "锁");
     }
 
     /** 管理指令和测试用：照正常收到算。编号写错返回 false。 */

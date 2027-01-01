@@ -12,7 +12,7 @@ def paihang(s):
         name = re.sub('&.', '', next(x for x in ls[i:] if x.startswith('      name: ')).split('"')[1]).strip()
         mat = next(x for x in ls[i:] if x.startswith('      material: ')).split()[1]
         k = 'sg:jm_kong' if mat.endswith('_STAINED_GLASS_PANE') else 'sg:gl:' + re.split('[ ：]', name)[0]
-        out += ['      components:', '        custom-model-data:', '          strings: ["%s"]' % k]; n += 1
+        out += ['      components:', '        custom-model-data:', '          strings: ["%s"]' % k] + ['        enchantment-glint-override: false'] * (mat == 'EXPERIENCE_BOTTLE'); n += 1
     if n != 7 or 'components:' in s: raise ValueError('paihang.yml 按钮数不对 %d' % n)
     a = 'name: "&8圣光之城 · 排行榜"'
     if s.count(a) != 1: raise ValueError('paihang.yml 标题变了')

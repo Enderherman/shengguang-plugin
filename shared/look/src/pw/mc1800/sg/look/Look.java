@@ -26,7 +26,7 @@ public final class Look {
     private static final TextColor GOLD = TextColor.color(0xfff3b8);
 
     /** 会整片发光的按钮：图上已经看得出状态，装了包的人不用再罩一层紫光。 */
-    private static final Set<Material> NO_GLOW = Set.of(Material.NETHER_STAR, Material.CHEST, Material.EMERALD, Material.LIME_DYE, Material.ENDER_EYE);
+    private static final Set<Material> NO_GLOW = Set.of(Material.NETHER_STAR, Material.CHEST, Material.EMERALD, Material.LIME_DYE, Material.ENDER_EYE, Material.ENCHANTED_BOOK);
 
     private Look() {
     }

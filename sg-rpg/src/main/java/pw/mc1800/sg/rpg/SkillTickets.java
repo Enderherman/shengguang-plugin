@@ -332,7 +332,7 @@ final class SkillTickets implements Listener {
                 lore.add("");
                 lore.add(cap >= s.getMaxLevel() ? "&a已满级" : "&c到军衔上限了，升军衔后再用");
             }
-            h.inv.setItem(slot, ExchangeMenu.icon(e.getValue(), "&2&l" + s.getDisplayName(ZH, false), lore));
+            h.inv.setItem(slot, Look.mark(ExchangeMenu.icon(e.getValue(), "&2&l" + s.getDisplayName(ZH, false), lore), "原样"));   // 技能图标不换（「钓鱼」和地皮设置里的按钮同名）
             h.skills.put(slot, s);
             slot++;
         }

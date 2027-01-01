@@ -548,9 +548,9 @@ public final class TaoyuanPlugin extends JavaPlugin implements Listener {
 
     /** 共建桃花源：上面一行是每座楼，盖好的点了就进；下面一行给正在盖的那座交材料。 */
     void openProject(Player p) {
-        Gui g = gui(6, "&8共建桃花源", "gj");
-        closeAct(g, 49, p);
         boolean working = project.open() && !project.finished();
+        Gui g = gui(6, "&8共建桃花源", working ? "gj" : "gj_xian");
+        closeAct(g, 49, p);
         List<Component> top = new ArrayList<>(List.of(
                 Text.c("&f大家一起交材料，把主城的房子一座座盖起来。"),
                 Text.c("&f盖好一座，就多一样玩法。"),

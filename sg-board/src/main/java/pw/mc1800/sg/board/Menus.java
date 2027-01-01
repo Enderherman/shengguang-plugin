@@ -159,7 +159,7 @@ final class Menus implements Listener {
 
     void openPick(Player p, LandHook.Claim claim) {
         Holder h = new Holder(Kind.PICK, 0, claim);
-        Inventory inv = Bukkit.createInventory(h, 54, Look.title(Component.text("选一块空牌子"), "gg"));
+        Inventory inv = Bukkit.createInventory(h, 54, Look.title(Component.text("选一块空牌子"), "gg_zu"));
         h.inv = inv;
         for (int no = 1; no <= 24; no++) {
             inv.setItem(index(no), slotIcon(p, plugin.slot(no), true));
