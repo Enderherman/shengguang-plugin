@@ -25,6 +25,12 @@ log-days: 90
 # 走路粒子不显示的世界
 trail-off-worlds: [shuaguai, shenyuan, pvp]
 
+# 樱花武器外观（particle 是 CHERRY_LEAVES 的）的特效：绕身花瓣、挥砍花弧、命中开花、击杀樱吹雪、闪现花路。只有画面
+sakura:
+  on: true
+  # 这些世界里不放：演武场打人时会挡视线
+  off-worlds: [pvp]
+
 # 奖品。kind：
 #   gear  装备，id 是 SG-RPG 的装备 id，用 /dh give 发，绑定本人
 #   title 称号，id 是 SG-Title 的称号 id
@@ -36,9 +42,9 @@ prizes:
   shanshuo: {kind: gear, id: shenjian, name: '&d神器 · 闪烁', icon: SHEARS, text: '右键朝准星闪现，绑定本人'}
   kaishan: {kind: gear, id: kaishan_gao, name: '&6开山镐', icon: NETHERITE_PICKAXE, text: '3x3 范围挖掘，绑定本人'}
   famu: {kind: gear, id: famu_fu, name: '&6伐木斧', icon: NETHERITE_AXE, text: '砍一下倒整棵树，绑定本人'}
-  w_yingren: {kind: skin, name: '&d武器外观 · 樱刃', icon: COPPER_SWORD, text: '兑换来的剑和斧都能用，挥动时飘樱花瓣',
+  w_yingren: {kind: skin, name: '&d武器外观 · 樱刃', icon: COPPER_SWORD, text: '兑换来的剑和斧都能用，拿着有花瓣绕身，挥砍、命中、击杀都开樱花',
           fits: {sword: copper_sword, axe: copper_axe}, particle: CHERRY_LEAVES}
-  w_changqiang: {kind: skin, name: '&d闪烁外观 · 樱花长枪', icon: COPPER_SPEAR, text: '闪烁专用，挥动时飘樱花瓣',
+  w_changqiang: {kind: skin, name: '&d闪烁外观 · 樱花长枪', icon: COPPER_SPEAR, text: '闪烁专用，拿着有花瓣绕身，挥砍、命中、击杀、闪现都开樱花',
           fits: {shenjian: copper_spear}, particle: CHERRY_LEAVES}
   t_ouhuang: {kind: title, id: ouhuang, name: '&6称号 [欧皇驾到]', icon: NAME_TAG, price: 100000}
   t_jinli: {kind: title, id: jinli, name: '&c称号 [锦鲤附体]', icon: NAME_TAG, price: 100000}

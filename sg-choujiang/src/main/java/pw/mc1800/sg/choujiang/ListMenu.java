@@ -84,7 +84,7 @@ final class ListMenu extends Menu {
         if (own) {
             lore.add("&a已经有了");
         }
-        return new Row(Text.icon(z.icon(), z.name(), own, lore), null);
+        return new Row(Skins.icon(z, Text.icon(z.icon(), z.name(), own, lore)), null);
     }
 
     private static List<String> about(Prize z) {
@@ -116,8 +116,8 @@ final class ListMenu extends Menu {
             for (Prize z : plugin.pool().prizes().values()) {
                 if (book.has(id, z.id()) && z.kind() == Prize.Kind.SKIN) {
                     boolean on = z.id().equals(Skins.on(p.getInventory().getItemInMainHand()));
-                    out.add(new Row(Text.icon(z.icon(), z.name(), true, List.of("&f" + z.text(), "&f只换样子，伤害和附魔不变",
-                            on ? "&a手上这把正在用，点一下换回原样" : "&e把武器拿在主手，点一下换上")), t -> plugin.skins().toggle(p, z)));
+                    out.add(new Row(Skins.icon(z, Text.icon(z.icon(), z.name(), true, List.of("&f" + z.text(), "&f只换样子，伤害和附魔不变",
+                            on ? "&a手上这把正在用，点一下换回原样" : "&e把武器拿在主手，点一下换上"))), t -> plugin.skins().toggle(p, z)));
                     continue;
                 }
                 if (!book.has(id, z.id()) || z.kind() != Prize.Kind.TRAIL && z.kind() != Prize.Kind.JOIN) {
@@ -146,7 +146,7 @@ final class ListMenu extends Menu {
             if (!own) {
                 lore.add("&eShift+左键购买");
             }
-            return new Row(Text.icon(z.icon(), z.name(), own, lore), own ? null : t -> {
+            return new Row(Skins.icon(z, Text.icon(z.icon(), z.name(), own, lore)), own ? null : t -> {
                 if (t == ClickType.SHIFT_LEFT) {
                     plugin.buy(p, z);
                 }

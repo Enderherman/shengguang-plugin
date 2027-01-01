@@ -4,7 +4,7 @@
 import hashlib, io, json, sys, zipfile
 import math
 from PIL import Image
-import art, loot
+import art, loot, yinghua
 JAR = zipfile.ZipFile(sys.argv[1])
 COLORS = {'o': (30, 24, 28), 'd': (52, 44, 50), 'm': (77, 70, 77), 'l': (109, 101, 109), 'h': (140, 130, 138),
           's': (40, 30, 11), 'w': (104, 78, 30), 'W': (137, 103, 39), 'g': (214, 164, 58)}
@@ -55,7 +55,8 @@ def swap(o, names):
     """把原版定义里的模型换成我们的。"""
     if isinstance(o, dict):
         if o.get('type') == 'minecraft:model' and o['model'] in names:
-            return model(names[o['model']])
+            to = names[o['model']]
+            return to if isinstance(to, dict) else model(to)
         return {k: swap(v, names) for k, v in o.items()}
     return [swap(x, names) for x in o] if isinstance(o, list) else o
 
@@ -197,6 +198,63 @@ for item, marks in cases.items():
     d['model'] = {'type': 'minecraft:select', 'property': 'minecraft:custom_model_data', 'index': 0,
                   'cases': [{'when': 'sg:' + k, 'model': v} for k, v in marks.items()], 'fallback': d['model']}
     files['assets/minecraft/items/%s.json' % item] = J(d)
+
+# 抽奖的樱花外观：套了外观的武器 item_model 是原版铜武器，身上带着插件写的 sgchoujiang:skin，照这个认，以前套上的也变。
+# 贴图会动（.mcmeta）；拿在手里比原版大一圈
+def skinned(item, skin, yes):
+    p = 'assets/minecraft/items/%s.json' % item
+    assert p not in files, p
+    d = vanilla('items/' + item)
+    d['model'] = {'type': 'minecraft:condition', 'property': 'minecraft:component', 'predicate': 'minecraft:custom_data',
+                  'value': {'PublicBukkitValues': {'sgchoujiang:skin': skin}}, 'on_true': yes, 'on_false': d['model']}
+    files[p] = J(d)
+
+
+def bigger(path, k):
+    show = {}
+    while path:
+        m = vanilla('models/' + path)
+        show = {**m.get('display', {}), **show}
+        path = m.get('parent', '').replace('minecraft:', '').replace('builtin/generated', '')
+    return {h: {**d, 'scale': [round(s * k, 3) for s in d['scale']]} for h, d in show.items() if 'person' in h}
+
+
+for name, parent, k in (('yh_jian', 'item/handheld', 1.22), ('yh_fu', 'item/handheld', 1.15), ('yh_qiang', 'item/generated', 1),
+                        ('yh_qiang_hand', 'item/spear_in_hand', 1.1)):
+    texture(name, yinghua.weapon(name), 'minecraft:' + parent)
+    files['assets/sg/textures/item/%s.png.mcmeta' % name] = J({'animation': {'frametime': 2}})
+    m = json.loads(files['assets/sg/models/item/%s.json' % name])
+    m['display'] = bigger(parent, k)
+    files['assets/sg/models/item/%s.json' % name] = J(m)
+    # 正反两面再贴一层自己发光的，夜里、洞里也是粉的
+    files['assets/sg/models/item/%s_guang.json' % name] = J({**m, 'textures': {'layer0': 'sg:item/' + name, 't': 'sg:item/' + name}, 'elements': [
+        {'from': [0, 0, z], 'to': [16, 16, z], 'shade': False, 'light_emission': 15, 'faces': {side: {'uv': uv, 'texture': '#t'}}}
+        for z, side, uv in ((8.52, 'south', [0, 0, 16, 16]), (7.48, 'north', [16, 0, 0, 16]))]})
+
+
+def lit(name):
+    return {'type': 'minecraft:composite', 'models': [model(name), model(name + '_guang')]}
+
+
+skinned('copper_sword', 'w_yingren', lit('yh_jian'))
+skinned('copper_axe', 'w_yingren', lit('yh_fu'))
+skinned('copper_spear', 'w_changqiang', swap(vanilla('items/copper_spear')['model'], {
+    'minecraft:item/copper_spear': 'yh_qiang', 'minecraft:item/copper_spear_in_hand': lit('yh_qiang_hand')}))
+
+# 挥砍花弧、绽开的樱花：插件用展示实体放，一帧一个标记；两面都看得见，自己发光
+frames = {}
+for g, draw in (('hua', yinghua.hua), ('zhan', yinghua.zhan)):
+    for k in range(6):
+        n = 'yh_%s_%d' % (g, k)
+        files['assets/sg/textures/item/%s.png' % n] = png(draw(k))
+        files['assets/sg/models/item/%s.json' % n] = J({'textures': {'t': 'sg:item/' + n, 'particle': 'sg:item/' + n}, 'elements': [{
+            'from': [0, 0, 8], 'to': [16, 16, 8], 'shade': False, 'light_emission': 15,
+            'faces': {'south': {'uv': [0, 0, 16, 16], 'texture': '#t'}, 'north': {'uv': [16, 0, 0, 16], 'texture': '#t'}}}]})
+        frames[n] = model(n)
+d = vanilla('items/pink_petals')
+d['model'] = {'type': 'minecraft:select', 'property': 'minecraft:custom_model_data', 'index': 0,
+              'cases': [{'when': 'sg:' + n, 'model': m} for n, m in frames.items()], 'fallback': d['model']}
+files['assets/minecraft/items/pink_petals.json'] = J(d)
 
 # 怪物掉落物、稀有鱼、作物珍品：直接看名字换图（回收页里的图标名字是白色的，也算）
 named = {}

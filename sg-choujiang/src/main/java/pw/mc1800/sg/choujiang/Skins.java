@@ -1,5 +1,6 @@
 package pw.mc1800.sg.choujiang;
 
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.event.player.PlayerArmSwingEvent;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -16,6 +17,8 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
+
+import pw.mc1800.sg.look.Look;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -55,6 +58,27 @@ final class Skins implements Listener {
         return z.fits().getOrDefault(gear, z.fits().get(Tag.ITEMS_SWORDS.isTagged(m) ? "sword" : Tag.ITEMS_AXES.isTagged(m) ? "axe" : ""));
     }
 
+    /** 材质包里专门画过的樱花外观，不要流光：紫光会把粉色盖掉。没开 gui.look 的区没有材质包，照旧靠流光。 */
+    private static boolean painted(Prize z) {
+        return z.particle() == Particle.CHERRY_LEAVES && Look.on();
+    }
+
+    /** 以前套上的樱花外观还带着流光，拿在手上时顺手去掉。 */
+    static void unglow(Player p, ItemStack it, Prize z) {
+        if (painted(z) && Boolean.TRUE.equals(it.getData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE))) {
+            it.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, false);
+            p.getInventory().setItemInMainHand(it);
+        }
+    }
+
+    /** 菜单里的外观图标：带上外观标记，材质包就画成换上以后的样子。 */
+    static ItemStack icon(Prize z, ItemStack icon) {
+        if (z.kind() == Prize.Kind.SKIN) {
+            icon.editPersistentDataContainer(pdc -> pdc.set(SKIN, PersistentDataType.STRING, z.id()));
+        }
+        return icon;
+    }
+
     /** 点外观：主手上已经是这款就换回原样，不是就套上。 */
     void toggle(Player p, Prize z) {
         ItemStack it = p.getInventory().getItemInMainHand();
@@ -82,7 +106,7 @@ final class Skins implements Listener {
             pdc.set(GLINT, PersistentDataType.BOOLEAN, meta.getEnchantmentGlintOverride());
         }
         meta.setItemModel(NamespacedKey.minecraft(model));
-        meta.setEnchantmentGlintOverride(true);
+        meta.setEnchantmentGlintOverride(!painted(z));
         it.setItemMeta(meta);
         p.getInventory().setItemInMainHand(it);
         p.playSound(p, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1, 1.2f);
@@ -111,6 +135,10 @@ final class Skins implements Listener {
         }
         Prize z = plugin.pool().prizes().get(on(p.getInventory().getItemInMainHand()));
         if (z == null || z.particle() == null || Looks.hidden(p)) {
+            return;
+        }
+        if (z.particle() == Particle.CHERRY_LEAVES) {
+            plugin.sakura().swing(p);
             return;
         }
         long now = System.currentTimeMillis();
