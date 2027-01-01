@@ -37,3 +37,8 @@
 - SG-Shenghuo 的界面：标题底图名是 shangdui、zhuanghuo、hanghairizhi、fengwu、chaguan、laike、zhaodai、jiaoqing、huoban、huoban_xuan。
 - 客人按名字认；小伙伴能改名，按 config 里的编号认（huli，正带着的是 huli带）。加客人、加小伙伴、改航线名要同时出新包。
 - 任务活动行的入口是 SG-Quest config.yml 的 gui.links，标记 sg:rw_link_<名字>，图在 renwu.py 和 make.py 的 HOST。
+
+## 生存一区拍卖行内页
+
+- `jiemian.py` 的 `PM_BACK`、`pm_*` 和首页共用现有图标、翻页、返回。确认页用连续底图配透明玻璃，保留整组点击格。商品上不加标记。
+- [转换、核对和出预览](../deploy/surv1/paimai_0101/README.md)。目录里的 `preview.py` 调用 `yulan.py`，示例标题和商品不进材质包。
