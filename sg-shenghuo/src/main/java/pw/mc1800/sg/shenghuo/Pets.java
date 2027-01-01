@@ -483,7 +483,7 @@ final class Pets implements Listener {
         Gui g = new Gui(p, "小伙伴", "huoban");
         g.set(4, Material.TURTLE_EGG, "&a&l小伙伴", List.of("&f带一只小动物，同一时间只能带一只。", "&f你练它拿手的技能，它就涨经验。", "&f别的技能也涨，只是慢一些。", "", "&f不加攻击，也不挡伤害。", "&f杀戮尖塔、深渊之塔、演武场里它不出来，", "&f也不帮忙。"), null);
         if (k != null) {
-            g.set(13, k.icon(), "&f" + nick(p, k), describe(p, k), null);
+            g.set(13, face(k, "&f" + nick(p, k), describe(p, k), true), null);
         } else {
             g.set(13, Material.BARRIER, "&7现在没带小伙伴", List.of("&f点下面的小伙伴带上一只。"), null);
         }
@@ -500,7 +500,7 @@ final class Pets implements Listener {
             List<String> lore = new ArrayList<>(describe(p, x));
             lore.add("");
             lore.add(x == k ? "&e正带着它" : "&a点击带上它");
-            g.set(at[i++], x.icon(), "&f" + nick(p, x), lore, t -> {
+            g.set(at[i++], face(x, "&f" + nick(p, x), lore, x == k), t -> {
                 data(p).set("active", x.id());
                 plugin.dirty();
                 refresh(p);
@@ -523,6 +523,11 @@ final class Pets implements Listener {
         g.open();
     }
 
+    /** 名字能改，外观的标记用编号：huli、正带着的是 huli带。 */
+    private static org.bukkit.inventory.ItemStack face(Kind k, String name, List<String> lore, boolean on) {
+        return pw.mc1800.sg.look.Look.mark(Gui.item(k.icon(), name, lore), on ? k.id() + "带" : k.id());
+    }
+
     private List<String> describe(Player p, Kind k) {
         int lv = level(p, k);
         List<String> l = new ArrayList<>(List.of("&7" + k.story(), "", "&f等级 &e" + lv + " &7/ " + max()));
@@ -540,7 +545,7 @@ final class Pets implements Listener {
 
     /** 第一次打开：从几只里白送一只。 */
     private void choose(Player p) {
-        Gui g = new Gui(p, "挑一只小伙伴", "huoban");
+        Gui g = new Gui(p, "挑一只小伙伴", "huoban_xuan");
         g.set(4, Material.TURTLE_EGG, "&a&l挑一只带走", List.of("&f第一只白送，别的以后还能遇到。"), null);
         int slot = 20;
         for (String id : plugin.getConfig().getStringList("pets.starters")) {
@@ -551,7 +556,7 @@ final class Pets implements Listener {
             List<String> lore = new ArrayList<>(describe(p, k));
             lore.add("");
             lore.add("&a点击带走它");
-            g.set(slot, k.icon(), "&f" + k.name(), lore, t -> {
+            g.set(slot, face(k, "&f" + k.name(), lore, false), t -> {
                 if (have(p).isEmpty()) {
                     unlock(p, id);
                 }

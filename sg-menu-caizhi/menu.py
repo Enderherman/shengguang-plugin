@@ -22,6 +22,7 @@ BUTTONS = {0: ('qiandao', '签到', 'jin'), 4: ('renwu', '任务', 'jin'), 8: ('
            37: ('gongjian', '共建', 'gongneng'), 38: ('guan_dipi', '管地皮', 'gongneng'), 39: ('guan_lingdi', '管领地', 'gongneng'),
            40: ('jineng', '技能', 'gongneng'), 41: ('gonghui', '公会', 'gongneng'), 42: ('gonggao', '公告', 'gongneng'), 43: ('yu', '鱼图鉴', 'gongneng'),
            48: ('paihang', '排行', 'jin'), 49: ('', '我的', 'jin'), 50: ('gengxin', '更新', 'hui'), 53: ('guanbi', '关闭', 'hong')}
+TAOYUAN = ('gongjian', '桃源', 'gongneng')   # 2027-01 起 37 号格是「桃源生活」，点进去是 taoyuan.yml
 UP = 12          # 顶上的装饰伸出界面多少（界面像素）
 SX = lambda c: (7 + 18 * c) * 2
 SY = lambda r: (17 + 18 * r + UP) * 2

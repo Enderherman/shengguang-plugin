@@ -3,7 +3,7 @@
 按钮用 custom_model_data 标记 sg:cd_*，没装包的看到原版物品。"""
 import hashlib, io, json, sys, zipfile
 from PIL import Image
-import changyong, guanli, jiemian, menu, renwu, renwuli
+import changyong, guanli, jiemian, menu, renwu, renwuli, shenghuo
 JAR, OLD = zipfile.ZipFile(sys.argv[1]), zipfile.ZipFile(sys.argv[2])
 J = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':')).encode()
 files = {n: OLD.read(n) for n in OLD.namelist() if not n.endswith('/')}
@@ -33,7 +33,7 @@ def font(name, im, text=False):
 title = font('caidan', menu.back()); title2 = font('renwu', renwu.back())
 jiemian.JAR = JAR
 # 二级界面：zMenu 的标题（尖塔电梯、拍卖行）各用 sg.名字；插件画的（商店、回收、兑换）共用 sg.jm，第一个参数是原来的标题，第二个是底图加字
-JM = {'sg.ta': '%s', 'sg.paimai': '%s', 'sg.jm': '%2$s', **{'sg.%s.tu' % k: font(k, f(), True) for k, f in {**jiemian.BACK, **guanli.BACK, **renwuli.BACK, **changyong.BACK}.items()}, 'sg.gonghui': '%s', 'sg.paihang': '%s'}
+JM = {'sg.ta': '%s', 'sg.paimai': '%s', 'sg.jm': '%2$s', **{'sg.%s.tu' % k: font(k, f(), True) for k, f in {**jiemian.BACK, **guanli.BACK, **renwuli.BACK, **changyong.BACK, **shenghuo.BACK}.items()}, 'sg.gonghui': '%s', 'sg.paihang': '%s', 'sg.taoyuan': '%s'}
 # 格子底色：画在标题里，第 i 种底色在第 r 行是 U+E300 + i*8 + r（SG-Quest 的 Look.java 照这个写）；四个空格是 退 1、进 18、退 162、进 1
 prov = [{'type': 'space', 'advances': {'\ue2f0': -1, '\ue2f1': 18, '\ue2f2': -162, '\ue2f3': 1}}]
 for i, im in enumerate(renwuli.plates()):
@@ -50,8 +50,8 @@ MAT = {0: 'sunflower', 4: 'writable_book', 8: 'compass', 10: 'grass_block', 11: 
        42: 'oak_sign', 43: 'fishing_rod', 48: 'gold_block', 49: 'player_head', 50: 'filled_map', 53: 'barrier'}
 cases = {p + '_stained_glass_pane': [('cd_kong', {'type': 'minecraft:empty'})] for p in ('gray', 'light_blue', 'red', 'yellow', 'lime')}
 MARK = {}
-for s, b in menu.BUTTONS.items():
-    k = 'cd_' + (b[0] or 'touxiang'); MARK[s] = k
+for s, b in [*menu.BUTTONS.items(), (37, menu.TAOYUAN)]:   # 37 号格：旧的「共建」留着，菜单没换也不会坏
+    k = 'cd_' + ('taoyuan' if b is menu.TAOYUAN else b[0] or 'touxiang'); MARK[s] = k
     files['assets/sg/textures/item/%s.png' % k] = png(menu.button(*b))
     files['assets/sg/models/item/%s.json' % k] = J({'parent': 'minecraft:item/generated', 'textures': {'layer0': 'sg:item/' + k}})
     m = {'type': 'minecraft:model', 'model': 'sg:item/' + k}
@@ -84,7 +84,7 @@ HOST = {'jindu': 'experience_bottle', 'biaoti': 'writable_book', 'bangzhu': 'kno
         'ch_anjia': 'oak_sapling', 'ch_dixia': 'diamond_pickaxe', 'ch_xiajie': 'netherrack', 'ch_modi': 'end_stone', 'ch_shouhu': 'nether_star', 'ch_tanxian': 'filled_map',
         'ch_tianyuan': 'hay_block', 'ch_lieren': 'iron_sword', 'ch_jineng': 'enchanted_book', 'ch_mingshi': 'bell', 'daily': 'clock', 'weekly': 'chest_minecart',
         'city': 'stone_bricks zombie_head wheat cod oak_log bell emerald pink_petals golden_boots', 'bounty': 'filled_map', 'contest': 'bricks', 'link_yewai': 'spyglass',
-        'fishing': 'fishing_rod', 'link_nongshu': 'wheat', 'treasure': 'filled_map', 'menu': 'arrow', 'all': 'minecart chest_minecart', 'close': 'barrier'}
+        'fishing': 'fishing_rod', 'link_nongshu': 'wheat', 'link_shangdui': 'oak_boat', 'link_laike': 'villager_spawn_egg', 'treasure': 'filled_map', 'menu': 'arrow', 'all': 'minecart chest_minecart', 'close': 'barrier'}
 for k, items in HOST.items():
     for it in items.split() + ['gray_dye'] * k.startswith('ch_'): cases.setdefault(it, []).append(('rw_' + k, RW[k]))
 # ---- 常用二级界面：标记 sg:jm_*，第二个是 sg:jm_xuan 的是正在看的页签 ----
@@ -92,7 +92,7 @@ for k, (im, on, items) in jiemian.tiles().items():
     m = flat('jm_' + k, im)
     if on: m = {'type': 'minecraft:select', 'property': 'minecraft:custom_model_data', 'index': 1, 'cases': [{'when': 'sg:jm_xuan', 'model': flat('jm_%s_xuan' % k, on)}], 'fallback': m}
     for it in items: cases.setdefault(it, []).append(('jm_' + k, m))
-GL = guanli.tiles() + renwuli.tiles() + changyong.tiles(); assert len({x[:2] for x in GL}) == len(GL), [x[:2] for i, x in enumerate(GL) if x[:2] in {y[:2] for y in GL[:i]}]
+GL = guanli.tiles() + renwuli.tiles() + changyong.tiles() + shenghuo.tiles(); assert len({x[:2] for x in GL}) == len(GL), [x[:2] for i, x in enumerate(GL) if x[:2] in {y[:2] for y in GL[:i]}]
 for i, (it, name, im) in enumerate(GL):   # 签到、抽奖、地皮、领地、公会、任务里面：标记是按钮名字
     cases.setdefault(it, []).append(('gl:' + name, flat('gl_%03d' % i, im)))
 for c in 'white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black'.split():
