@@ -225,3 +225,53 @@ def spear_hand(src):
                 c = GOLD[2 if lum > 40 else 1] if k // 2 % 5 == 0 else GRIP[2] if lum > 60 else GRIP[1] if lum > 36 else GRIP[0]
             out.putpixel((x, y), c)
     return out
+
+
+# 玄铁重盾：正面 28×48，每像素半格。返回 (颜色, 凸起层数, 发不发光, 背面颜色)
+IRON = [H(x) for x in ('0d1017', '171c28', '222a3a', '303b50', '45536c')]
+RIM = [H(x) for x in ('3a4252', '5e6a7e', '8c9aae', 'c3d0de', 'f0f7fc')]
+RUNE = [H(x) for x in ('1466c8', '2fb4ff', 'b8f2ff')]
+
+
+def shield():
+    W, T = 28, 48
+
+    def inside(x, y):
+        a = abs(x - 13.5)
+        top = 1.5 + a * .55 if a < 6 else 4.8 - (a - 6) * .68
+        half = 13.9 - 1.1 * math.sin(math.pi * y / 26) if y < 26 else 13.9 * (1 - ((y - 26) / 22) ** 1.8)
+        return 0 <= x < W and top <= y < T and a <= half
+    empty = [(x, y) for x in range(-3, W + 3) for y in range(-3, T + 3) if not inside(x, y)]
+    out = {}
+    for x in range(W):
+        for y in range(T):
+            if not inside(x, y):
+                continue
+            a, side = abs(x - 13.5), x - 13.5
+            d = min(math.hypot(x - i, y - j) for i, j in empty)
+            g, lit = a + abs(y - 19.5) * .8, (side < 0) + (y < 26)       # 左上受光
+            if g < 4.3:
+                px = (RUNE[2] if g < 1.6 or (side < 0 and y < 19 and g < 3) else RUNE[1] if g < 3.2 else RUNE[0], 4, True)
+            elif g < 6.6:
+                px = (RIM[(side < 0) + 1 + 2 * (y < 20)], 3, False)
+            elif d < 1.5:
+                px = (RIM[1 + lit], 2, False)
+            elif d < 2.9:
+                px = (RIM[2 + lit] if (x * 3 + y) % 9 == 0 else RIM[lit], 2, False)
+            elif d < 3.9:
+                px = (IRON[0], 0, False)
+            elif a < 1.6 and d > 3:
+                px = (RIM[3 if side < 0 else 1], 2, False)               # 中脊
+            elif any(6.4 < a < 11 and abs(y - c - k * (a - 6)) < .75 for c, k in ((17, -1), (22, 1), (28, 1))) or (
+                    1.6 < a < 5 and abs(y - 36.5 + a) < .8):
+                px = (RUNE[1] if a < 9 else RUNE[0], 1, True)            # 发光的纹路
+            else:
+                v = 2 + (side < 0) - (y > 28) + (1 if (y + int(a)) % 8 == 0 else -1 if (y + int(a)) % 8 == 1 else 0)
+                px = (IRON[max(1, min(4, v))], 1, False)
+            # 背面是拿盾的人一直看着的：钢边、两道铁箍、几笔蓝纹
+            ring = abs(y - 13 - a * .25) < 1.1 or abs(y - 32) < 1.1
+            back = (RIM[lit] if d < 1.5 else RIM[1 + (a < 7)] if d < 2.9 else IRON[0] if d < 3.9 else
+                    RUNE[1] if 3 < a < 9 and abs(y - 8 - (9 - a) * .5) < .8 else RIM[1 if y % 2 else 0] if ring else
+                    IRON[1 if int(a) % 4 == 3 else 2 + (y < 24)])
+            out[x, y] = px + (back,)
+    return out

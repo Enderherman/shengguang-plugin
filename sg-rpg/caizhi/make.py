@@ -136,6 +136,62 @@ t['fallback'] = {'type': 'minecraft:condition', 'property': 'minecraft:using_ite
                  'on_true': model('shengguang_ji_throwing'), 'on_false': model('shengguang_ji_in_hand')}
 cases['trident'] = {'shengguang_ji': t}
 
+# 玄铁重盾：原版盾是实体模型，照它的位置（正面朝 +z，中心在原点）用小方块堆一面，举盾姿势沿用原版
+px = art.shield()
+tex = Image.new('RGBA', (64, 64))
+for (x, y), (c, _, _, back) in px.items():
+    tex.putpixel((x, y), c)
+    tex.putpixel((28 + x, y), back)
+for x in range(8):
+    for y in range(8):
+        tex.putpixel((56 + x, y), art.WOOD[1 if x % 3 else 0])
+files['assets/sg/textures/item/xuantie_dun.png'] = png(tex)
+DEPTH = [1.3, 1.7, 2.3, 2.9, 3.5]
+
+
+def slab(x0, y0, x1, y1, front, back, glow):
+    """像素范围（含头不含尾）做成一块，四周用边上那一排像素的颜色。"""
+    q = lambda a, b, c, d: {'uv': [a / 4, b / 4, c / 4, d / 4], 'texture': '#t'}
+    e = {'from': [x0 / 2 - 7, 12 - y1 / 2, back], 'to': [x1 / 2 - 7, 12 - y0 / 2, front],
+         'faces': {'south': q(x0, y0, x1, y1), 'up': q(x0, y0, x1, y0 + 1), 'down': q(x0, y1 - 1, x1, y1),
+                   'west': q(x0, y0, x0 + 1, y1), 'east': q(x1 - 1, y0, x1, y1)}}
+    if glow:
+        e['light_emission'] = 15
+    return e
+
+
+left, slabs = dict(px), []
+while left:                                                  # 同一层同样发光的拼成尽量大的长方形
+    x, y = min(left, key=lambda p: (p[1], p[0]))
+    same = lambda i, j: (i, j) in left and left[i, j][1:3] == px[x, y][1:3]
+    w = h = 1
+    while same(x + w, y):
+        w += 1
+    while all(same(x + i, y + h) for i in range(w)):
+        h += 1
+    for i in range(w):
+        for j in range(h):
+            del left[x + i, y + j]
+    slabs.append(slab(x, y, x + w, y + h, DEPTH[px[x, y][1]], 1, px[x, y][2]))
+for y in range(48):                                          # 背面：一行一条
+    xs = [x for x in range(28) if (x, y) in px]
+    runs = [[a, b] for a, b in zip([x for x in xs if x - 1 not in xs], [x + 1 for x in xs if x + 1 not in xs])]
+    for a, b in runs:
+        slabs.append({'from': [a / 2 - 7, 11.5 - y / 2, .9], 'to': [b / 2 - 7, 12 - y / 2, 1],
+                      'faces': {'north': {'uv': [7 + b / 4, y / 4, 7 + a / 4, y / 4 + .25], 'texture': '#t'}}})
+slabs.append({'from': [-1, -3, -5], 'to': [1, 3, 1],
+              'faces': {f: {'uv': [14, 0, 16, 2], 'texture': '#t'} for f in ('north', 'south', 'east', 'west', 'up', 'down')}})
+for pose in ('shield', 'shield_blocking'):
+    show = vanilla('models/item/' + pose)['display']
+    if pose == 'shield_blocking':                            # 两个尖角比原版盾高，自己看的时候往下放一点，不挡视线
+        for hand in ('firstperson_righthand', 'firstperson_lefthand'):
+            show[hand]['translation'][1] -= 2
+    files['assets/sg/models/item/%s.json' % pose.replace('shield', 'xuantie_dun')] = J({
+        'gui_light': 'front', 'textures': {'t': 'sg:item/xuantie_dun', 'particle': 'sg:item/xuantie_dun'},
+        'elements': slabs, 'display': show})
+cases['shield'] = {'xuantie_dun': {'type': 'minecraft:condition', 'property': 'minecraft:using_item',
+                                   'on_true': model('xuantie_dun_blocking'), 'on_false': model('xuantie_dun')}}
+
 for item, marks in cases.items():
     d = vanilla('items/' + item)
     d['model'] = {'type': 'minecraft:select', 'property': 'minecraft:custom_model_data', 'index': 0,

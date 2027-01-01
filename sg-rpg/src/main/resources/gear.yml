@@ -127,6 +127,7 @@ looks:
   shuangmo_gao: "sg:shuangmo_gao"
   famu_fu: "sg:famu_fu"
   kaishan_gao: "sg:kaishan_gao"
+  xuantie_dun: "sg:xuantie_dun"
 
 # 装备。slot：SWORD / BOW / CROSSBOW / SPEAR / MACE / TRIDENT / HELMET / CHESTPLATE / LEGGINGS / BOOTS。
 # upgrade-from：要交上来的上一档装备 id（附魔保留）。cost：材料内部名: 数量（minecraft:xxx 表示原版物品，分解不返）。
