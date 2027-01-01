@@ -19,6 +19,7 @@ include(
     "sg-lingdi",
     "sg-log",
     "sg-mini",
+    "sg-network",
     "sg-pve",
     "sg-qiugou",
     "sg-quest",

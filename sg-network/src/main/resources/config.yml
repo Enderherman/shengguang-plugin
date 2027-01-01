@@ -1,0 +1,31 @@
+# 改完配置重启生效。关闭字节监控时完全不接入 Netty。
+enabled: true
+bytes: true
+# /sgnet packets start 只在这段时间内统计出站包的数量。
+packet-seconds: 30
+
+view:
+  # off 只监控，shadow 只给建议，apply 实际限制。仅管下方列出的世界。
+  # apply 要求没有其他插件设置个人发送视距，恢复时用 -1 交还 Paper。
+  mode: shadow
+  worlds:
+    shuaguai: 6
+    shenyuan: 5
+  # 默认只用世界上限。启用后仅持续高速跑图、发送量大且延迟相对平时升高时再降。
+  adaptive: false
+  minimum: 4
+  max-drop: 2
+  grace-seconds: 15
+  pressure-seconds: 10
+  cooldown-seconds: 30
+  recovery-seconds: 60
+  blocks-per-second: 12
+  chunks-per-second: 20
+  extra-ping-ms: 80
+  max-mspt: 45
+  # 仅 adaptive 开启时使用。按平滑速度、前瞻时间和 Ping 保护高速移动的可见半径。
+  # 0 关闭前瞻。只阻止继续降级，不提高世界上限，也不预加载区块。
+  lookahead-ms: 600
+  # 0 关闭共享预算。按本 Paper 后端实测值填 Mbps，不要填穿透限速。
+  # 总发送超预算时，仅将超人均份额且持续高速发区块的连接视为有压力。
+  backend-budget-mbps: 0

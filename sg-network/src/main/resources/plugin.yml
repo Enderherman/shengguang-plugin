@@ -1,0 +1,13 @@
+name: SG-Network
+version: '${version}'
+api-version: '${apiVersion}'
+main: pw.mc1800.sg.network.NetworkPlugin
+commands:
+  sgnet:
+    description: 查看后端网络、区块发送和视距建议
+    permission: sgnetwork.admin
+    usage: /sgnet [world|player <玩家>|diagnose|packets [start|stop]]
+permissions:
+  sgnetwork.admin:
+    description: 查看网络统计和启动短时分类
+    default: op
