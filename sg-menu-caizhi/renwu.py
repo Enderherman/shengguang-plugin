@@ -12,7 +12,7 @@ BUTTONS = {'jindu': (0, 'jindu', '进度', 'hui'), 'biaoti': (4, 'renwu', '任�
            'ch_jineng': (22, 'jineng', '绝技', 'jinrong'), 'ch_mingshi': (23, 'mingshi', '名士', 'jinrong'),
            'daily': (28, 'qiandao', '每日', 'gongneng'), 'city': (29, 'zhucheng', '全城', 'gongneng'), 'weekly': (30, 'xiangzi', '每周', 'gongneng'),
            'bounty': (37, 'yuanzheng', '远征', 'cheng'), 'contest': (38, 'pingxuan', '评选', 'cheng'), 'link_yewai': (39, 'yunshi', '奇遇', 'cheng'),
-           'fishing': (40, 'yu', '钓鱼', 'cheng'), 'link_nongshu': (41, 'nongshu', '农书', 'cheng'), 'treasure': (42, 'cangbao', '藏宝图', 'cheng'),
+           'fishing': (40, 'yu', '钓鱼', 'cheng'), 'link_nongshu': (41, 'nongshu', '农书', 'cheng'), 'treasure': (42, 'cangbao', '藏宝图', 'cheng'), 'link_shangdui': (43, 'chuan', '商队', 'cheng'), 'link_laike': (44, 'keren', '来客', 'cheng'),
            'menu': (45, 'fanhui', '返回', 'gongneng'), 'all': (49, 'lingqu0', '领取', 'hui'), 'close': (53, 'guanbi', '关闭', 'hong')}
 
 
