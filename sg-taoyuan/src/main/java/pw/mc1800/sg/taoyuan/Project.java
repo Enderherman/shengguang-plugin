@@ -187,8 +187,9 @@ final class Project {
         return (ids.isEmpty() ? 0 : sum / ids.size()) + state.getDouble("phase." + ph + ".makeup." + who);
     }
 
+    /** 加盖的房子写了 free: true，就谁都能用，不看交了多少。 */
     boolean enough(String id, UUID who) {
-        return share(id, who) >= minShare() - 1e-9;
+        return plugin.getConfig().getBoolean("extras." + id + ".free", false) || share(id, who) >= minShare() - 1e-9;
     }
 
     /** 楼盖好了，而且这个人交够了。 */
