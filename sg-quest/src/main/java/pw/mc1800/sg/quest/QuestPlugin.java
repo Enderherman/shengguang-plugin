@@ -857,6 +857,7 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
         h.inv = inv;
         Map<Integer, RowStyle> rows = rowStyles();
         Material side = chapterPane(c, rows);
+        Map<Integer, Character> pl = new java.util.HashMap<>();
         fillBack(inv);
         for (int r = 1; r <= 4; r++) {
             inv.setItem(r * 9, pane(side));
@@ -877,7 +878,10 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
                 lore.add(Text.c(""));
                 String lock = chapterLock(c, d);
                 lore.add(Text.c("&c✖ 未解锁：" + (lock != null ? lock : "先完成上一个任务")));
-                inv.setItem(slot, Text.iconC(lockedIcon, "&8" + strip(q.name), lore, false));
+                ItemStack lk = Text.iconC(lockedIcon, "&8" + strip(q.name), lore, false);
+                Look.tile(lk, "锁");
+                inv.setItem(slot, lk);
+                pl.put(slot, 's');
                 continue;
             }
             lore.add(Text.c(""));
@@ -892,6 +896,7 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
                 lore.addAll(q.reward.lines);
             }
             lore.add(Text.c(""));
+            pl.put(slot, 'w');
             switch (st) {
                 case DONE -> lore.add(Text.c("&a✔ 已完成"));
                 case COOLDOWN -> lore.add(Text.c("&7已完成，" + Text.dur((long) (q.cooldownHours * 3600_000L)
@@ -902,6 +907,7 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
                         ok &= cd.met(this, p, d);
                     }
                     lore.add(Text.c(ok ? "&a&l点击领取奖励！" : "&e还没做到，加油"));
+                    pl.put(slot, ok ? 'l' : 'z');
                     if (q.conds.stream().anyMatch(x -> x.take)) {
                         lore.add(Text.c("&7（领取时会收走上面要求的物品）"));
                     }
@@ -957,12 +963,21 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
             }
             inv.setItem(4, Text.iconC(Material.CHEST, "&6&l章节奖励", lore, claimable));
             h.slots.put(4, "cr:" + c.id);
+            if (claimable) {
+                pl.put(4, 'l');
+            } else if (n > 0 && done == n) {
+                pl.put(4, 'w');
+            }
         }
         // 右上：章节说明
         inv.setItem(8, Text.icon(c.icon, c.name, c.desc, false));
         claimAllButton(p, inv, h);
         bottomBar(inv, h, "&f&l返回任务总览", "main");
-        p.openInventory(inv);
+        if (Look.on()) {
+            Look.mark(inv.getItem(8), "ch_" + c.id, "", false);
+            Look.mark(inv.getItem(CLAIM_ALL), "all", readyCount(p) > 0 ? Look.CLAIM : "", false);
+        }
+        p.openInventory(Look.dress(p, h, inv, "&8生存任务 · " + strip(c.name), "rz_zhang", pl));
     }
 
     /** 主菜单用：现在该做的主线任务，如「第一章 · 安家落户 3/14：村塾报到」。 */

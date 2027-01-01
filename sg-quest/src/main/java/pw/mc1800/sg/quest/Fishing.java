@@ -534,7 +534,7 @@ final class Fishing implements Listener {
         h.slots.put(18, "main");
         inv.setItem(26, Text.icon(Material.BARRIER, "&c&l关闭", List.of(), false));
         h.slots.put(26, "close");
-        p.openInventory(inv);
+        p.openInventory(Look.dress(p, h, inv, "钓鱼大赛", "rz_diaoyu", Map.of()));
     }
 
     private static String zh(String mat) {

@@ -1,8 +1,8 @@
 // SG-Quest：生存一区任务树 + 远征悬赏 + 每周地皮评选 + 每日钓鱼大赛。数据存插件目录 yml，不连数据库
-version = "1.8.3"
+version = "1.8.4"
 
 // yml 存档的安全读写，和别的插件共用一份源码，编进各自的 jar
-sourceSets.main { java.srcDir("../shared/yaml/src") }
+sourceSets.main { java.srcDirs("../shared/yaml/src", "../shared/look/src") }
 
 repositories {
     maven("https://repo1.maven.org/maven2/")

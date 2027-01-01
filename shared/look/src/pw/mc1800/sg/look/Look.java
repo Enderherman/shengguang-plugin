@@ -73,8 +73,8 @@ public final class Look {
         }
     }
 
-    static String key(String name) {
-        String s = name.replaceFirst("^[✔✘ ]+", "").strip();
+    private static String key(String name) {
+        String s = name.replaceFirst("^[✔✘▶★ ]+", "").strip();
         return s.startsWith("一键：") ? s : s.split("[ ：]", 2)[0];
     }
 

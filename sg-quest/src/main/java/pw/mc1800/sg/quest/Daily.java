@@ -893,6 +893,7 @@ final class Daily implements Listener {
                 "&f要交东西的要自己点，换新前没交就作废",
                 "&f不想做的，&e右键&f换一个（还能换 &e" + Math.max(0, limit - b.rerolls) + " &f次）",
                 "", "&f换新还要 &e" + Text.dur(left(kind))), false));
+        Map<Integer, Character> plates = new HashMap<>();
         int[] at = b.entries.size() <= 4 ? FOUR : SIX;
         for (int i = 0; i < b.entries.size() && i < at.length; i++) {
             Entry e = b.entries.get(i);
@@ -900,12 +901,21 @@ final class Daily implements Listener {
             if (t != null) {
                 inv.setItem(at[i], icon(p, t, e, b.rerolls < limit));
                 h.slots.put(at[i], "d:" + e.id);
+                char st = e.claimed ? 'w' : e.done || progress(p, t, e) >= t.goal ? 'l' : 'z';
+                plates.put(at[i], st);
+                plates.put(at[i] + 9, Character.toUpperCase(st));
             }
         }
         if (day) {
             Task c = cityTask();
             if (c != null) {
                 inv.setItem(29, cityIcon(p, c));
+                if (Look.on()) {
+                    Look.mark(inv.getItem(29), "city", cityDone() ? Look.DONE : "", false);
+                }
+            }
+            if (!b.chest && !b.entries.isEmpty() && b.entries.stream().allMatch(e -> e.claimed)) {
+                plates.put(31, 'l');
             }
             inv.setItem(31, chestIcon(b));
             h.slots.put(31, "chest");
@@ -919,7 +929,7 @@ final class Daily implements Listener {
         h.slots.put(40, day ? "weekly" : "daily");
         inv.setItem(44, Text.icon(Material.BARRIER, "&c&l关闭", List.of(), false));
         h.slots.put(44, "close");
-        p.openInventory(inv);
+        p.openInventory(Look.dress(p, h, inv, day ? "每日委托" : "每周大单", day ? "rz_meiri" : "rz_meizhou", plates));
     }
 
     private ItemStack icon(Player p, Task t, Entry e, boolean canReroll) {

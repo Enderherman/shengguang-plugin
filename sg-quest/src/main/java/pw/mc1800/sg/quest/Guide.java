@@ -319,7 +319,10 @@ final class Guide {
         }
         inv.setItem(SIZE - 1, Text.icon(Material.BARRIER, "&c&l关闭", List.of("&7随时输入 /xinshou 再打开"), false));
         h.slots.put(SIZE - 1, "close");
-        p.openInventory(inv);
+        if (Look.on()) {
+            Look.mark(inv.getItem(STEP - 2), "ch_" + ch.id, "", false);
+        }
+        p.openInventory(Look.dress(p, h, inv, cfg().getString("title", "&8新手上路"), "rz_xinshou", q == null ? Map.of() : Map.of(STEP, met(p, q, d) ? 'l' : 'z')));
     }
 
     void click(Player p, String act) {

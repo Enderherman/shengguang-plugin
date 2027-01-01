@@ -877,7 +877,7 @@ final class BuildContest implements Listener {
         h.slots.put(45, "main");
         inv.setItem(53, Text.icon(Material.BARRIER, "&c&l关闭", List.of(), false));
         h.slots.put(53, "close");
-        p.openInventory(inv);
+        p.openInventory(Look.dress(p, h, inv, "每周地皮评选", "rz_pingxuan", Map.of()));
     }
 
     private ItemStack myPlot(Player p) {

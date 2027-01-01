@@ -963,9 +963,9 @@ final class Treasure implements Listener {
         for (int i = 0; i < 4; i++) {
             all &= n[i] > 0;
             spare += Math.max(0, n[i] - 1);
-            inv.setItem(at[i], n[i] > 0
+            inv.setItem(at[i], Look.tile(n[i] > 0
                     ? Text.icon(Material.GLOBE_BANNER_PATTERN, "&e残片 · " + SIDES[i], List.of("&f背包里有 &a" + n[i] + " &f张"), true)
-                    : Text.icon(Material.GRAY_DYE, "&7残片 · " + SIDES[i], List.of("&c还没有"), false));
+                    : Text.icon(Material.GRAY_DYE, "&7残片 · " + SIDES[i], List.of("&c还没有"), false), "残片" + SIDES[i]));
         }
         inv.setItem(22, Text.icon(all ? Material.FILLED_MAP : Material.MAP, all ? "&a&l拼成藏宝图" : "&7还拼不起来",
                 all ? List.of("&f四张各用掉一张", "&f可能拼出普通、稀有或传说藏宝图", "", "&e▶ 点击拼图") : List.of("&f东、南、西、北各要一张"), all));
@@ -997,7 +997,7 @@ final class Treasure implements Listener {
         h.slots.put(36, "main");
         inv.setItem(44, Text.icon(Material.BARRIER, "&c&l关闭", List.of(), false));
         h.slots.put(44, "close");
-        p.openInventory(inv);
+        p.openInventory(Look.dress(p, h, inv, "藏宝图", "rz_cangbao", Map.of()));
     }
 
     void click(Player p, String act) {
