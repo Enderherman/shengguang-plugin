@@ -30,6 +30,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import pw.mc1800.sg.look.Look;
 
 /**
  * 神器登记表（plugins/SG-RPG/shenqi-data.yml）：每件神器一个编号，记主人、状态。
@@ -197,6 +198,7 @@ final class ShenqiStore implements Listener {
     // ---------- 找回界面 ----------
 
     private static final class RecoverHolder implements InventoryHolder {
+        int back;   // 从哪一页点进来的，返回时回那一页
         Inventory inv;
         final Map<Integer, Rec> slots = new HashMap<>();
 
@@ -206,10 +208,11 @@ final class ShenqiStore implements Listener {
         }
     }
 
-    void openRecover(Player p) {
+    void openRecover(Player p, int back) {
         GearCatalog cat = plugin.gear();
         RecoverHolder h = new RecoverHolder();
-        h.inv = Bukkit.createInventory(h, 27, GearItems.c("&8找回神器"));
+        h.back = back;
+        h.inv = Bukkit.createInventory(h, 27, Look.title(GearItems.c("&8找回神器"), "bs_xuan"));
         int slot = 10;
         for (Rec r : recs.values()) {
             if (!r.owner().equals(p.getUniqueId()) || !"ok".equals(r.status()) || slot > 16) {
@@ -231,7 +234,7 @@ final class ShenqiStore implements Listener {
             slot++;
         }
         if (h.slots.isEmpty()) {
-            h.inv.setItem(13, ExchangeMenu.icon(Material.BARRIER, "&7你名下没有神器", List.of("&7在兑换商店「神器」页购买")));
+            h.inv.setItem(13, ExchangeMenu.icon(Material.BARRIER, "&7你名下没有神器", List.of("&7在兑换商店的「工具」「道具」页购买")));
         }
         h.inv.setItem(22, ExchangeMenu.icon(Material.ARROW, "&e返回", List.of()));
         ItemStack pane = ExchangeMenu.icon(Material.GRAY_STAINED_GLASS_PANE, " ", List.of());
@@ -240,6 +243,7 @@ final class ShenqiStore implements Listener {
                 h.inv.setItem(i, pane);
             }
         }
+        Look.auto(p, h.inv);
         p.openInventory(h.inv);
     }
 
@@ -257,7 +261,7 @@ final class ShenqiStore implements Listener {
         e.setCancelled(true);
         int s = e.getRawSlot();
         if (s == 22) {
-            Bukkit.getScheduler().runTask(plugin, () -> p.performCommand("dh shenqi"));
+            Bukkit.getScheduler().runTask(plugin, () -> plugin.exchange().open(p, h.back));
             return;
         }
         Rec r = h.slots.get(s);
@@ -265,7 +269,7 @@ final class ShenqiStore implements Listener {
             return;
         }
         recover(p, r);
-        Bukkit.getScheduler().runTask(plugin, () -> openRecover(p));
+        Bukkit.getScheduler().runTask(plugin, () -> openRecover(p, h.back));
     }
 
     @EventHandler

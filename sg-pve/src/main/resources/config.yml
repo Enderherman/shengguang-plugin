@@ -8,6 +8,9 @@ tower-contain:
   enabled: true
   # 走出房门被放回时，回复已损失血量的比例（0 = 不回血）
   door-heal: 0.5
+  # 只锁自己房间里的玩家；房外的玩家打了它，它才还手，持续几秒
+  target-room-only: true
+  retaliate-seconds: 5
   debug: false
 # 掉落加成只作用于这些刷怪战利品（MythicMobs 物品 ID）
 loot-items: [SG_YaChi, SG_GuPian, SG_XianNang, SG_HuoYaoHe, SG_HuiJi, SG_WangGuan, SG_CanRen, SG_YuJin, SG_YaoZha, SG_HuiZhang, SG_HuiJi_JJ, SG_ShenYuanHe]
@@ -31,7 +34,8 @@ tower:
 # ---------- A 连杀 ----------
 streak:
   enabled: true
-  timeout-seconds: 8
+  # 两次击杀最多隔多少秒；换层换房间不断，倒下、出塔、下线会断
+  timeout-seconds: 60
   # 达到 min 连杀后：每个刷怪战利品有 loot-chance 的概率多掉 1 个
   tiers:
     - { min: 10, loot-chance: 0.05 }
@@ -75,7 +79,8 @@ events:
   # 在线人数达到这个数才触发
   min-online: 1
   types:
-    xueyue: { name: "&c&l血月", desc: "怪物伤害 ×2.5，刷怪战利品掉率 ×2", weight: 1, damage-mult: 2.5, loot-mult: 2 }
+    # extra-items：不在 loot-items 里、但血月也翻倍的稀有材料，连杀和词缀怪不多给
+    xueyue: { name: "&c&l血月", desc: "怪物伤害 ×2.5，刷怪战利品掉率 ×2", weight: 1, damage-mult: 2.5, loot-mult: 2, extra-items: [SG_WangZheJingHua, SG_ShengXin] }
     gebulin: { name: "&6&l宝藏哥布林", desc: "{floor}F {room}房出现宝藏哥布林，30 秒内打死掉一大堆战利品", weight: 1, seconds: 30, health-base: 5, health-per-floor: 25 }
     ruqin: { name: "&5&l精英入侵", desc: "{floor}F {room}房同时出现 3 只精英", weight: 1, count: 3 }
     kuangchao: { name: "&e&l狂潮", desc: "塔里所有刷怪点刷新快一倍", weight: 1, cooldown-mult: 0.5 }
@@ -212,7 +217,7 @@ codex:
         SG_T2_Boss_MuChao: { name: "&4&l剧毒母巢", hp: 1500, damage: 8, drops: "尸王王冠碎片、精英徽记" }
         SG_T4_Boss_RongYu: { name: "&6&l熔狱之主", hp: 3000, damage: 14, drops: "进阶徽记 ×4、熔火余烬、掠夺者徽章" }
         SG_T6_Boss_ShenYuan: { name: "&5&l深渊领主", hp: 4000, damage: 16, drops: "深渊之核 3~5、进阶徽记" }
-        SG_T8_Boss_WangZuo: { name: "&6&l王座之主", hp: 6000, damage: 24, drops: "深渊之核 6~10、王者精华" }
+        SG_T8_Boss_WangZuo: { name: "&6&l王座之主", hp: 6000, damage: 24, drops: "深渊之核 6~10、王者之核" }
         SG_World_DuoLuo: { name: "&6&l堕落圣骑士（世界BOSS）", hp: 10000, damage: 15, drops: "按伤害排名发金币和深渊之核" }
 
 messages:
@@ -221,3 +226,7 @@ messages:
   codex-group: "&6&l[图鉴] &e{player} &f集齐了 {group}&f！"
   bounty-done: "&6[悬赏] &f任务完成：&e{task}&f，输入 &e/xs &f领奖"
   bounty-claim: "&6[悬赏] &f领取了 &e{task} &f的奖励"
+
+# 专属外观：要配合服务器材质包（shengguang-caizhi-10 起）才开
+gui:
+  look: false

@@ -22,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import pw.mc1800.sg.look.Look;
 
 /** B 刷怪悬赏板 /xs：每天随机日常，每周一个周常。 */
 final class BountyManager implements Listener {
@@ -84,6 +85,8 @@ final class BountyManager implements Listener {
     private final Map<UUID, State> states = new HashMap<>();
     private boolean enabled;
     private int dailyCount;
+    /** 军衔到这一级就满了，经验没用，改成徽记翻倍；0 = 不管 */
+    private int maxRank;
 
     BountyManager(PvePlugin plugin) {
         this.plugin = plugin;
@@ -93,6 +96,7 @@ final class BountyManager implements Listener {
         var c = plugin.getConfig();
         enabled = c.getBoolean("bounty.enabled", true);
         dailyCount = Math.min(DAILY_SLOTS.length, c.getInt("bounty.daily-count", 3));
+        maxRank = c.getInt("bounty.max-rank-level", 0);
         daily.clear();
         weekly.clear();
         readPool(c.getMapList("bounty.daily"), daily);
@@ -234,6 +238,20 @@ final class BountyManager implements Listener {
         return out;
     }
 
+    private boolean rankFull(Player p) {
+        return maxRank > 0 && plugin.rankLevel(p) >= maxRank;
+    }
+
+    /** "SG_HuiJi 1" 变 "SG_HuiJi 2"。 */
+    static List<String> doubled(List<String> items) {
+        List<String> out = new ArrayList<>();
+        for (String it : items) {
+            String[] a = it.trim().split("\\s+");
+            out.add(a[0] + " " + (a.length > 1 ? Integer.parseInt(a[1]) * 2 : 2));
+        }
+        return out;
+    }
+
     private Task def(Slot s, boolean weeklySlot) {
         return (weeklySlot ? weekly : daily).get(s.id);
     }
@@ -297,7 +315,7 @@ final class BountyManager implements Listener {
         }
         State st = state(p);
         Holder h = new Holder(p.getUniqueId());
-        Inventory inv = Bukkit.createInventory(h, 36, PvePlugin.c("&8刷怪悬赏板 · 每天 0 点刷新"));
+        Inventory inv = Bukkit.createInventory(h, 36, Look.title(PvePlugin.c("&8刷怪悬赏板 · 每天 0 点刷新"), "xs"));
         h.inv = inv;
         ItemStack bg = item(Material.GRAY_STAINED_GLASS_PANE, "&r", List.of());
         for (int i = 0; i < 36; i++) {
@@ -306,16 +324,17 @@ final class BountyManager implements Listener {
         inv.setItem(4, item(Material.OAK_SIGN, "&6&l刷怪悬赏板", List.of("&f每天随机 " + dailyCount + " 个日常，每周 1 个周常",
                 "&f按你能进的最高层出任务", "&e完成后点击领奖")));
         for (int i = 0; i < st.daily.size() && i < DAILY_SLOTS.length; i++) {
-            inv.setItem(DAILY_SLOTS[i], taskItem(st.daily.get(i), def(st.daily.get(i), false), "&a日常"));
+            inv.setItem(DAILY_SLOTS[i], taskItem(st.daily.get(i), def(st.daily.get(i), false), "&a日常", rankFull(p)));
         }
         if (st.weekly != null) {
-            inv.setItem(WEEKLY_SLOT, taskItem(st.weekly, def(st.weekly, true), "&d&l周常"));
+            inv.setItem(WEEKLY_SLOT, taskItem(st.weekly, def(st.weekly, true), "&d&l周常", rankFull(p)));
         }
         inv.setItem(35, item(Material.BARRIER, "&c关闭", List.of()));
+        Look.auto(p, inv);
         p.openInventory(inv);
     }
 
-    private ItemStack taskItem(Slot s, Task t, String kind) {
+    private ItemStack taskItem(Slot s, Task t, String kind, boolean rankFull) {
         if (t == null) {
             return item(Material.PAPER, "&7（任务已从配置里删掉）", List.of());
         }
@@ -324,21 +343,29 @@ final class BountyManager implements Listener {
         List<String> lore = new ArrayList<>();
         lore.add(kind);
         lore.add("&f进度：&e" + Math.min(s.progress, t.amount()) + "&7/&e" + t.amount());
+        if (t.type().equals("streak")) {
+            lore.addAll(plugin.streak.rules());
+        }
         lore.add("");
         lore.add("&6奖励：");
         if (t.gold() > 0) {
             lore.add("&f· 金币 &6" + (long) t.gold());
         }
-        if (t.rankExp() > 0) {
+        // 满级的人拿不到军衔经验，任务有徽记的就翻倍
+        boolean swap = rankFull && !t.items().isEmpty();
+        if (t.rankExp() > 0 && !swap) {
             lore.add("&f· 军衔经验 &a" + t.rankExp());
         }
-        for (String it : t.items()) {
+        for (String it : swap ? doubled(t.items()) : t.items()) {
             String[] p = it.split("\\s+");
             lore.add("&f· " + CodexManager.itemName(p[0]) + " &7×" + (p.length > 1 ? p[1] : "1"));
         }
+        if (swap) {
+            lore.add("&7你的军衔已满级，军衔经验换成了双倍材料");
+        }
         lore.add("");
         lore.add(s.claimed ? "&a已领取" : done ? "&e&l点击领取奖励" : "&7还没完成");
-        return item(m, (s.claimed ? "&a" : "&e") + t.name(), lore);
+        return Look.mark(item(m, (s.claimed ? "&a" : "&e") + t.name(), lore), s.claimed ? "领过" : done ? "领奖" : "在打");
     }
 
     static ItemStack item(Material m, String name, List<String> lore) {
@@ -387,8 +414,12 @@ final class BountyManager implements Listener {
         if (!plugin.giveGold(p, t.gold())) {
             plugin.getLogger().warning("给 " + p.getName() + " 发悬赏金币失败（Vault 经济没连上？）");
         }
-        plugin.giveRankExp(p, t.rankExp());
-        plugin.giveItems(p, t.items());
+        if (rankFull(p) && !t.items().isEmpty()) {
+            plugin.giveItems(p, doubled(t.items()));
+        } else {
+            plugin.giveRankExp(p, t.rankExp());
+            plugin.giveItems(p, t.items());
+        }
         p.sendMessage(PvePlugin.c(plugin.message("bounty-claim").replace("{task}", t.name())));
         open(p);
     }

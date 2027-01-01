@@ -219,6 +219,8 @@ final class Daily implements Listener {
     private final Map<String, Map<String, Task>> pools = new HashMap<>();
     private final Map<String, String> levelNames = new HashMap<>();
     private final Map<String, Reward> levelRewards = new HashMap<>();
+    /** 开幸运箱时抽奖之外必得的一份（daily.chest-bonus），没写就是空的。 */
+    private Reward chestBonus = new Reward(null);
     private final List<Prize> chest = new ArrayList<>();
     private boolean on;
 
@@ -255,6 +257,7 @@ final class Daily implements Listener {
             m.forEach((k, v) -> y.set(String.valueOf(k), v));
             chest.add(new Prize(Math.max(1, y.getInt("weight", 1)), y.getString("name", "奖品"), new Reward(y), y.getBoolean("broadcast")));
         }
+        chestBonus = new Reward(cfg.getConfigurationSection("daily.chest-bonus"));
         on = !pools.get(DAY).isEmpty();
         if (!on) {
             pl.getLogger().warning("daily.yml 没有可用的委托，每日委托关闭");
@@ -386,6 +389,9 @@ final class Daily implements Listener {
             }
             roll(p, kind, b, now);
             d.dirty = true;
+            if (!first) {
+                d.save(pl.dataDir);   // 补发过的马上存盘，免得崩服后再补一遍
+            }
             if (kind.equals(DAY)) {
                 announce(p, b);
             }
@@ -393,7 +399,10 @@ final class Daily implements Listener {
         return b;
     }
 
-    /** 上一期做完了忘记领的，换期时自动发。 */
+    /**
+     * 上一期做完了忘记领的，换期时自动发；每日委托也照样算进连续天数，全做完没开的幸运箱帮忙开掉。
+     * 这时 b.period 还是上一期，所以隔几天才上线也是按做完的那天算。
+     */
     private void payLeftover(Player p, String kind, Board b) {
         for (Entry e : b.entries) {
             Task t = task(kind, e);
@@ -404,6 +413,13 @@ final class Daily implements Listener {
                     GuildHook.activity(p, "weituo", 1);
                 }
                 p.sendMessage(Text.c("&a上次的委托「&e" + t.name + "&a」做完没领，奖励补给你了。"));
+            }
+        }
+        if (kind.equals(DAY)) {
+            streak(p, b);
+            if (chestReady(b)) {
+                p.sendMessage(Text.c("&a上次的幸运箱忘了开，帮你打开了。"));
+                giveChest(p, b);
             }
         }
     }
@@ -823,7 +839,7 @@ final class Daily implements Listener {
         put(inv, slots, cfg.getInt("daily.slot", 30), Text.icon(Material.CLOCK, "&2&l每日委托", lore, b.entries.stream().anyMatch(e -> e.done && !e.claimed)), "daily");
         Task c = cityTask();
         if (c != null) {
-            put(inv, slots, cfg.getInt("city.slot", 31), cityIcon(p, c), "daily");
+            put(inv, slots, cfg.getInt("city.slot", 31), cityIcon(p, c), "city");
         }
         if (!pools.get(WEEK).isEmpty()) {
             put(inv, slots, cfg.getInt("weekly.slot", 32), Text.icon(Material.CHEST_MINECART, "&3&l每周大单", List.of(
@@ -873,9 +889,11 @@ final class Daily implements Listener {
         int limit = cfg.getInt(kind + ".reroll", 2);
         inv.setItem(4, Text.icon(day ? Material.CLOCK : Material.CHEST_MINECART, day ? "&2&l今天的委托" : "&3&l这周的大单", List.of(
                 "&f进度从接到的时候开始数",
-                "&f做完点一下领奖，忘了领下次自动补",
+                "&f做完点一下领奖，忘了领换新后自动补",
+                "&f要交东西的要自己点，换新前没交就作废",
                 "&f不想做的，&e右键&f换一个（还能换 &e" + Math.max(0, limit - b.rerolls) + " &f次）",
                 "", "&f换新还要 &e" + Text.dur(left(kind))), false));
+        Map<Integer, Character> plates = new HashMap<>();
         int[] at = b.entries.size() <= 4 ? FOUR : SIX;
         for (int i = 0; i < b.entries.size() && i < at.length; i++) {
             Entry e = b.entries.get(i);
@@ -883,12 +901,21 @@ final class Daily implements Listener {
             if (t != null) {
                 inv.setItem(at[i], icon(p, t, e, b.rerolls < limit));
                 h.slots.put(at[i], "d:" + e.id);
+                char st = e.claimed ? 'w' : e.done || progress(p, t, e) >= t.goal ? 'l' : 'z';
+                plates.put(at[i], st);
+                plates.put(at[i] + 9, Character.toUpperCase(st));
             }
         }
         if (day) {
             Task c = cityTask();
             if (c != null) {
                 inv.setItem(29, cityIcon(p, c));
+                if (Look.on()) {
+                    Look.mark(inv.getItem(29), "city", cityDone() ? Look.DONE : "", false);
+                }
+            }
+            if (!b.chest && !b.entries.isEmpty() && b.entries.stream().allMatch(e -> e.claimed)) {
+                plates.put(31, 'l');
             }
             inv.setItem(31, chestIcon(b));
             h.slots.put(31, "chest");
@@ -902,7 +929,7 @@ final class Daily implements Listener {
         h.slots.put(40, day ? "weekly" : "daily");
         inv.setItem(44, Text.icon(Material.BARRIER, "&c&l关闭", List.of(), false));
         h.slots.put(44, "close");
-        p.openInventory(inv);
+        p.openInventory(Look.dress(p, h, inv, day ? "每日委托" : "每周大单", day ? "rz_meiri" : "rz_meizhou", plates));
     }
 
     private ItemStack icon(Player p, Task t, Entry e, boolean canReroll) {
@@ -973,9 +1000,15 @@ final class Daily implements Listener {
 
     private ItemStack chestIcon(Board b) {
         long done = b.entries.stream().filter(e -> e.claimed).count();
-        List<String> lore = new ArrayList<>(List.of("&f今天的委托全部做完就能开", "&f可能开出：", ""));
+        List<String> lore = new ArrayList<>(List.of("&f今天的委托全部做完、领完就能开", "&f忘了开，换新后自动帮你开", "", "&f可能开出："));
         for (Prize z : chest) {
             lore.add("&7 · " + z.name);
+        }
+        if (cfg.isConfigurationSection("daily.chest-bonus")) {
+            lore.add("&f另外必得：");
+            for (String t : cfg.getStringList("daily.chest-bonus.text")) {
+                lore.add("&7 · " + t);
+            }
         }
         lore.add("");
         if (b.chest) {
@@ -992,7 +1025,7 @@ final class Daily implements Listener {
         int need = cfg.getInt("daily.streak.need", 4);
         long day = period(DAY);
         int s = b.streakDay >= day - 1 ? b.streak : 0;
-        List<String> lore = new ArrayList<>(List.of("&f一天做完 &e" + need + " &f个委托算一天", "&f断一天从头来", ""));
+        List<String> lore = new ArrayList<>(List.of("&f一天做完 &e" + need + " &f个委托算一天", "&f做完忘了领也算，断一天从头来", "&f要交东西的，换新前交掉才算", ""));
         ConfigurationSection rs = cfg.getConfigurationSection("daily.streak.rewards");
         int cycle = cycle(rs);
         int in = s == 0 ? 0 : (s - 1) % cycle + 1;
@@ -1053,6 +1086,47 @@ final class Daily implements Listener {
     private static void bad(Player p, String s) {
         p.sendMessage(Text.c(s));
         p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.8f);
+    }
+
+    /** 做完了、不用交物品、还没领的委托。 */
+    private boolean ready(Player p, String kind, Entry e) {
+        Task t = task(kind, e);
+        return t != null && !t.item && !e.claimed && (e.done || progress(p, t, e) >= t.goal);
+    }
+
+    /** 总界面上这个按钮的状态：有奖励能领、全做完、都不是。 */
+    String look(Player p, String act) {
+        if (act.equals("city")) {
+            return cityDone() ? Look.DONE : "";
+        }
+        List<Entry> es = board(p, act).entries;
+        if (es.stream().anyMatch(e -> ready(p, act, e))) {
+            return Look.CLAIM;
+        }
+        return !es.isEmpty() && es.stream().allMatch(e -> e.claimed) ? Look.DONE : "";
+    }
+
+    int claimable(Player p) {
+        int n = 0;
+        for (String kind : new String[]{DAY, WEEK}) {
+            n += (int) board(p, kind).entries.stream().filter(e -> ready(p, kind, e)).count();
+        }
+        return n;
+    }
+
+    /** 一键领取里委托的部分；背包满了就停。返回领了几个。 */
+    int claimAll(Player p) {
+        int n = 0;
+        for (String kind : new String[]{DAY, WEEK}) {
+            Board b = board(p, kind);
+            for (Entry e : List.copyOf(b.entries)) {
+                if (!QuestPlugin.bagFull(p) && ready(p, kind, e)) {
+                    claim(p, kind, b, task(kind, e), e);
+                    n++;
+                }
+            }
+        }
+        return n;
     }
 
     private void claim(Player p, String kind, Board b, Task t, Entry e) {
@@ -1120,10 +1194,20 @@ final class Daily implements Listener {
 
     private void openChest(Player p) {
         Board b = board(p, DAY);
-        if (b.chest || b.entries.isEmpty() || b.entries.stream().anyMatch(e -> !e.claimed) || chest.isEmpty()) {
+        if (!chestReady(b)) {
             bad(p, b.chest ? "&7今天开过了，明天再来" : "&e先把今天的委托都做完");
             return;
         }
+        giveChest(p, b);
+        pl.data(p).save(pl.dataDir);
+    }
+
+    /** 全部委托都领了、箱子还没开。 */
+    private boolean chestReady(Board b) {
+        return !b.chest && !b.entries.isEmpty() && b.entries.stream().allMatch(e -> e.claimed) && !chest.isEmpty();
+    }
+
+    private void giveChest(Player p, Board b) {
         b.chest = true;
         pl.data(p).dirty = true;
         int sum = chest.stream().mapToInt(Prize::weight).sum();
@@ -1137,11 +1221,11 @@ final class Daily implements Listener {
             }
         }
         got.reward.give(pl, p);
-        pl.data(p).save(pl.dataDir);
+        chestBonus.give(pl, p);
         p.sendMessage(Text.c("&d幸运箱开出了 " + got.name + "&d！"));
         p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
         if (got.broadcast) {
-            QuestPlugin.broadcast("&d[幸运箱] &e" + p.getName() + " &f做完今天全部委托，开出了 " + got.name + "&f！");
+            QuestPlugin.broadcast("&d[幸运箱] &e" + p.getName() + " &f做完一天的全部委托，开出了 " + got.name + "&f！");
         }
     }
 

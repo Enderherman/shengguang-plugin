@@ -16,6 +16,7 @@ import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import pw.mc1800.sg.look.Look;
 import pw.mc1800.sg.guild.model.Guild;
 import pw.mc1800.sg.guild.model.Member;
 
@@ -50,7 +51,7 @@ final class GuildInfoGui implements Listener {
 
     private Holder frame(String title) {
         Holder h = new Holder();
-        h.inv = Bukkit.createInventory(h, 45, Component.text(title));
+        h.inv = Bukkit.createInventory(h, 45, Look.title(Component.text(title), "gh_xiao"));
         ItemStack pane = item(Material.GRAY_STAINED_GLASS_PANE, Component.text(" "), List.of(), false);
         for (int i = 0; i < 45; i++) {
             h.inv.setItem(i, pane);
@@ -111,6 +112,7 @@ final class GuildInfoGui implements Listener {
                 text("点击查看", NamedTextColor.YELLOW)), false));
         h.clicks.put(21, this::openWeekly);
         banquetButton(h, 23, g);
+        Look.auto(p, h.inv);
         p.openInventory(h.inv);
     }
 
@@ -254,6 +256,7 @@ final class GuildInfoGui implements Listener {
         banquetButton(h, 23, g);
         h.inv.setItem(36, item(Material.BEACON, text("公会增益", NamedTextColor.AQUA), List.of(text("点击查看", NamedTextColor.YELLOW)), false));
         h.clicks.put(36, this::openPerks);
+        Look.auto(p, h.inv);
         p.openInventory(h.inv);
     }
 

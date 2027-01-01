@@ -1,9 +1,9 @@
 // SG-PvE：刷怪塔玩法（连杀、悬赏板、随机事件、怪物词缀、图鉴、组队加成）。
 // 不改 SG-RPG：基础击杀奖励仍由 SG-RPG 发，这里只发「额外」的部分（读 SG-RPG/config.yml 的 mob-rewards 做基数）。
-version = "1.2.2"
+version = "1.4.8"
 
 // yml 存档的安全读写，和别的插件共用一份源码，编进各自的 jar
-sourceSets.main { java.srcDir("../shared/yaml/src") }
+sourceSets.main { java.srcDirs("../shared/yaml/src", "../shared/look/src") }
 
 repositories {
     maven("https://mvn.lumine.io/repository/maven-public/")

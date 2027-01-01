@@ -115,3 +115,8 @@ world-boss:
     killed: "<gold><bold>[世界BOSS]</bold></gold> <yellow>堕落圣骑士</yellow> 被击败了！<white><top></white>"
     escaped: "<gold><bold>[世界BOSS]</bold></gold> <yellow>堕落圣骑士</yellow> 没能被击败，已经离开了……"
     reward: "<gold>[世界BOSS]</gold> 你的伤害占 <white><share>%</white>：金币 <yellow>+<gold></yellow>，军衔经验 <green>+<rank_exp></green>"
+
+# ---------- 界面外观 ----------
+# /dh 的专属外观：要配合服务器材质包（shengguang-caizhi-7 起）才开
+gui:
+  look: false

@@ -1,0 +1,1 @@
+{"id":"sg-ping","name":"SG-Ping","version":"1.0.0","description":"服务器列表的在线人数算上各区 FakePresence 的名字","authors":["Enderherman"],"main":"pw.mc1800.sg.ping.PingPlugin"}

@@ -32,6 +32,8 @@ final class PData {
     int lowestY = Integer.MAX_VALUE;
     /** 进过服（新手引导只在第一次弹界面） */
     boolean seen;
+    /** 屏幕上方的新手引导：0 = 按注册天数，1 = 自己开的，-1 = 自己关了 */
+    int guideBar;
     boolean dirty;
 
     PData(UUID id) {
@@ -72,6 +74,7 @@ final class PData {
         }
         d.lowestY = y.getInt("lowest-y", Integer.MAX_VALUE);
         d.seen = y.getBoolean("seen", false);
+        d.guideBar = y.getInt("guide-bar", 0);
         ConfigurationSection bs = y.getConfigurationSection("boards");
         if (bs != null) {
             for (String k : bs.getKeys(false)) {
@@ -127,6 +130,9 @@ final class PData {
         y.set("highs", highs.entrySet().stream().map(e -> e.getKey() + " " + e.getValue()).sorted().toList());
         y.set("lowest-y", lowestY);
         y.set("seen", seen);
+        if (guideBar != 0) {
+            y.set("guide-bar", guideBar);
+        }
         for (Map.Entry<String, Daily.Board> e : boards.entrySet()) {
             y.createSection("boards." + e.getKey(), e.getValue().save());
         }

@@ -3,7 +3,10 @@ plugins {
 }
 
 // SG-Title：全服称号（MySQL sg_global，各区通用）
-version = "1.1.0"
+version = "1.2.2"
+
+// 界面的专属外观，几个插件共用一份源码
+sourceSets.main { java.srcDir("../shared/look/src") }
 
 dependencies {
     implementation(project(":sg-common"))

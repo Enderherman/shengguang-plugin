@@ -53,6 +53,9 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
 
     static final int[] INNER = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 43};
 
+    /** 任务总览和章节界面里「一键领取」的格子。 */
+    private static final int CLAIM_ALL = 49;
+
     final Map<String, Chapter> chapters = new LinkedHashMap<>();
     final Map<String, Quest> quests = new HashMap<>();
     private final Map<UUID, PData> cache = new HashMap<>();
@@ -278,6 +281,16 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
         }
     }
 
+    /** 给 SG-Yu 用：有人钓到一条鱼，比最大的大赛要用。 */
+    public void fishCaught(Player p, String zone, String fish, double cm) {
+        fishing.caught(p, zone, fish, cm);
+    }
+
+    /** 给 SG-Yu 用：今天的大赛比哪种水域，不比大小时是空串。 */
+    public String fishZone() {
+        return fishing.enabled() ? fishing.zone() : "";
+    }
+
     static void broadcast(String s) {
         Bukkit.broadcast(Text.c(s));
     }
@@ -326,7 +339,7 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
         PData d = data(p);
         int n = 0;
         for (Quest q : quests.values()) {
-            if (!q.repeatable() && status(q, d) == St.OPEN && q.conds.stream().allMatch(c -> c.met(this, p, d))) {
+            if (!q.repeatable() && !guide.manages(p, q) && status(q, d) == St.OPEN && q.conds.stream().allMatch(c -> c.met(this, p, d))) {
                 n++;
             }
         }
@@ -402,7 +415,9 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
 
     void openNewbie(Player p) {
         Chapter c = newbieChapter();
-        if (c == null) {
+        if (guide.enabled()) {
+            guide.open(p);
+        } else if (c == null) {
             openMain(p);
         } else {
             openChapter(p, c);
@@ -437,18 +452,28 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
     /** 记录玩家用过的指令（type: command 条件用）。 */
     @EventHandler(ignoreCancelled = true)
     public void onCmd(org.bukkit.event.player.PlayerCommandPreprocessEvent e) {
-        String m = e.getMessage();
-        if (m.length() < 2) {
-            return;
+        if (e.getMessage().length() >= 2) {
+            recordCommand(e.getPlayer(), e.getMessage().substring(1));
         }
-        String base = m.substring(1).split(" ", 2)[0].toLowerCase(Locale.ROOT);
+    }
+
+    /** cmd 不带斜杠。 */
+    void recordCommand(Player p, String cmd) {
+        String[] a = cmd.trim().split("\\s+", 3);
+        String base = a[0].toLowerCase(Locale.ROOT);
         int colon = base.indexOf(':');
         if (colon >= 0) {
             base = base.substring(colon + 1);
         }
-        PData d = data(e.getPlayer());
+        PData d = data(p);
         if (d.commands.add(base)) {
             d.dirty = true;
+        }
+        if (a.length > 1) {
+            String sub = base + " " + a[1].toLowerCase(Locale.ROOT);
+            if (Cond.SUB_COMMANDS.contains(sub) && d.commands.add(sub)) {
+                d.dirty = true;
+            }
         }
     }
 
@@ -639,7 +664,9 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
     void openMain(Player p) {
         PData d = data(p);
         Holder h = new Holder("main", "");
-        Inventory inv = Bukkit.createInventory(h, 54, Text.c(getConfig().getString("gui.title", "&8圣光之城 · 生存任务")));
+        String title = getConfig().getString("gui.title", "&8圣光之城 · 生存任务");
+        boolean look = getConfig().getBoolean("gui.look", false);
+        Inventory inv = Bukkit.createInventory(h, 54, look ? Look.title(strip(title)) : Text.c(title));
         h.inv = inv;
         Map<Integer, RowStyle> rows = rowStyles();
         fillBack(inv);
@@ -750,8 +777,71 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
             inv.setItem(act[3], treasure.icon(p));
             h.slots.put(act[3], "treasure");
         }
+        links(inv, h);
+        if (getConfig().getBoolean("gui.align-left", false)) {
+            alignLeft(inv, h);
+        }
+        claimAllButton(p, inv, h);
         bottomBar(inv, h, "&f&l返回主菜单", "menu");
+        if (look) {
+            look(p, d, inv, h);
+        }
         p.openInventory(inv);
+    }
+
+    /** 给总界面的每一格加上专属外观的标记；物品、名字、说明都不动，没装材质包的人看到的还是原来的样子。 */
+    private void look(Player p, PData d, Inventory inv, Holder h) {
+        boolean pack = p.hasResourcePack();
+        for (int i = 0; i < 54; i++) {
+            ItemStack it = inv.getItem(i);
+            if (it == null) {
+                continue;
+            }
+            String act = h.slots.get(i);
+            if (act == null) {
+                Look.mark(it, i == 0 ? "jindu" : i == 4 ? "biaoti" : i == 8 ? "bangzhu" : Look.BLANK, "", false);
+                continue;
+            }
+            String state = "";
+            if (act.startsWith("ch:")) {
+                Chapter c = chapters.get(act.substring(3));
+                if (chapterLock(c, d) != null) {
+                    state = Look.LOCKED;
+                } else if (chapterReady(c, d) || c.quests.stream().anyMatch(q -> ready(p, q, d))) {
+                    state = Look.CLAIM;
+                } else if (chapterDone(c, d)) {
+                    state = Look.DONE;
+                }
+            } else if (act.equals("daily") || act.equals("weekly") || act.equals("city")) {
+                state = daily.look(p, act);
+            } else if (act.equals("fishing") && fishing.running()) {
+                state = Look.LIVE;
+            } else if (act.equals("all") && readyCount(p) > 0) {
+                state = Look.CLAIM;
+            }
+            Look.mark(it, act.replace(':', '_'), state, pack);
+        }
+    }
+
+    /** 中间 4 行：能点的图标按原来的先后，从行标右边第一格起挨着放。 */
+    private void alignLeft(Inventory inv, Holder h) {
+        Material inner = innerFiller();
+        for (int r = 1; r <= 4; r++) {
+            int to = r * 9 + 1;
+            for (int from = to; from <= r * 9 + 7; from++) {
+                String act = h.slots.get(from);
+                if (act == null) {
+                    continue;
+                }
+                if (from != to) {
+                    inv.setItem(to, inv.getItem(from));
+                    inv.setItem(from, inner == null ? null : pane(inner));
+                    h.slots.remove(from);
+                    h.slots.put(to, act);
+                }
+                to++;
+            }
+        }
     }
 
     /** 10 格进度条。 */
@@ -767,6 +857,7 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
         h.inv = inv;
         Map<Integer, RowStyle> rows = rowStyles();
         Material side = chapterPane(c, rows);
+        Map<Integer, Character> pl = new java.util.HashMap<>();
         fillBack(inv);
         for (int r = 1; r <= 4; r++) {
             inv.setItem(r * 9, pane(side));
@@ -787,7 +878,10 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
                 lore.add(Text.c(""));
                 String lock = chapterLock(c, d);
                 lore.add(Text.c("&c✖ 未解锁：" + (lock != null ? lock : "先完成上一个任务")));
-                inv.setItem(slot, Text.iconC(lockedIcon, "&8" + strip(q.name), lore, false));
+                ItemStack lk = Text.iconC(lockedIcon, "&8" + strip(q.name), lore, false);
+                Look.tile(lk, "锁");
+                inv.setItem(slot, lk);
+                pl.put(slot, 's');
                 continue;
             }
             lore.add(Text.c(""));
@@ -802,6 +896,7 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
                 lore.addAll(q.reward.lines);
             }
             lore.add(Text.c(""));
+            pl.put(slot, 'w');
             switch (st) {
                 case DONE -> lore.add(Text.c("&a✔ 已完成"));
                 case COOLDOWN -> lore.add(Text.c("&7已完成，" + Text.dur((long) (q.cooldownHours * 3600_000L)
@@ -812,6 +907,7 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
                         ok &= cd.met(this, p, d);
                     }
                     lore.add(Text.c(ok ? "&a&l点击领取奖励！" : "&e还没做到，加油"));
+                    pl.put(slot, ok ? 'l' : 'z');
                     if (q.conds.stream().anyMatch(x -> x.take)) {
                         lore.add(Text.c("&7（领取时会收走上面要求的物品）"));
                     }
@@ -867,11 +963,38 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
             }
             inv.setItem(4, Text.iconC(Material.CHEST, "&6&l章节奖励", lore, claimable));
             h.slots.put(4, "cr:" + c.id);
+            if (claimable) {
+                pl.put(4, 'l');
+            } else if (n > 0 && done == n) {
+                pl.put(4, 'w');
+            }
         }
         // 右上：章节说明
         inv.setItem(8, Text.icon(c.icon, c.name, c.desc, false));
+        claimAllButton(p, inv, h);
         bottomBar(inv, h, "&f&l返回任务总览", "main");
-        p.openInventory(inv);
+        if (Look.on()) {
+            Look.mark(inv.getItem(8), "ch_" + c.id, "", false);
+            Look.mark(inv.getItem(CLAIM_ALL), "all", readyCount(p) > 0 ? Look.CLAIM : "", false);
+        }
+        p.openInventory(Look.dress(p, h, inv, "&8生存任务 · " + strip(c.name), "rz_zhang", pl));
+    }
+
+    /** 主菜单用：现在该做的主线任务，如「第一章 · 安家落户 3/14：村塾报到」。 */
+    String nowText(Player p) {
+        PData d = data(p);
+        for (Chapter c : chapters.values()) {
+            if (chapterLock(c, d) != null) {
+                continue;
+            }
+            for (Quest q : c.quests) {
+                if (!q.repeatable() && status(q, d) == St.OPEN) {
+                    long done = c.quests.stream().filter(x -> d.done.containsKey(x.id)).count();
+                    return strip(c.name) + " " + done + "/" + c.quests.size() + "：" + strip(q.name);
+                }
+            }
+        }
+        return "都做完了";
     }
 
     static String strip(String s) {
@@ -902,6 +1025,18 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
             }
         } else if (act.equals("main")) {
             openMain(p);
+        } else if (act.startsWith("guide:")) {
+            guide.click(p, act.substring(6));
+        } else if (act.startsWith("link:")) {
+            clickLink(p, act.substring(5), e.isRightClick());
+        } else if (act.equals("all")) {
+            claimAll(p);
+            Chapter c = h.kind.equals("chapter") ? chapters.get(h.arg) : null;
+            if (c != null) {
+                openChapter(p, c);
+            } else {
+                openMain(p);
+            }
         } else if (act.startsWith("ch:")) {
             Chapter c = chapters.get(act.substring(3));
             if (c != null) {
@@ -925,8 +1060,8 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
                 claim(p, q);
                 openChapter(p, q.chapter);
             }
-        } else if (act.equals("daily") || act.equals("weekly")) {
-            daily.show(p, act);
+        } else if (act.equals("daily") || act.equals("weekly") || act.equals("city")) {
+            daily.show(p, act.equals("city") ? Daily.DAY : act);
         } else if (h.kind.equals("daily") || h.kind.equals("weekly")) {
             daily.click(p, h.kind, act, e.isRightClick());
         } else if (act.equals("bounty")) {
@@ -950,6 +1085,112 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
     public void onDrag(InventoryDragEvent e) {
         if (e.getInventory().getHolder() instanceof Holder) {
             e.setCancelled(true);
+        }
+    }
+
+    /** 任务总览里别的插件的入口（gui.links）：左键、右键各执行一条玩家指令。 */
+    private void links(Inventory inv, Holder h) {
+        ConfigurationSection ls = getConfig().getConfigurationSection("gui.links");
+        if (ls == null) {
+            return;
+        }
+        for (String k : ls.getKeys(false)) {
+            int slot = ls.getInt(k + ".slot", -1);
+            if (slot < 0 || slot > 53 || h.slots.containsKey(slot)) {
+                getLogger().warning("gui.links." + k + " 的格子 " + slot + " 不能用");
+                continue;
+            }
+            inv.setItem(slot, Text.icon(Text.mat(ls.getString(k + ".icon"), Material.COMPASS), ls.getString(k + ".name", k),
+                    ls.getStringList(k + ".lore"), false));
+            h.slots.put(slot, "link:" + k);
+        }
+    }
+
+    private void clickLink(Player p, String id, boolean right) {
+        String left = getConfig().getString("gui.links." + id + ".command", "");
+        String cmd = right ? getConfig().getString("gui.links." + id + ".right-command", left) : left;
+        if (!cmd.isBlank()) {
+            p.closeInventory();
+            p.performCommand(cmd);
+        }
+    }
+
+    /** 做到了、领奖也不收物品的任务：可以一键领。 */
+    private boolean ready(Player p, Quest q, PData d) {
+        return status(q, d) == St.OPEN && q.conds.stream().allMatch(c -> !c.take && c.met(this, p, d));
+    }
+
+    /** 现在能领的奖励份数（和「一键领取」一样算）。 */
+    int readyCount(Player p) {
+        PData d = data(p);
+        int n = (int) quests.values().stream().filter(q -> ready(p, q, d)).count();
+        n += (int) chapters.values().stream().filter(c -> chapterReady(c, d)).count();
+        return daily.enabled() ? n + daily.claimable(p) : n;
+    }
+
+    private void claimAllButton(Player p, Inventory inv, Holder h) {
+        int n = readyCount(p);
+        List<String> lore = new ArrayList<>();
+        lore.add(n > 0 ? "&f现在有 &e" + n + " &f份奖励能领" : "&7现在没有能领的奖励");
+        lore.add("&f任务、章节奖励、委托一起领");
+        lore.add("&7要交物品的委托不会自动交，请自己点");
+        if (n > 0) {
+            lore.add("");
+            lore.add("&a&l点击全部领取");
+        }
+        inv.setItem(CLAIM_ALL, Text.icon(n > 0 ? Material.CHEST_MINECART : Material.MINECART, n > 0 ? "&6&l一键领取" : "&7一键领取", lore, n > 0));
+        h.slots.put(CLAIM_ALL, "all");
+    }
+
+    /** 整章做完、章节奖励还没领。 */
+    private boolean chapterReady(Chapter c, PData d) {
+        return !c.reward.lines.isEmpty() && chapterDone(c, d) && !chapterRewardClaimed(c, d);
+    }
+
+    /** 一份奖励最多几样东西，空格不够 3 个就不再往下领，免得掉在地上。 */
+    static boolean bagFull(Player p) {
+        int free = 0;
+        for (ItemStack it : p.getInventory().getStorageContents()) {
+            if (it == null || it.isEmpty()) {
+                free++;
+            }
+        }
+        return free < 3;
+    }
+
+    /** 一键领取。按顺序的章节领完一个会解锁下一个，所以一直领到没有为止。 */
+    void claimAll(Player p) {
+        PData d = data(p);
+        int n = 0;
+        boolean more = true;
+        while (more && !bagFull(p)) {
+            more = false;
+            for (Quest q : List.copyOf(quests.values())) {
+                if (!bagFull(p) && ready(p, q, d)) {
+                    claim(p, q);
+                    n++;
+                    more = true;
+                }
+            }
+            for (Chapter c : List.copyOf(chapters.values())) {
+                if (!bagFull(p) && chapterReady(c, d)) {
+                    claimChapter(p, c);
+                    n++;
+                    more = true;
+                }
+            }
+        }
+        if (daily.enabled()) {
+            n += daily.claimAll(p);
+        }
+        if (bagFull(p)) {
+            p.sendMessage(Text.c("&e背包空格不到 3 个，没领完的奖励还留着，清一清再点"));
+        }
+        if (n > 0) {
+            p.sendMessage(Text.c("&a✔ 一共领了 &e" + n + " &a份奖励"));
+        } else if (!bagFull(p)) {
+            p.sendMessage(Text.c("&7现在没有能领的奖励"));
+            p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.8f);
         }
     }
 
@@ -1079,7 +1320,13 @@ public final class QuestPlugin extends JavaPlugin implements Listener {
                 case "diaoyu" -> fishing.open(p);
                 case "weituo" -> daily.show(p, args.length > 0 && args[0].equals("zhou") ? Daily.WEEK : Daily.DAY);
                 case "cangbaotu" -> treasure.open(p);
-                case "xinshou" -> openNewbie(p);
+                case "xinshou" -> {
+                    if (guide.enabled() && args.length > 0 && (args[0].equalsIgnoreCase("on") || args[0].equalsIgnoreCase("off"))) {
+                        guide.toggle(p, args[0].equalsIgnoreCase("on"));
+                    } else {
+                        openNewbie(p);
+                    }
+                }
                 default -> openMain(p);
             }
             return true;

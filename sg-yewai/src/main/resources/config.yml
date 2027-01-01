@@ -195,6 +195,10 @@ event:
 # 每座最多两个宝箱（只有一个箱子时放双份），头一次打开会放进 loot、点亮图鉴、冒出一只守卫；其余箱子只有 filler
 # filler 是每个箱子都有的补给，只能写原版物品；loot 只能写 MythicMobs 物品
 ruins:
+  # 一个箱子都没有的建筑，贴完后在里面补一个宝箱
+  add-chest: false
+  # 建筑里至少几个箱子，战利品（kinds 里的）乘几倍；filler 不变。例：{ 2: 1.5, 3: 3 }
+  size-mult: {}
   # 走到离没开过的遗迹宝箱水平 distance 格内，提示大概方向和深浅；同一座 repeat-minutes 分钟内不重复。kinds 是哪些遗迹要提示
   hint: { enabled: true, distance: 48, repeat-minutes: 10, kinds: [shallow, deep] }
   # 提示里用的中文名：左边的词出现在建筑模板名里就用右边的名字，几个都出现用最长的；default 是都对不上时的叫法
@@ -282,3 +286,7 @@ codex:
   all:
     reward: "&2&l[荒野行者] &f称号"
     commands: ["sgtitle give {player} huangye"]
+
+# 专属外观：要配合服务器材质包（shengguang-caizhi-10 起）才开
+gui:
+  look: false

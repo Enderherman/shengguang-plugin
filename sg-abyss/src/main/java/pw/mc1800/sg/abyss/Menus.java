@@ -7,6 +7,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
+import pw.mc1800.sg.look.Look;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -21,8 +22,8 @@ final class Menus {
         final Map<Integer, Runnable> clicks = new HashMap<>();
         private final Inventory inv;
 
-        Page(int size, String title, Material back) {
-            inv = Bukkit.createInventory(this, size, Text.c(title));
+        Page(int size, String title, String look, Material back) {
+            inv = Bukkit.createInventory(this, size, Look.title(Text.c(title), look));
             for (int i = 0; i < size; i++) {
                 inv.setItem(i, Text.icon(back, 1, "&r", List.of(), false));
             }
@@ -83,7 +84,7 @@ final class Menus {
         int[] set = SETUP.computeIfAbsent(id, k -> new int[]{1, 0});
         Parties.Party y = pl.parties().get(p);
         boolean lead = y == null || y.leader().equals(id);
-        Page g = new Page(54, "&8深渊之塔", Material.BLACK_STAINED_GLASS_PANE);
+        Page g = new Page(54, "&8深渊之塔", "sy", Material.BLACK_STAINED_GLASS_PANE);
         int skip = pl.getConfig().getInt("skip-seconds", 20);
         g.put(11, Material.BOOK, "&e&l怎么玩", List.of(
                 "&f每清一层，自己挑下一层去哪：",
@@ -92,9 +93,13 @@ final class Menus {
                 "&f精英和首领给 &6遗物&f，整局有效",
                 "&f每 5 层一个首领，&c地上的预警要躲开",
                 "&f" + skip + " 秒内清完一层，&a直接跳过下一层",
+                "&f首领前一层不会被跳过，一定有&a商人&f和&a营地",
+                "&f选祝福、选路超过 " + pl.getConfig().getInt("choose-seconds", 45) + " 秒，会自动替你选",
                 "",
                 "&f你自己的装备和技能照常有用",
-                "&a死亡不掉落，也不消耗图腾"), null);
+                "&a死亡不掉落 &f· &6不死图腾&f拿在手里能保命，每局最多用 &e" + pl.totemLimit() + " &f个",
+                "&f图腾打劫掠塔最好拿，先用祝福和遗物的复活，最后才用它",
+                "&c服务器重启会中断这一局&f，按已经清完的层数发奖"), null);
         List<String> go = new ArrayList<>();
         go.add("&f从第 &d" + set[0] + " &f层开始" + (set[1] > 0 ? "，侵蚀 &c" + set[1] : ""));
         go.add(y == null ? "&f单人" : "&f队伍 " + y.members.size() + " 人");
@@ -148,6 +153,7 @@ final class Menus {
             p.performCommand("caidan");
         });
         close(g, p);
+        Look.auto(p, g.getInventory());
         p.openInventory(g.getInventory());
     }
 
@@ -167,6 +173,7 @@ final class Menus {
         l.add("");
         l.add("&7今天已经打过的层（" + pl.store().todayBest(p.getUniqueId()) + " 层以内）");
         l.add("&7金币给 " + pct(pl, "rewards.repeat-ratio", 0.15) + "，碎片给 " + pct(pl, "shards.repeat-ratio", 0.4) + "，首领奖励不重复给");
+        l.add("&7每天凌晨 " + pl.getConfig().getInt("rewards.day-start-hour", 4) + " 点重新算");
         return l;
     }
 
@@ -177,7 +184,7 @@ final class Menus {
             choice(m);
             return;
         }
-        Page g = new Page(54, "&8第 " + r.floor() + " 层 · 你的状态", Material.BLACK_STAINED_GLASS_PANE);
+        Page g = new Page(54, "&8第 " + r.floor() + " 层 · 你的状态", "sy_zt", Material.BLACK_STAINED_GLASS_PANE);
         int s = 0;
         for (Map.Entry<Bless, Integer> e : m.blessings().entrySet()) {
             if (s < 27) {
@@ -203,6 +210,7 @@ final class Menus {
             m.player.closeInventory();
             pl.leave(m, AbyssPlugin.End.LEAVE);
         });
+        Look.auto(m.player, g.getInventory());
         m.player.openInventory(g.getInventory());
     }
 
@@ -210,14 +218,23 @@ final class Menus {
 
     private static final int[][] SPOTS = {{}, {13}, {11, 15}, {11, 13, 15}, {10, 12, 14, 16}};
 
+    /** 塔币怎么花、剩下的怎么算。 */
+    private static List<String> coinLore(Member m) {
+        int each = m.run.cfg().getInt("coins.per-shard", 50);
+        return each <= 0 ? List.of("&f在商人那里花，这一局结束就没了") : List.of("&f在商人那里花",
+                "&f局终剩的每 &e" + each + " &f个换 1 深渊碎片，最多换 &d" + m.run.cfg().getInt("coins.shards-max", 20),
+                "&7开局送的塔币不能换");
+    }
+
     static void choice(Member m) {
         Choice c = m.current;
         if (c == null) {
             return;
         }
+        c.refresh.forEach(Runnable::run);
         int n = c.options.size();
         boolean big = n > 4;
-        Page g = new Page(big ? 36 : 27, c.title, Material.PURPLE_STAINED_GLASS_PANE);
+        Page g = new Page(big ? 36 : 27, c.title, big ? "sy_xuan4" : "sy_xuan3", Material.PURPLE_STAINED_GLASS_PANE);
         for (int i = 0; i < n; i++) {
             Choice.Option o = c.options.get(i);
             int slot = big ? 10 + i / 7 * 9 + i % 7 : SPOTS[n][i];
@@ -225,11 +242,12 @@ final class Menus {
             g.put(slot, o.icon, o.amount, o.name, o.lore, o.glow, () -> m.run.pick(m, c, at));
         }
         int row = big ? 27 : 18;
-        g.put(row + 3, Material.GOLD_NUGGET, "&e塔币 " + m.coins, List.of("&f在商人那里花，这一局结束就没了"), null);
+        g.put(row + 3, Material.GOLD_NUGGET, "&e塔币 " + m.coins, coinLore(m), null);
         if (c.reroll != null) {
             g.put(row + 5, m.rerolls > 0 ? Material.QUARTZ : Material.GRAY_DYE, "&f换一批 &7（还能换 " + m.rerolls + " 次）",
                     List.of("&e点击重抽"), () -> m.run.reroll(m, c));
         }
+        Look.auto(m.player, g.getInventory());
         m.player.openInventory(g.getInventory());
     }
 
@@ -240,7 +258,7 @@ final class Menus {
     static void talents(AbyssPlugin pl, Player p) {
         UUID id = p.getUniqueId();
         Store st = pl.store();
-        Page g = new Page(54, "&8天赋 · 你有 " + Text.num(st.shards(id)) + " 碎片", Material.MAGENTA_STAINED_GLASS_PANE);
+        Page g = new Page(54, "&8天赋 · 你有 " + Text.num(st.shards(id)) + " 碎片", "sy_tf", Material.MAGENTA_STAINED_GLASS_PANE);
         int[] at = {10, 12, 14, 16, 19, 21, 23, 25, 28, 30, 32, 34};
         for (Talent t : Talent.values()) {
             int l = st.talent(id, t);
@@ -267,13 +285,14 @@ final class Menus {
         g.put(47, Material.BOOK, "&e&l碎片从哪来", List.of("&f在塔里每清一层都有，首领层更多",
                 "&f侵蚀越高给得越多", "&7同一天重复打过的层给 " + pct(pl, "shards.repeat-ratio", 0.4)), null);
         back(pl, g, p);
+        Look.auto(p, g.getInventory());
         p.openInventory(g.getInventory());
     }
 
     static void vault(AbyssPlugin pl, Player p) {
         UUID id = p.getUniqueId();
         Store st = pl.store();
-        Page g = new Page(54, "&8碎片宝库 · 你有 " + Text.num(st.shards(id)) + " 碎片", Material.MAGENTA_STAINED_GLASS_PANE);
+        Page g = new Page(54, "&8碎片宝库 · 你有 " + Text.num(st.shards(id)) + " 碎片", "sy_ge", Material.MAGENTA_STAINED_GLASS_PANE);
         ConfigurationSection s = pl.getConfig().getConfigurationSection("vault");
         int i = 0;
         for (String key : s == null ? List.<String>of() : new ArrayList<>(s.getKeys(false))) {
@@ -303,11 +322,12 @@ final class Menus {
             });
         }
         back(pl, g, p);
+        Look.auto(p, g.getInventory());
         p.openInventory(g.getInventory());
     }
 
     static void blessBook(AbyssPlugin pl, Player p) {
-        Page g = new Page(54, "&8祝福图鉴", Material.BLACK_STAINED_GLASS_PANE);
+        Page g = new Page(54, "&8祝福图鉴", "sy_zf", Material.BLACK_STAINED_GLASS_PANE);
         int row = 0;
         for (School s : School.values()) {
             // 一行一派：派名 + 5 种祝福；最后两格放融合祝福
@@ -328,17 +348,19 @@ final class Menus {
             }
         }
         g.put(45, Material.ARROW, "&f&l返回", List.of(), () -> home(pl, p));
+        Look.auto(p, g.getInventory());
         p.openInventory(g.getInventory());
     }
 
     static void relicBook(AbyssPlugin pl, Player p) {
         UUID id = p.getUniqueId();
         Store st = pl.store();
-        Page g = new Page(54, "&8遗物图鉴 · 你有 " + Text.num(st.shards(id)) + " 碎片", Material.ORANGE_STAINED_GLASS_PANE);
+        Page g = new Page(54, "&8遗物图鉴 · 你有 " + Text.num(st.shards(id)) + " 碎片", "sy_ge", Material.ORANGE_STAINED_GLASS_PANE);
         int i = 0;
         for (Relic r : Relic.values()) {
             boolean has = st.unlocked(id).contains(r);
-            g.put(GRID[i++], has ? r.icon : Material.GRAY_DYE, 1, r.title, List.of("&7" + r.desc, "",
+            int at = GRID[i++];
+            g.put(at, has ? r.icon : Material.GRAY_DYE, 1, r.title, List.of("&7" + r.desc, "",
                     has ? "&a已解锁，会在塔里出现" : "&e点击解锁，花 " + r.cost + " 碎片"), has, has ? null : () -> {
                 if (st.unlock(id, r)) {
                     p.playSound(p, Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.6f, 1.3f);
@@ -347,13 +369,17 @@ final class Menus {
                     no(p, "深渊碎片不够");
                 }
             });
+            if (!has) {
+                g.getInventory().setItem(at, Look.mark(g.getInventory().getItem(at), "锁"));
+            }
         }
         back(pl, g, p);
+        Look.auto(p, g.getInventory());
         p.openInventory(g.getInventory());
     }
 
     static void board(AbyssPlugin pl, Player p) {
-        Page g = new Page(54, "&8每周排行榜", Material.YELLOW_STAINED_GLASS_PANE);
+        Page g = new Page(54, "&8每周排行榜", "sy_bang", Material.YELLOW_STAINED_GLASS_PANE);
         int slot = 20;
         for (String kind : List.of("solo", "team")) {
             List<String> l = new ArrayList<>();
@@ -381,6 +407,7 @@ final class Menus {
         List<String> last = pl.store().lastWeek();
         g.put(22, Material.CLOCK, "&f&l上周", last.isEmpty() ? List.of("&7还没有") : last, null);
         back(pl, g, p);
+        Look.auto(p, g.getInventory());
         p.openInventory(g.getInventory());
     }
 
@@ -389,7 +416,7 @@ final class Menus {
     static void party(AbyssPlugin pl, Player p) {
         Parties ps = pl.parties();
         Parties.Party y = ps.get(p);
-        Page g = new Page(54, "&8队伍", Material.LIME_STAINED_GLASS_PANE);
+        Page g = new Page(54, "&8队伍", "sy_dui", Material.LIME_STAINED_GLASS_PANE);
         boolean lead = y != null && y.leader().equals(p.getUniqueId());
         for (int i = 0; i < Parties.MAX; i++) {
             int slot = 10 + i * 2;
@@ -423,6 +450,7 @@ final class Menus {
                 party(pl, p);
             });
         }
+        Look.auto(p, g.getInventory());
         p.openInventory(g.getInventory());
     }
 }

@@ -1,0 +1,246 @@
+# 手种珍品和作物王（SG-Taoyuan 掉的，内部名 SG_Cai_编号）。底子用唱片残片，种不下、吃不掉、喂不了，外形用 ItemModel 换成作物
+SG_Cai_jinsui:
+  Id: DISC_FRAGMENT_5
+  Options:
+    ItemModel: minecraft:wheat
+  Display: '&b金穗麦'
+  Lore:
+  - '&7收小麦时收到的珍品，只在白天有'
+  - '&f能在桃源食肆做珍馐'
+  - '&f用 &a/hs &f能卖 &640 金币'
+  Enchantments:
+  - UNBREAKING:1
+  Hide:
+  - ENCHANTS
+
+SG_Cai_yueguang:
+  Id: DISC_FRAGMENT_5
+  Options:
+    ItemModel: minecraft:wheat
+  Display: '&b月光麦'
+  Lore:
+  - '&7收小麦时收到的珍品，只在晚上有'
+  - '&f能在桃源食肆做珍馐'
+  - '&f用 &a/hs &f能卖 &640 金币'
+  Enchantments:
+  - UNBREAKING:1
+  Hide:
+  - ENCHANTS
+
+SG_Cai_jiusui:
+  Id: DISC_FRAGMENT_5
+  Options:
+    ItemModel: minecraft:wheat
+  Display: '&6&l九穗麦王'
+  Lore:
+  - '&7收小麦时挖到的作物王'
+  - '&f用 &a/hs &f能卖 &6400 金币'
+  Enchantments:
+  - UNBREAKING:1
+  Hide:
+  - ENCHANTS
+
+SG_Cai_shuijing:
+  Id: DISC_FRAGMENT_5
+  Options:
+    ItemModel: minecraft:carrot
+  Display: '&b水晶萝卜'
+  Lore:
+  - '&7收胡萝卜时收到的珍品'
+  - '&f能在桃源食肆做珍馐'
+  - '&f用 &a/hs &f能卖 &640 金币'
+  Enchantments:
+  - UNBREAKING:1
+  Hide:
+  - ENCHANTS
+
+SG_Cai_renshen:
+  Id: DISC_FRAGMENT_5
+  Options:
+    ItemModel: minecraft:carrot
+  Display: '&b人参萝卜'
+  Lore:
+  - '&7收胡萝卜时收到的珍品，只在晚上有'
+  - '&f能在桃源食肆做珍馐'
+  - '&f用 &a/hs &f能卖 &640 金币'
+  Enchantments:
+  - UNBREAKING:1
+  Hide:
+  - ENCHANTS
+
+SG_Cai_qianjin:
+  Id: DISC_FRAGMENT_5
+  Options:
+    ItemModel: minecraft:carrot
+  Display: '&6&l千斤萝卜'
+  Lore:
+  - '&7收胡萝卜时挖到的作物王'
+  - '&f用 &a/hs &f能卖 &6400 金币'
+  Enchantments:
+  - UNBREAKING:1
+  Hide:
+  - ENCHANTS
+
+SG_Cai_ziyu:
+  Id: DISC_FRAGMENT_5
+  Options:
+    ItemModel: minecraft:potato
+  Display: '&b紫玉土豆'
+  Lore:
+  - '&7收马铃薯时收到的珍品'
+  - '&f能在桃源食肆做珍馐'
+  - '&f用 &a/hs &f能卖 &640 金币'
+  Enchantments:
+  - UNBREAKING:1
+  Hide:
+  - ENCHANTS
+
+SG_Cai_xinxing:
+  Id: DISC_FRAGMENT_5
+  Options:
+    ItemModel: minecraft:potato
+  Display: '&b心形土豆'
+  Lore:
+  - '&7收马铃薯时收到的珍品，只在下雨有'
+  - '&f能在桃源食肆做珍馐'
+  - '&f用 &a/hs &f能卖 &640 金币'
+  Enchantments:
+  - UNBREAKING:1
+  Hide:
+  - ENCHANTS
+
+SG_Cai_dawang:
+  Id: DISC_FRAGMENT_5
+  Options:
+    ItemModel: minecraft:potato
+  Display: '&6&l土豆大王'
+  Lore:
+  - '&7收马铃薯时挖到的作物王'
+  - '&f用 &a/hs &f能卖 &6400 金币'
+  Enchantments:
+  - UNBREAKING:1
+  Hide:
+  - ENCHANTS
+
+SG_Cai_manao:
+  Id: DISC_FRAGMENT_5
+  Options:
+    ItemModel: minecraft:beetroot
+  Display: '&b玛瑙甜菜'
+  Lore:
+  - '&7收甜菜时收到的珍品'
+  - '&f能在桃源食肆做珍馐'
+  - '&f用 &a/hs &f能卖 &640 金币'
+  Enchantments:
+  - UNBREAKING:1
+  Hide:
+  - ENCHANTS
+
+SG_Cai_xuetang:
+  Id: DISC_FRAGMENT_5
+  Options:
+    ItemModel: minecraft:beetroot
+  Display: '&b雪糖甜菜'
+  Lore:
+  - '&7收甜菜时收到的珍品，只在下雨有'
+  - '&f能在桃源食肆做珍馐'
+  - '&f用 &a/hs &f能卖 &640 金币'
+  Enchantments:
+  - UNBREAKING:1
+  Hide:
+  - ENCHANTS
+
+SG_Cai_zhixin:
+  Id: DISC_FRAGMENT_5
+  Options:
+    ItemModel: minecraft:beetroot
+  Display: '&6&l甜菜之心'
+  Lore:
+  - '&7收甜菜时挖到的作物王'
+  - '&f用 &a/hs &f能卖 &6400 金币'
+  Enchantments:
+  - UNBREAKING:1
+  Hide:
+  - ENCHANTS
+
+SG_Cai_baiyu:
+  Id: DISC_FRAGMENT_5
+  Options:
+    ItemModel: minecraft:cocoa_beans
+  Display: '&b白玉可可'
+  Lore:
+  - '&7收可可豆时收到的珍品'
+  - '&f能在桃源食肆做珍馐'
+  - '&f用 &a/hs &f能卖 &640 金币'
+  Enchantments:
+  - UNBREAKING:1
+  Hide:
+  - ENCHANTS
+
+SG_Cai_xiangcao:
+  Id: DISC_FRAGMENT_5
+  Options:
+    ItemModel: minecraft:cocoa_beans
+  Display: '&b香草可可'
+  Lore:
+  - '&7收可可豆时收到的珍品，只在晚上有'
+  - '&f能在桃源食肆做珍馐'
+  - '&f用 &a/hs &f能卖 &640 金币'
+  Enchantments:
+  - UNBREAKING:1
+  Hide:
+  - ENCHANTS
+
+SG_Cai_juguo:
+  Id: DISC_FRAGMENT_5
+  Options:
+    ItemModel: minecraft:cocoa_beans
+  Display: '&6&l可可巨果'
+  Lore:
+  - '&7收可可豆时挖到的作物王'
+  - '&f用 &a/hs &f能卖 &6400 金币'
+  Enchantments:
+  - UNBREAKING:1
+  Hide:
+  - ENCHANTS
+
+SG_Cai_youlan:
+  Id: DISC_FRAGMENT_5
+  Options:
+    ItemModel: minecraft:nether_wart
+  Display: '&b幽蓝疣'
+  Lore:
+  - '&7收地狱疣时收到的珍品'
+  - '&f能在桃源食肆做珍馐'
+  - '&f用 &a/hs &f能卖 &640 金币'
+  Enchantments:
+  - UNBREAKING:1
+  Hide:
+  - ENCHANTS
+
+SG_Cai_huowen:
+  Id: DISC_FRAGMENT_5
+  Options:
+    ItemModel: minecraft:nether_wart
+  Display: '&b火纹疣'
+  Lore:
+  - '&7收地狱疣时收到的珍品'
+  - '&f能在桃源食肆做珍馐'
+  - '&f用 &a/hs &f能卖 &640 金币'
+  Enchantments:
+  - UNBREAKING:1
+  Hide:
+  - ENCHANTS
+
+SG_Cai_lianyu:
+  Id: DISC_FRAGMENT_5
+  Options:
+    ItemModel: minecraft:nether_wart
+  Display: '&6&l炼狱疣王'
+  Lore:
+  - '&7收地狱疣时挖到的作物王'
+  - '&f用 &a/hs &f能卖 &6400 金币'
+  Enchantments:
+  - UNBREAKING:1
+  Hide:
+  - ENCHANTS

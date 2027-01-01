@@ -14,6 +14,7 @@ import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import pw.mc1800.sg.look.Look;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -70,7 +71,7 @@ final class SignGui implements Listener {
             todayDay = next;
         }
         String title = SignPlugin.fill(plugin.getConfig().getString("gui.title", "&8每日签到"), "{streak}", String.valueOf(cur));
-        Inventory inv = Bukkit.createInventory(h, 54, Text.color(title));
+        Inventory inv = Bukkit.createInventory(h, 54, Look.title(Text.color(title), "qiandao"));
         h.inv = inv;
 
         ItemStack pane = item(Material.GRAY_STAINED_GLASS_PANE, 1, Component.text(" "), List.of());
@@ -130,6 +131,7 @@ final class SignGui implements Listener {
             inv.setItem(SLOT_SIGN, s);
         }
         inv.setItem(SLOT_CLOSE, item(Material.BARRIER, 1, Text.color("&c关闭"), List.of()));
+        Look.auto(p, inv);
         p.openInventory(inv);
     }
 

@@ -11,6 +11,9 @@ commands:
   chenghao:
     description: 选择称号
     aliases: [ch, mytitle]
+  qianzhui:
+    description: 设置聊天里名字前面显示什么
+    aliases: [liaotianshezhi]
   sgtitle:
     description: 称号管理（give/take/list/reload）
 permissions:

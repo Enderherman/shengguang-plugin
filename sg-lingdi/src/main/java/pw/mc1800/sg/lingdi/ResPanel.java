@@ -126,6 +126,7 @@ final class ResPanel {
             l.add("&7大小：&f" + a.getXSize() + " × " + a.getZSize() + "，高 " + a.getYSize());
             l.add("&7位置：&f" + lo.getBlockX() + ", " + lo.getBlockZ() + " 到 " + hi.getBlockX() + ", " + hi.getBlockZ());
         }
+        l.addAll(LingdiPlugin.hoppers().line(r));
         l.add("&7成员：&f" + r.getTrustedPlayers().size() + " 人   &7现在里面有：&f" + r.getPlayersInResidence().size() + " 人");
         return l;
     }
@@ -140,8 +141,9 @@ final class ResPanel {
 
     static void list(Player p) {
         List<ClaimedResidence> mine = mine(p);
-        int max = Residence.getInstance().getPlayerManager().getResidencePlayer(p).getMaxRes();
-        Panel g = new Panel(5, "&2领地管理");
+        Extra extra = LingdiPlugin.extra();
+        int max = extra.max(p);
+        Panel g = new Panel(5, "&2领地管理", "gl_lie");
         g.put(4, Material.FILLED_MAP, "&6&l我的领地 " + mine.size() + " / " + max, List.of("上面一排是你自己的领地，点一块去管理", "下面一排是别人信任你的领地，点了传过去"), null);
         int i = 0;
         for (ClaimedResidence r : mine) {
@@ -153,7 +155,7 @@ final class ResPanel {
         }
         if (mine.size() < max && i < 7) {
             g.put(10 + i, Material.WOODEN_HOE, "&e&l圈一块新领地", List.of("&61.&f 去领地世界，找块喜欢的地方", "&62.&f 拿木锄 &a左键&f 点一个角，&a右键&f 点对角",
-                    "&63.&f 输入 &e/res create 名字", "&7点错了直接重新点；潜行点一下清空选区", "", "&7每格 3 金币，最小 10×10，最大 200×200", "", "&e▶ 点击去领地世界"), ResPanel::toWorld);
+                    "&63.&f 输入 &e/res create 名字", "&7点错了直接重新点；潜行点一下清空选区", "", "&7每格 3 金币，最小 10×10，最大 200×200", "&7只能圈在 x、z 都是 -" + LingdiPlugin.range().max() + " 到 " + LingdiPlugin.range().max() + " 的地方", "", "&e▶ 点击去领地世界"), ResPanel::toWorld);
         }
         i = 0;
         for (ClaimedResidence r : all()) {
@@ -171,6 +173,7 @@ final class ResPanel {
         ClaimedResidence in = here(p);
         List<String> where = in == null ? List.of("你现在没站在领地里") : plus(facts(in), "&7主人：&f" + in.getOwner(), "", "&e▶ 点击看详细信息");
         g.put(29, Material.COMPASS, "&f&l脚下是谁的领地" + (in == null ? "" : "：" + in.getResidenceName()), where, in == null ? null : q -> run(q, "res info " + in.getResidenceName()));
+        more(g, p, extra, mine.size(), max);
         g.put(31, Material.GRASS_BLOCK, "&a&l去领地世界", List.of("在野外圈地盖房子的世界"), ResPanel::toWorld);
         g.put(32, Material.BARRIER, "&c&l清空木锄选区", List.of("圈错了、不想要这个范围了，点一下清掉", "也可以拿木锄潜行点一下"), q -> {
             q.closeInventory();
@@ -181,6 +184,32 @@ final class ResPanel {
             LingdiPlugin.flight().toggle(q);
         });
         g.open(p, null);
+    }
+
+    /** 「多买一块领地」：价钱、买到几块、最多几块都写在上面。 */
+    private static void more(Panel g, Player p, Extra extra, int have, int max) {
+        List<String> l = new ArrayList<>();
+        l.add("&7三个领地世界一起算，每人免费 " + extra.free() + " 块，最多买到 " + extra.top() + " 块");
+        for (int i = 0; i < extra.prices().size(); i++) {
+            int n = extra.free() + 1 + i;
+            l.add((max >= n ? "&a✔ " : "&7   ") + "第 " + n + " 块：" + Extra.money(extra.prices().get(i)) + " 金币");
+        }
+        l.add("&7要按顺序买，买了一直有效；删掉领地，名额还在，不退钱");
+        l.add("&7这里买的是名额，圈地还要另付每格 3 金币");
+        l.add("");
+        int price = extra.price(p);
+        if (price < 0) {
+            l.add("&a已经不能再多了");
+            g.put(30, Material.GOLD_BLOCK, "&6&l领地名额 " + have + " / " + max, l, null);
+            return;
+        }
+        l.add("&e▶ 点击花 " + Extra.money(price) + " 金币买第 " + (max + 1) + " 块");
+        g.put(30, Material.GOLD_INGOT, "&6&l多买一块领地", l, q -> Panel.confirm(q, "&2买第 " + (max + 1) + " 块领地",
+                List.of("花 &6" + Extra.money(price) + " &f金币，领地上限从 " + max + " 块变成 &a" + (max + 1) + " &f块", "&7只是名额，圈地还要另付每格 3 金币", "&c买了不能退"),
+                q2 -> {
+                    q2.closeInventory();
+                    extra.buy(q2, price);
+                }, ResPanel::list));
     }
 
     private static void toWorld(Player p) {
@@ -200,8 +229,9 @@ final class ResPanel {
 
     static void one(Player p, ClaimedResidence r) {
         String n = r.getResidenceName();
-        Panel g = new Panel(5, "&2领地：" + n);
-        g.put(4, icon(r.getWorldName()), "&a&l" + n, facts(r), null);
+        Panel g = new Panel(5, "&2领地：" + n, "gl_kuai");
+        g.put(4, icon(r.getWorldName()), "&a&l" + n, plus(facts(r), "", "&7漏斗整块领地一起算，领地越大能放的越多：",
+                "&7最小 10×10 是 " + LingdiPlugin.hoppers().base() + " 个，最多 " + LingdiPlugin.hoppers().cap() + " 个"), null);
         g.put(10, Material.ENDER_PEARL, "&b&l传送过去", List.of("传到这块领地的传送点"), q -> run(q, "res tp " + n));
         g.put(11, Material.RED_BED, "&b&l把传送点设在脚下", List.of("要先站在这块领地里", "公告栏的领地店也用这个点"), q -> with(q, n, x -> {
             ClaimedResidence in = here(q);
@@ -259,7 +289,7 @@ final class ResPanel {
 
     private static void members(Player p, ClaimedResidence r) {
         String n = r.getResidenceName();
-        Panel g = new Panel(6, "&2成员：" + n);
+        Panel g = new Panel(6, "&2成员：" + n, "gl_ren");
         Set<UUID> have = new HashSet<>(Set.of(p.getUniqueId()));
         g.put(4, Material.BOOK, "&6&l成员能做什么", List.of("盖房子、拆方块、开箱子、用门、传送进来", "&c只加信得过的人"), null);
         int i = 0;
@@ -293,7 +323,7 @@ final class ResPanel {
     /** 站在领地里的外人，点一下送出去。 */
     private static void guests(Player p, ClaimedResidence r) {
         String n = r.getResidenceName();
-        Panel g = new Panel(3, "&2现在在里面的外人");
+        Panel g = new Panel(3, "&2现在在里面的外人", "gl_keren");
         int i = 0;
         for (Player o : r.getPlayersInResidence()) {
             if (i >= 7 || r.isOwner(o.getUniqueId()) || r.isTrusted(o) || !p.canSee(o)) {
@@ -319,7 +349,7 @@ final class ResPanel {
     private static void flags(Player p, ClaimedResidence r, boolean guest) {
         String n = r.getResidenceName();
         List<Opt> opts = guest ? GUEST : ENV;
-        Panel g = new Panel(6, guest ? "&2外人能做什么：" + n : "&2环境设置：" + n);
+        Panel g = new Panel(6, guest ? "&2外人能做什么：" + n : "&2环境设置：" + n, "gl_kaiguan");
         for (int i = 0; i < opts.size(); i++) {
             Opt o = opts.get(i);
             int slot = 10 + i / 7 * 18 + i % 7;

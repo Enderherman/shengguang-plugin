@@ -1,5 +1,6 @@
 package com.bekvon.bukkit.residence.containers;
 
+import com.bekvon.bukkit.residence.permissions.PermissionGroup;
 import java.util.UUID;
 
 public class ResidencePlayer {
@@ -12,6 +13,10 @@ public class ResidencePlayer {
     }
 
     public UUID getUniqueId() {
+        throw new UnsupportedOperationException();
+    }
+
+    public PermissionGroup getGroup() {
         throw new UnsupportedOperationException();
     }
 }

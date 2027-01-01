@@ -14,7 +14,7 @@ difficulty:
   damage-growth-late: 1.12
   late-floor: 30
   # 首领 / 精英 = 同层小怪的多少倍
-  boss-hp: 16.0
+  boss-hp: 19.0
   boss-damage: 1.4
   elite-hp: 5.0
   # 每波怪数 = base + 层数/step，最多 max；到 third-wave-floor 层起每层 3 波，之前 2 波
@@ -42,14 +42,19 @@ doors:
   elite: 55
   quiet: 40
 
-# 塔币（只在这一局有用）
+# 塔币（只在这一局有用）。relic-full 遗物拿齐后改给多少；bless-step 商人的祝福每买一个，后面的贵多少；
+# per-shard 局终剩的塔币多少个换 1 碎片（0 = 不换），shards-max 每局最多换几个碎片
 coins:
   kill: 2
   elite: 25
   boss: 40
   floor: 12
+  relic-full: 40
+  bless-step: 5
+  per-shard: 50
+  shards-max: 20
 
-# 势如破竹：这么多秒内清完一层战斗，直接跳过下一层，奖励和祝福照给。0 = 关
+# 势如破竹：这么多秒内清完一层战斗，直接跳过下一层，奖励和祝福照给；首领层和首领前一层不跳。0 = 关
 skip-seconds: 20
 # 每清一层回复最大生命的比例
 heal-per-floor: 0.15
@@ -131,5 +136,12 @@ week:
 # 打破自己的最高纪录、而且到了这一层以上，全服播报。0 = 关
 broadcast-floor: 10
 
+# 每人每局最多用几个不死图腾，用完后手里有也不起作用（不会消耗）；0 = 塔里不能用
+totem-limit: 5
+
 # 塔里能用的指令（第一个词），其余拦下；有 sg.abyss.admin 的人不拦
 allowed-commands: [shenyuan, syt, abyss, 深渊之塔, msg, tell, w, r, m, g, gonghui, jineng, skills, stats, xiaoxi]
+
+# 专属外观：要配合服务器材质包（shengguang-caizhi-10 起）才开
+gui:
+  look: false

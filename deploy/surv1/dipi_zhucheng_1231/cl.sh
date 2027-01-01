@@ -1,0 +1,4 @@
+cd /tmp/w/cl
+printf 'version:5000\nlang:zh_cn\nguiScale:2\nmaxFps:10\nrenderDistance:14\nsoundCategory_master:0.0\nonboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nskipMultiplayerWarning:true\njoinedFirstServer:true\nfov:0.0\nfovEffectScale:0.0\nenableVsync:false\nnarrator:0\nshowSubtitles:false\nchatVisibility:2\n' > run/options.txt
+CP=$(find /tmp/w/cl/lib -name "*.jar" | tr "\n" ":")/tmp/w/cl/client.jar
+cd run; DISPLAY=:9 LIBGL_ALWAYS_SOFTWARE=1 SDL_VIDEO_FORCE_EGL=1 SDL_VIDEO_X11_FORCE_EGL=1 exec ../jre/bin/java -Xmx3G -cp "$CP" net.minecraft.client.main.Main --username Steve --version 26.3 --gameDir . --assetsDir ../assets --assetIndex $(python3 -c "import json;print(json.load(open('/tmp/w/cl/v.json'))['assetIndex']['id'])") --uuid 5627dd98e6be3c21b8a8e92344183641 --accessToken 0 --width 1600 --height 900 --quickPlayMultiplayer 127.0.0.1:25570

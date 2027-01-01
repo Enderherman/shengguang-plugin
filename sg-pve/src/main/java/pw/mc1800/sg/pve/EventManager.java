@@ -88,6 +88,11 @@ final class EventManager implements Listener {
         return 1;
     }
 
+    /** 只在血月翻倍的稀有材料（连杀、词缀怪的加成不管这些）。 */
+    List<String> extraLootItems() {
+        return "xueyue".equals(current) ? type("xueyue").getStringList("extra-items") : List.of();
+    }
+
     double expBonus() {
         if ("jingyan".equals(current)) {
             return type("jingyan").getDouble("exp-bonus", 1.0);

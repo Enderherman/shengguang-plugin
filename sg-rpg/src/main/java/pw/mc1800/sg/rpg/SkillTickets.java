@@ -26,13 +26,20 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
+import pw.mc1800.sg.yaml.SafeYaml;
+
 import java.io.File;
+import java.io.IOException;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import pw.mc1800.sg.look.Look;
 
 /**
  * 技能经验券：/dh「技能」页用杀戮尖塔战利品换，拿在手里右键选一个技能加经验。
@@ -66,7 +73,8 @@ final class SkillTickets implements Listener {
     record Ticket(String id, String name, Material material, double xp) {
     }
 
-    record Recipe(int slot, Ticket ticket, int amount, double gold, Map<String, Integer> cost) {
+    /** weekly：每人每周最多换几次，0 = 不限。 */
+    record Recipe(String id, int slot, Ticket ticket, int amount, double gold, int weekly, Map<String, Integer> cost) {
     }
 
     private static final class Holder implements InventoryHolder {
@@ -85,9 +93,14 @@ final class SkillTickets implements Listener {
     private final Map<String, Ticket> tickets = new LinkedHashMap<>();
     private final List<Recipe> recipes = new ArrayList<>();
     private boolean enabled;
+    private final File weeklyFile;
+    /** 本周换过几次：玩家 uuid.配方 id = 次数；week = 哪一周。 */
+    private final YamlConfiguration weekly;
 
     SkillTickets(RpgPlugin plugin) {
         this.plugin = plugin;
+        this.weeklyFile = new File(plugin.getDataFolder(), "tickets-weekly.yml");
+        this.weekly = weeklyFile.exists() ? SafeYaml.load(weeklyFile, plugin.getLogger()) : new YamlConfiguration();
     }
 
     void load() {
@@ -133,7 +146,8 @@ final class SkillTickets implements Listener {
                     cost.put(k, n);
                 }
                 if (ok && !cost.isEmpty()) {
-                    recipes.add(new Recipe(slot, t, Math.max(1, r.getInt("amount", 1)), Math.max(0, r.getDouble("gold", 0)), cost));
+                    recipes.add(new Recipe(id, slot, t, Math.max(1, r.getInt("amount", 1)), Math.max(0, r.getDouble("gold", 0)),
+                            Math.max(0, r.getInt("weekly-limit", 0)), cost));
                 }
             }
         }
@@ -176,7 +190,7 @@ final class SkillTickets implements Listener {
 
     void openExchange(Player p) {
         Holder h = new Holder();
-        h.inv = Bukkit.createInventory(h, 54, GearItems.c("&8战利品兑换 · &2技能"));
+        h.inv = Bukkit.createInventory(h, 54, ExchangeMenu.title(plugin, "&8战利品兑换 · &2技能", "duihuan"));
         ExchangeMenu.tabs(h.inv, ExchangeMenu.PAGE_SKILL);
         for (Recipe r : recipes) {
             ItemStack it = create(r.ticket().id(), r.amount());
@@ -194,24 +208,59 @@ final class SkillTickets implements Listener {
                 net.milkbowl.vault.economy.Economy eco = plugin.economy();
                 lore.add((eco != null && eco.has(p, r.gold()) ? "&a✔ " : "&c✘ ") + "&6金币 &7×" + ExchangeMenu.money(r.gold()));
             }
+            if (r.weekly() > 0) {
+                lore.add("&f这周还能换 &e" + weeklyLeft(p, r) + " &f次（每周 " + r.weekly() + " 次）");
+            }
             lore.add("");
             int can = affordable(p, r);
-            lore.add(can > 0 ? "&e左键换 1 次，Shift+左键全换（" + can + " 次）" : "&c材料不够");
+            lore.add(can > 0 ? "&e左键换 1 次，Shift+左键全换（" + can + " 次）" : weeklyLeft(p, r) <= 0 ? "&c这周换满了" : "&c材料不够");
             m.lore(GearItems.lines(lore));
             it.setItemMeta(m);
             h.inv.setItem(r.slot(), it);
             h.recipes.put(r.slot(), r);
         }
-        h.inv.setItem(49, ExchangeMenu.icon(Material.BOOK, "&2&l技能经验券说明", List.of(
+        h.inv.setItem(ExchangeMenu.INFO_SLOT, ExchangeMenu.icon(Material.BOOK, "&2&l技能经验券说明", List.of(
                 "&7多出来的杀戮尖塔战利品可以换成券", "&7券拿在手里右键，选想升的技能",
                 "&7技能到了军衔上限就用不了，先升军衔", "&7券不吃经验倍率，可以交易")));
         ExchangeMenu.border(h.inv, Material.GREEN_STAINED_GLASS_PANE);
+        if (plugin.look()) {
+            Map<Integer, String> marks = ExchangeMenu.tabMarks(ExchangeMenu.PAGE_SKILL);
+            marks.put(ExchangeMenu.INFO_SLOT, "dh_shuoming");
+            marks.keySet().removeAll(h.recipes.keySet());
+            pw.mc1800.sg.look.Look.dress(p, h.inv, 0, 54, marks);
+        }
         p.openInventory(h.inv);
     }
 
-    /** 材料和金币最多够换几次（一次点击最多 64 次）。 */
+    /** 这一周（周一开始）还能换几次。 */
+    private int weeklyLeft(Player p, Recipe r) {
+        if (r.weekly() <= 0) {
+            return Integer.MAX_VALUE;
+        }
+        String week = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).toString();
+        if (!week.equals(weekly.getString("week"))) {
+            weekly.getKeys(false).forEach(k -> weekly.set(k, null));
+            weekly.set("week", week);
+        }
+        return Math.max(0, r.weekly() - weekly.getInt(p.getUniqueId() + "." + r.id()));
+    }
+
+    private void countWeekly(Player p, Recipe r, int times) {
+        if (r.weekly() <= 0) {
+            return;
+        }
+        String k = p.getUniqueId() + "." + r.id();
+        weekly.set(k, weekly.getInt(k) + times);
+        try {
+            SafeYaml.save(weekly, weeklyFile);
+        } catch (IOException ex) {
+            plugin.getLogger().warning("tickets-weekly.yml 存盘失败：" + ex.getMessage());
+        }
+    }
+
+    /** 材料、金币和每周次数最多够换几次（一次点击最多 64 次）。 */
     private int affordable(Player p, Recipe r) {
-        int n = 64;
+        int n = Math.min(64, weeklyLeft(p, r));
         for (Map.Entry<String, Integer> e : r.cost().entrySet()) {
             n = Math.min(n, GearItems.count(p, e.getKey()) / e.getValue());
         }
@@ -225,7 +274,7 @@ final class SkillTickets implements Listener {
     private void exchange(Player p, Recipe r, boolean all) {
         int can = affordable(p, r);
         if (can <= 0) {
-            plugin.send(p, "<red>材料不够，换不了");
+            plugin.send(p, weeklyLeft(p, r) <= 0 ? "<red>这一条这周换满了，周一再来" : "<red>材料不够，换不了");
             return;
         }
         int times = all ? can : 1;
@@ -236,6 +285,7 @@ final class SkillTickets implements Listener {
         for (Map.Entry<String, Integer> e : r.cost().entrySet()) {
             GearItems.take(p, e.getKey(), e.getValue() * times);
         }
+        countWeekly(p, r, times);
         int left = r.amount() * times;
         while (left > 0) {
             int n = Math.min(64, left);
@@ -259,7 +309,7 @@ final class SkillTickets implements Listener {
         }
         Holder h = new Holder();
         h.using = id;
-        h.inv = Bukkit.createInventory(h, 36, GearItems.c("&8选一个技能 · &2+" + ExchangeMenu.money(t.xp()) + " 经验"));
+        h.inv = Bukkit.createInventory(h, 36, Look.title(GearItems.c("&8选一个技能 · &2+" + ExchangeMenu.money(t.xp()) + " 经验"), "jq"));
         int slot = 10;
         for (Map.Entry<Skills, Material> e : ICONS.entrySet()) {
             Skill s = e.getKey();
@@ -282,11 +332,12 @@ final class SkillTickets implements Listener {
                 lore.add("");
                 lore.add(cap >= s.getMaxLevel() ? "&a已满级" : "&c到军衔上限了，升军衔后再用");
             }
-            h.inv.setItem(slot, ExchangeMenu.icon(e.getValue(), "&2&l" + s.getDisplayName(ZH, false), lore));
+            h.inv.setItem(slot, Look.mark(ExchangeMenu.icon(e.getValue(), "&2&l" + s.getDisplayName(ZH, false), lore), "原样"));   // 技能图标不换（「钓鱼」和地皮设置里的按钮同名）
             h.skills.put(slot, s);
             slot++;
         }
         ExchangeMenu.border(h.inv, Material.GREEN_STAINED_GLASS_PANE);
+        Look.auto(p, h.inv);
         p.openInventory(h.inv);
     }
 
@@ -374,7 +425,9 @@ final class SkillTickets implements Listener {
         if (h.using == null) {
             Integer page = ExchangeMenu.tabPage(slot);
             Recipe r = h.recipes.get(slot);
-            if (page != null && page != ExchangeMenu.PAGE_SKILL) {
+            if (slot == ExchangeMenu.CLOSE_SLOT) {
+                Bukkit.getScheduler().runTask(plugin, () -> p.closeInventory());
+            } else if (page != null && page != ExchangeMenu.PAGE_SKILL) {
                 Bukkit.getScheduler().runTask(plugin, () -> plugin.exchange().open(p, page));
             } else if (r != null) {
                 exchange(p, r, e.isShiftClick());

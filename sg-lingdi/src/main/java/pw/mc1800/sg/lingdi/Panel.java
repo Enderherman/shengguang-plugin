@@ -34,6 +34,7 @@ import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
+import pw.mc1800.sg.look.Look;
 
 /** 一页菜单：每个格子放图标和点了干什么。领地和地皮的面板共用。 */
 final class Panel implements InventoryHolder {
@@ -41,8 +42,9 @@ final class Panel implements InventoryHolder {
     private final Inventory inv;
     private final Map<Integer, BiConsumer<Player, ClickType>> actions = new HashMap<>();
 
-    Panel(int rows, String title) {
-        inv = Bukkit.createInventory(this, rows * 9, text(title));
+    /** back：开了专属外观时用哪张底图（sg-menu-caizhi/guanli.py 的 BACK）。 */
+    Panel(int rows, String title, String back) {
+        inv = Bukkit.createInventory(this, rows * 9, Look.title(text(title), back));
     }
 
     @Override
@@ -110,6 +112,7 @@ final class Panel implements InventoryHolder {
                 inv.setItem(i, g);
             }
         }
+        Look.auto(p, inv);
         p.openInventory(inv);
     }
 
@@ -117,7 +120,7 @@ final class Panel implements InventoryHolder {
 
     /** 二次确认。 */
     static void confirm(Player p, String title, List<String> lines, Consumer<Player> yes, Consumer<Player> no) {
-        Panel g = new Panel(3, title);
+        Panel g = new Panel(3, title, "gl_queren");
         g.put(4, Material.PAPER, "&e&l确认一下", lines, null);
         g.put(11, Material.LIME_CONCRETE, "&a&l确定", lines, yes);
         g.put(15, Material.RED_CONCRETE, "&c&l算了", List.of("什么都不改"), no);
@@ -126,7 +129,7 @@ final class Panel implements InventoryHolder {
 
     /** 选玩家：列出在线的人，也能打字填不在线的。exclude 里的不列。 */
     static void pick(Player p, String title, Collection<UUID> exclude, BiConsumer<Player, OfflinePlayer> got, Consumer<Player> back) {
-        Panel g = new Panel(6, title);
+        Panel g = new Panel(6, title, "gl_ren");
         g.put(4, Material.OAK_SIGN, "&e&l打名字", List.of("人不在线，或者下面没列出来，", "点这里在聊天栏打名字"), q -> ask(q, "请在聊天栏打玩家名字", s -> {
             OfflinePlayer o = known(s);
             if (o == null) {

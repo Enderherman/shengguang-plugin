@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import pw.mc1800.sg.look.Look;
 
 /** F 怪物图鉴 /tujian：首次击杀解锁，集齐一组给奖励和杀戮尖塔内永久生命加成。 */
 final class CodexManager implements Listener {
@@ -55,7 +56,8 @@ final class CodexManager implements Listener {
             Map.entry("SG_HuoYaoHe", "&f不稳定火药核"), Map.entry("SG_HuiJi", "&6精英徽记"), Map.entry("SG_WangGuan", "&4尸王王冠碎片"),
             Map.entry("SG_CanRen", "&f暗影残刃"), Map.entry("SG_YuJin", "&f熔火余烬"), Map.entry("SG_YaoZha", "&f瘟疫药渣"),
             Map.entry("SG_HuiZhang", "&f掠夺者徽章"), Map.entry("SG_HuiJi_JJ", "&d进阶徽记"), Map.entry("SG_ShenYuanHe", "&5深渊之核"),
-            Map.entry("SG_WangZheJingHua", "&6王者精华"));
+            Map.entry("SG_WangZheJingHua", "&6王者之核"), Map.entry("SG_ShuangPo", "&b霜魄"), Map.entry("SG_XingHui", "&d星辉碎片"),
+            Map.entry("SG_ShengHui", "&e圣光徽记"), Map.entry("SG_ShengXin", "&6圣光之心"));
 
     static String itemName(String id) {
         return ITEM_NAMES.getOrDefault(id, id);
@@ -219,7 +221,7 @@ final class CodexManager implements Listener {
         int pages = Math.max(1, (gl.size() + GROUPS_PER_PAGE - 1) / GROUPS_PER_PAGE);
         page = Math.max(0, Math.min(page, pages - 1));
         Holder h = new Holder(page);
-        Inventory inv = Bukkit.createInventory(h, 54, PvePlugin.c("&8怪物图鉴 " + progress(p) + " · 第 " + (page + 1) + "/" + pages + " 页"));
+        Inventory inv = Bukkit.createInventory(h, 54, Look.title(PvePlugin.c("&8怪物图鉴 " + progress(p) + " · 第 " + (page + 1) + "/" + pages + " 页"), "tj"));
         h.inv = inv;
         Set<String> u = unlocked.getOrDefault(p.getUniqueId(), Set.of());
         Set<String> r = rewarded.getOrDefault(p.getUniqueId(), Set.of());
@@ -245,7 +247,8 @@ final class CodexManager implements Listener {
                 Material m = !ok ? Material.GRAY_DYE : big ? Material.WITHER_SKELETON_SKULL : e.id().contains("_JY") ? Material.ENCHANTED_BOOK : Material.BOOK;
                 List<String> el = ok ? List.of("&f血量 &c" + e.hp(), "&f伤害（无甲） &c" + e.damage(), "&f掉落 &e" + e.drops())
                         : List.of("&7首次击杀后解锁");
-                inv.setItem(row * 9 + 1 + i, BountyManager.item(m, ok ? e.name() : "&8？？？", el));
+                ItemStack it = BountyManager.item(m, ok ? e.name() : "&8？？？", el);
+                inv.setItem(row * 9 + 1 + i, ok ? it : Look.mark(it, "锁"));
             }
         }
         if (page > 0) {
@@ -255,6 +258,7 @@ final class CodexManager implements Listener {
             inv.setItem(53, BountyManager.item(Material.ARROW, "&f下一页", List.of()));
         }
         inv.setItem(49, BountyManager.item(Material.BARRIER, "&c关闭", List.of()));
+        Look.auto(p, inv);
         p.openInventory(inv);
     }
 

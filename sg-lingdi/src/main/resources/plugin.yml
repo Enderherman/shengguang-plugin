@@ -3,7 +3,7 @@ version: '${version}'
 main: pw.mc1800.sg.lingdi.LingdiPlugin
 api-version: '${apiVersion}'
 depend: [Residence]
-softdepend: [Essentials, PlotSquared]
+softdepend: [Essentials, PlotSquared, Vault, LuckPerms]
 description: 领地和地皮管理面板
 commands:
   lingdiguanli:
@@ -22,3 +22,6 @@ permissions:
   sglingdi.fly.bypass:
     description: 领地世界里不受飞行限制
     default: op
+  sglingdi.hopper.bypass:
+    description: 领地世界里放漏斗不受上限限制（OP 默认也受限，方便测试）
+    default: false

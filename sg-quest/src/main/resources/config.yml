@@ -18,6 +18,10 @@ gui:
   # 中间 4 行（两端行标之间）的空格：AIR = 留空；想要玻璃板就写 GRAY_STAINED_GLASS_PANE
   inner-filler: AIR
   locked-icon: GRAY_DYE
+  # 任务总览中间 4 行左对齐：图标按先后从左边第一格起挨着放；false = 按各自写的格子放
+  align-left: false
+  # 任务总览用材质包里的专属外观（底图和按钮）。这个区的材质包里有这套图才开；没装包的玩家看到的还是原来的样子
+  look: false
   # 每一行两端的行标（行号 0~5）。章节放在哪一行由 quests.yml 的 slot 决定，
   # 章节界面两侧的颜色默认跟它所在那一行一样（quests.yml 里写 pane: 可以单独改）
   rows:
@@ -40,27 +44,132 @@ newbie:
   welcome: []
   remind: []
 
-# ---------------- 新人引导：第一次进服给几个能点的按钮，做完一步说下一步 ----------------
+# ---------------- 新人引导：第一次进服弹出「新手上路」，屏幕上方一直写着现在做什么，做到了自动发奖 ----------------
 guide:
   enabled: true
-  # 跟着哪一章走；只管进服不到 new-days 天、这一章没做完的人
+  # 跟着哪一章走；自动只管进服不到 new-days 天、这一章没做完的人。/xinshou 谁都能开，/xinshou on|off 自己开关引导
   chapter: anjia
   new-days: 7
   delay-ticks: 100
+  open-on-first-join: true
+  # 做到了直接发奖（要交物品的任务除外），不用自己去点
+  auto-claim: true
   welcome:
     - "&a&m                                                  "
-    - "&e{player}&f，欢迎来到 &a生存一区&f！先做这三件事，点下面的字就行："
+    - "&e{player}&f，欢迎来到 &a生存一区&f！不知道干啥就看屏幕上方那一条，做到了自动发奖。"
   buttons:
-    - {text: "&a&l[① 领一块地皮]", command: "/p auto", hover: "&f第一块免费，在上面盖家"}
-    - {text: "&6&l[② 去资源世界]", command: "/rtp", hover: "&f砍树挖矿，两周重置一次，别在那盖家"}
-    - {text: "&b&l[③ 看第一章任务]", command: "/renwu", hover: "&f跟着做，每一步都有奖励"}
-  # 下一步提示后面的按钮：任务 id -> 按钮。没写的给「看任务」
+    - {text: "&a&l[打开新手页]", command: "/xinshou", hover: "&f现在做什么、有什么好玩的"}
+    - {text: "&6&l[领一块地皮]", command: "/p auto", hover: "&f第一块免费，在上面盖家"}
+    - {text: "&b&l[去资源世界]", command: "/rtp", hover: "&f砍树挖矿，两周重置一次，别在那盖家"}
+    - {text: "&7[关掉引导]", command: "/xinshou off", hover: "&f不想要引导就点这里，随时能再打开"}
+  finish:
+    - "&a[新手引导] &f第一章做完了，你已经站稳脚跟！后面的主线、每日委托都在 &e生存任务 &6&l[点我打开]"
+  title: "&8新手上路"
+  header-name: "&a&l新手上路"
+  header-lore:
+    - "&f不用一次看完所有玩法"
+    - "&f跟着中间那一格一步步做就行"
+    - "&f下面六样是主要玩法，想玩哪个点哪个"
+  tips-name: "&b&l常用操作"
+  tips:
+    - "&f打开主菜单：&e右键时钟 &f或 &eShift+F"
+    - "&f回主城：&e/zhucheng"
+    - "&f回传送前的位置：&e/back"
+    - "&f回死亡的地方：&e/dead"
+    - "&f传到朋友身边：&e/tpa 名字"
+    - "&f再打开这一页：&e/xinshou"
+    - "&f开关新手引导：&e/xinshou on &f/ &e/xinshou off"
+    - ""
+    - "&a死亡不掉落&f，放心去闯"
+  # 任务 id -> bar 上方提示的一句话，command 点了执行什么，go 新手页按钮上的字，text/hover 聊天框按钮
   steps:
-    dipi: {text: "&a&l[领地皮]", command: "/p auto", hover: "&f第一块免费"}
-    chuang: {text: "&a&l[回我的地皮]", command: "/p home", hover: "&f放张床，右键睡一下"}
-    qiandao: {text: "&a&l[签到]", command: "/qd", hover: "&f每天来一次"}
-    rtp: {text: "&6&l[去资源世界]", command: "/rtp", hover: "&f随机传送到资源世界"}
-    maimai: {text: "&a&l[打开回收]", command: "/hs", hover: "&f把用不完的东西卖掉"}
+    dipi: {bar: "领一块免费地皮：输入 /p auto", command: "/p auto", go: "领地皮", text: "&a&l[领地皮]", hover: "&f第一块免费"}
+    chuang: {bar: "把送你的床放在自己地皮上，右键点一下", command: "/p home", go: "回我的地皮", text: "&a&l[回我的地皮]", hover: "&f放下床，右键点一下，白天也行"}
+    qiandao: {bar: "签到一次：输入 /qd", command: "/qd", go: "签到", text: "&a&l[签到]", hover: "&f每天来一次"}
+    rtp: {bar: "去资源世界：输入 /rtp", command: "/rtp", go: "去资源世界", text: "&6&l[去资源世界]", hover: "&f随机传送到资源世界"}
+    mutou: {bar: "砍原木，资源世界的树随便砍"}
+    shiqi: {bar: "在工作台做一把石镐"}
+    tie: {bar: "挖铁矿，在资源世界的山里和地下找"}
+    lian: {bar: "用熔炉烧出一块铁锭"}
+    tiegao: {bar: "在工作台做一把铁镐"}
+    tiejia: {bar: "做一件铁盔甲穿上"}
+    dangjian: {bar: "拿着盾牌按住右键，挡下骷髅的一支箭"}
+    zhongtian: {bar: "种下种子，收割庄稼"}
+    gaifang: {bar: "在地皮上盖房子，放下建材"}
+    maimai: {bar: "把用不完的东西卖掉：输入 /hs", command: "/hs", go: "打开回收", text: "&a&l[打开回收]", hover: "&f把用不完的东西卖掉"}
+  # 新手页下面的玩法卡片（格子 18~35）
+  cards:
+    gaijia:
+      slot: 20
+      icon: OAK_DOOR
+      name: "&a&l盖个家"
+      lore:
+        - "&e地皮&f：平地，不刷怪，不会被重置，第一块免费"
+        - "&e领地世界&f：野外随便选地方，用木锄点两个角圈起来"
+        - "&f　　　　每格 3 金币，永不重置"
+        - "&f两边都只有你和你加的好友能动"
+        - ""
+        - "&e点击打开地皮管理 &f(/dipiguanli)"
+      command: "/dipiguanli"
+    tanxian:
+      slot: 22
+      icon: DIAMOND_PICKAXE
+      name: "&b&l挖矿探险"
+      lore:
+        - "&f1. 点这里随机传送到资源世界，冷却 3 分钟"
+        - "&f2. 挖矿、砍树、找遗迹宝箱"
+        - "&f3. 包满了输入 &e/zhucheng &f回主城，或 &e/p home &f回家"
+        - "&c两周重置一次（周一 4:00），别在这里盖房子、放箱子"
+        - ""
+        - "&e点击传送 &f(/rtp)"
+      command: "/rtp"
+    daguai:
+      slot: 24
+      icon: IRON_SWORD
+      name: "&c&l打怪爬塔"
+      lore:
+        - "&f1. 先穿上铁甲、带点吃的"
+        - "&f2. 进杀戮尖塔从 1F 打起，越往上越难"
+        - "&f3. 战利品用 &e/hs &f卖钱，或 &e/dh &f换装备"
+        - "&f4. 接悬赏 &e/xs &f打怪，多拿一份奖励"
+        - "&a死亡不掉落"
+        - ""
+        - "&e点击选楼层 &f(/ta)"
+      command: "/ta"
+    zhuanqian:
+      slot: 29
+      icon: GOLD_INGOT
+      name: "&6&l赚钱买东西"
+      lore:
+        - "&f卖给系统：&e/hs&f，卖多少都是原价"
+        - "&f系统商店：&e/sd&f，种子、建材、材料"
+        - "&f和玩家买卖：&e/pm &f拍卖行"
+        - "&7在主城买卖免手续费，在别处收 6%"
+        - ""
+        - "&e点击看能卖什么、多少钱 &f(/hs list)"
+      command: "/hs list"
+    yuzhong:
+      slot: 31
+      icon: FISHING_ROD
+      name: "&3&l钓鱼种地"
+      lore:
+        - "&f钓鱼：40 种鱼等你集齐，资源世界加成给满"
+        - "&f每晚 8 点到 10 点钓鱼大赛，比谁的一条最大"
+        - "&f种地：亲手收成熟的庄稼，偶尔收到珍品 &e/nongshu"
+        - ""
+        - "&e点击看鱼类图鉴 &f(/yutu)"
+      command: "/yutu"
+    meiri:
+      slot: 33
+      icon: CLOCK
+      name: "&e&l每天上线做什么"
+      lore:
+        - "&f1. 签到 &e/qd&f，连续越久奖励越多"
+        - "&f2. 每日委托 &e/wt&f，做完换金币"
+        - "&f3. 悬赏 &e/xs&f，每天 3 个"
+        - ""
+        - "&e点击看今天的委托 &f(/wt)"
+      command: "/wt"
 
 # ---------------- 远征悬赏：跟资源世界一起两周一期 ----------------
 bounty:
@@ -136,6 +245,11 @@ build-contest:
     min-play-minutes: 60     # 在本服玩满这么久才能打分（防小号）
   # 主题每周按顺序换一个；切题票最多的拿主题奖
   themes: [中式庭院, 海边小屋, 童话蘑菇屋, 蒸汽工坊, 田园农庄, 地下城, 高空浮岛, 现代别墅, 冰雪王国, 市集小街]
+  # 某个月专门的主题：按这个月第几个星期日结算来排，没写的月份照上面轮
+  month-themes:
+    "2027-01": [工匠作坊, 桃源农家, 渔港人家, 机关展：会动的机器, 开工大吉]
+    "2027-02": [年味小院, 灯会花灯, 舞龙舞狮, 机关展：会动的机器]
+    "2027-03": [春耕田园, 百花园, 水车磨坊, 机关展：会动的机器]
   theme-reward: {money: 30000, min-votes: 2}
   # 冠军：地皮休赛几周；称号（SG-Title 的 id，空 = 不发，下一届冠军产生时收回）；给冠军打高分的人得伯乐奖
   champion: {rest-weeks: 2, title: luban, scout-score: 9, scout-money: 3000}

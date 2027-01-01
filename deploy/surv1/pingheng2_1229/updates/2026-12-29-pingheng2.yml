@@ -1,0 +1,15 @@
+items:
+  - name: 遗迹宝箱换新
+    cmd: /yewai tujian
+    text: 吃的少了，多了附魔书、纹饰模板、唱片、头颅和藏宝图残片，食谱更容易出。
+    top: true
+  - name: 遗迹旧物
+    cmd: /yewai tujian
+    text: 七类遗迹各有一件旧物，开箱有机会找到。集齐七件给技能经验券·中 ×2 和称号「拾遗人」。
+  - name: 兵器专精
+    cmd: /skills
+    text: 技能「剑之大师」改成「兵器专精」：矛、重锤、三叉戟也加伤害；斧头在打精英、首领和世界 BOSS 时加。
+    top: true
+  - name: 深渊商人换货
+    cmd: /shenyuan
+    text: 买了重抽券，在商人那里点「换一批」就能换掉整店的货，也能留到选祝福时用。

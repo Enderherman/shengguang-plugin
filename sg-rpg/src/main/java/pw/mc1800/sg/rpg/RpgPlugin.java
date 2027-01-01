@@ -8,12 +8,14 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
+import java.util.function.Predicate;
 
 /** SG-RPG 入口：军衔卡 AuraSkills 技能上限 + 击杀 MythicMobs 怪给军衔经验/战斗经验。 */
-public final class RpgPlugin extends JavaPlugin {
+public final class RpgPlugin extends JavaPlugin implements Predicate<EntityDamageEvent> {
 
     private static final MiniMessage MM = MiniMessage.miniMessage();
 
@@ -30,9 +32,30 @@ public final class RpgPlugin extends JavaPlugin {
     private SkillTickets tickets;
     private SkillAbilities abilities;
     private Weapons weapons;
+    private Gems gems;
+    private GemMenu gemMenu;
+    private Talents talents;
+
+    /** 给 SG-Abyss 用：玩家要被这一下打倒时，先看圣佑拦不拦。 */
+    @Override
+    public boolean test(EntityDamageEvent e) {
+        return gearListener != null && gearListener.guard(e);
+    }
+
+    GearListener gearListener() {
+        return gearListener;
+    }
 
     Weapons weapons() {
         return weapons;
+    }
+
+    Gems gems() {
+        return gems;
+    }
+
+    GemMenu gemMenu() {
+        return gemMenu;
     }
 
     SkillAbilities abilities() {
@@ -49,6 +72,11 @@ public final class RpgPlugin extends JavaPlugin {
 
     ShenqiStore shenqiStore() {
         return shenqiStore;
+    }
+
+    /** /dh 的专属外观（config.yml 的 gui.look）。 */
+    boolean look() {
+        return getConfig().getBoolean("gui.look", false);
     }
 
     @Override
@@ -68,6 +96,7 @@ public final class RpgPlugin extends JavaPlugin {
         if (mythic) {
             worldBoss.load(getConfig().getConfigurationSection("world-boss"));
             mobRewards = new MobRewardListener(this);
+            getServer().getPluginManager().registerEvents(worldBoss, this);
             getServer().getPluginManager().registerEvents(mobRewards, this);
             getServer().getScheduler().runTaskTimer(this, mobRewards::cleanup, 20L * 60, 20L * 60);
             getServer().getScheduler().runTaskTimer(this, worldBoss::tick, 20L * 10, 20L * 10);
@@ -77,11 +106,23 @@ public final class RpgPlugin extends JavaPlugin {
             tickets = new SkillTickets(this);
             tickets.load();
             getServer().getPluginManager().registerEvents(tickets, this);
+            gems = new Gems(this);
+            gems.load();
+            getServer().getPluginManager().registerEvents(gems, this);
+            talents = new Talents(this);
+            talents.load();
+            getServer().getPluginManager().registerEvents(talents, this);
+            gemMenu = new GemMenu(this);
+            getServer().getPluginManager().registerEvents(gemMenu, this);
             exchange = new ExchangeMenu(this);
             gearListener = new GearListener(this);
             GearGuard guard = new GearGuard(this);
             weapons = new Weapons(this);
             getServer().getPluginManager().registerEvents(weapons, this);
+            getServer().getPluginManager().registerEvents(new AxeFury(this), this);
+            getServer().getPluginManager().registerEvents(new HeavyShield(this), this);
+            getServer().getPluginManager().registerEvents(new RenamedMaterials(this), this);
+            getServer().getPluginManager().registerEvents(new RepeatingCrossbow(this), this);
             getServer().getScheduler().runTaskTimer(this, weapons::tick, 20L, 10L);
             getServer().getScheduler().runTaskTimer(this, weapons::tickPending, 100L, 100L);
             getServer().getPluginManager().registerEvents(exchange, this);
@@ -93,6 +134,7 @@ public final class RpgPlugin extends JavaPlugin {
             getServer().getPluginManager().registerEvents(shenqiStore, this);
             Shenqi shenqi = new Shenqi(this);
             getServer().getPluginManager().registerEvents(shenqi, this);
+            getServer().getPluginManager().registerEvents(new Mattock(this), this);
             getServer().getScheduler().runTaskTimer(this, shenqi::tickNight, 60L, 20L * 10);
             getServer().getScheduler().runTaskTimer(this, shenqi::tickMagnet, 40L, 10L);
             chestSell = new ChestSell(this, new ShopBridge(getServer().getPluginManager().getPlugin("SG-Shop"), getLogger()));
@@ -115,6 +157,7 @@ public final class RpgPlugin extends JavaPlugin {
         }
         if (gearListener != null) {
             for (Player p : getServer().getOnlinePlayers()) {
+                gearListener.keepHealth(p);
                 gearListener.removeHealth(p);
             }
         }
@@ -227,6 +270,12 @@ public final class RpgPlugin extends JavaPlugin {
         if (command.getName().equalsIgnoreCase("dh")) {
             return onExchange(sender, args);
         }
+        if (command.getName().equalsIgnoreCase("tianfu")) {
+            if (talents != null && sender instanceof Player p) {
+                talents.open(p);
+            }
+            return true;
+        }
         if (args.length > 0 && args[0].equalsIgnoreCase("reload")) {
             if (!sender.hasPermission("sg.rpg.admin")) {
                 send(sender, "<red>没有权限");
@@ -239,8 +288,10 @@ public final class RpgPlugin extends JavaPlugin {
                 worldBoss.load(getConfig().getConfigurationSection("world-boss"));
                 loadGear();
                 tickets.load();
+                gems.load();
+                talents.load();
             }
-            send(sender, "<green>SG-RPG 配置已重载（含 gear.yml、skill-tickets.yml）");
+            send(sender, "<green>SG-RPG 配置已重载（含 gear.yml、skill-tickets.yml、gems.yml、talents.yml）");
             return true;
         }
         if (args.length > 0 && args[0].equalsIgnoreCase("worldboss")) {
@@ -320,6 +371,20 @@ public final class RpgPlugin extends JavaPlugin {
             send(sender, "<green>已给 " + t.getName() + " 技能经验券 " + args[2] + " ×" + n);
             return true;
         }
+        if (args.length >= 3 && args[0].equalsIgnoreCase("givegem")) {
+            if (!sender.hasPermission("sg.rpg.admin")) {
+                send(sender, "<red>没有权限");
+                return true;
+            }
+            int n = 1;
+            try {
+                n = args.length > 3 ? Math.clamp(Integer.parseInt(args[3]), 1, 64) : 1;
+            } catch (NumberFormatException ignored) {
+                // 按 1 颗
+            }
+            send(sender, gems.grant(args[1], args[2], n));
+            return true;
+        }
         if (args.length >= 2 && args[0].equalsIgnoreCase("sellchest") && sender instanceof Player sp) {
             chestSell.confirm(sp, args[1]);
             return true;
@@ -328,33 +393,21 @@ public final class RpgPlugin extends JavaPlugin {
             send(sender, "<yellow>/dh give <玩家> <装备id>");
             return true;
         }
-        int tier = 1;
-        if (args.length > 0 && (args[0].equalsIgnoreCase("shenqi") || args[0].equalsIgnoreCase("jinbi"))) {
-            exchange.open(p, ExchangeMenu.PAGE_SHENQI);
-            return true;
-        }
-        if (args.length > 0 && args[0].equalsIgnoreCase("hujia")) {
-            exchange.open(p, ExchangeMenu.PAGE_ARMOR);
-            return true;
-        }
-        if (args.length > 0 && args[0].equalsIgnoreCase("jineng")) {
-            exchange.open(p, ExchangeMenu.PAGE_SKILL);
-            return true;
-        }
         if (args.length > 0 && args[0].equalsIgnoreCase("zhaohui")) {
-            shenqiStore.openRecover(p);
+            shenqiStore.openRecover(p, ExchangeMenu.PAGE_ITEM);
             return true;
         }
-        if (args.length > 0) {
-            try {
-                tier = Integer.parseInt(args[0]);
-            } catch (NumberFormatException ignored) {
-                // 默认战斗页
-            }
+        if (args.length > 0 && args[0].equalsIgnoreCase("baoshi")) {
+            gemMenu.open(p);
+            return true;
         }
-        GearCatalog.Tier tt = gear.tier(tier);
-        boolean combatTier = tt != null && (tt.damageBonus() > 0 || tt.reduction() > 0);
-        exchange.open(p, args.length > 0 && !combatTier ? ExchangeMenu.PAGE_SHENQI : ExchangeMenu.PAGE_WEAPON);
+        // shenqi、jinbi 是旧写法，留着给用惯的人；其余（包括 wuqi、zhandou）都进武器页
+        exchange.open(p, switch (args.length == 0 ? "" : args[0].toLowerCase(java.util.Locale.ROOT)) {
+            case "hujia", "gongju" -> ExchangeMenu.PAGE_TOOL;
+            case "daoju", "shenqi", "jinbi" -> ExchangeMenu.PAGE_ITEM;
+            case "jineng" -> ExchangeMenu.PAGE_SKILL;
+            default -> ExchangeMenu.PAGE_WEAPON;
+        });
         return true;
     }
 
@@ -365,10 +418,13 @@ public final class RpgPlugin extends JavaPlugin {
                 return List.of();
             }
             if (args.length == 1) {
-                return List.of("give", "giveticket");
+                return List.of("give", "giveticket", "givegem");
             }
             if (args.length == 3 && args[0].equalsIgnoreCase("giveticket") && tickets != null) {
                 return List.copyOf(tickets.ids());
+            }
+            if (args.length == 3 && args[0].equalsIgnoreCase("givegem") && gems != null) {
+                return gems.prizeIds();
             }
             if (args.length == 3 && gear != null) {
                 return List.copyOf(gear.pieces().keySet());

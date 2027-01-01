@@ -11,6 +11,8 @@ import org.bukkit.inventory.ItemStack;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.Map;
+import java.util.HashMap;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -226,6 +228,7 @@ final class Bounty {
                 "&f带回类：带着东西点这里交",
                 "", "&f本期还剩 &e" + Text.dur(endsAt() - System.currentTimeMillis()),
                 "&7资源世界重置时换新一期"), false));
+        Map<Integer, Character> plates = new HashMap<>();
         int n = active.size();
         int[] slots = n <= 4 ? new int[]{10, 12, 14, 16} : new int[]{10, 11, 12, 13, 14, 15, 16};
         for (int i = 0; i < n && i < slots.length; i++) {
@@ -259,12 +262,13 @@ final class Bounty {
             }
             inv.setItem(slots[i], Text.icon(d.icon, (mine ? "&a✔ " : "&e") + d.name, lore, mine));
             h.slots.put(slots[i], "b:" + d.id);
+            plates.put(slots[i], mine ? 'w' : d.type.equals("item") && d.material != null && Cond.count(p, d.material) >= d.amount ? 'l' : 'z');
         }
         inv.setItem(18, Text.icon(Material.ARROW, "&f&l返回", List.of(), false));
         h.slots.put(18, "main");
         inv.setItem(26, Text.icon(Material.BARRIER, "&c&l关闭", List.of(), false));
         h.slots.put(26, "close");
-        p.openInventory(inv);
+        p.openInventory(Look.dress(p, h, inv, "远征悬赏", "rz_yuanzheng", plates));
     }
 
     void click(Player p, String act) {

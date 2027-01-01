@@ -3,7 +3,10 @@ plugins {
 }
 
 // SG-Shop：系统回收（递减价 + 全服动态价）、系统商店、飞行/增益计费、新号门槛。存本区库 sg_sky1
-version = "1.3.7"
+version = "1.3.8"
+
+// 二级界面的专属外观，和 SG-RPG 共用一份源码
+sourceSets.main { java.srcDir("../shared/look/src") }
 
 repositories {
     maven("https://repo.codemc.org/repository/bentoboxworld/")

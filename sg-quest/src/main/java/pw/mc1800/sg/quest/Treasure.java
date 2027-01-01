@@ -439,9 +439,12 @@ final class Treasure implements Listener {
         double yaw = Math.toDegrees(Math.atan2(-dx, dz));   // 0 = 南，90 = 西
         String dir = COMPASS[(int) Math.floorMod(Math.round(yaw / 45), 8L)];
         String arrow = ARROWS[(int) Math.floorMod(Math.round((yaw - l.getYaw()) / 45), 8L)];
+        // 走近了才算地面高度：远处的区块可能没加载，不能为了指路去加载它
+        Location top = dist < cfg.getInt("hunt.beam-distance", 100) && p.getWorld().isChunkLoaded(s[0] >> 4, s[1] >> 4)
+                ? surface(p.getWorld(), s[0], s[1]) : null;
         String text;
         if (dist > 12) {
-            text = "&6藏宝图 &e&l" + arrow + " &f" + dir + "方 &e" + (int) dist + " &f格";
+            text = "&6藏宝图 &e&l" + arrow + " &f" + dir + "方 &e" + (int) dist + " &f格" + (top == null ? "" : height(top.getY() - l.getY()));
         } else {
             int need = cfg.getInt("hunt.digs", 3);
             text = "&6藏宝图 &c✘ &f就在这里，往下挖！ &e" + digs.getOrDefault(tag(it, MAP), 0) + "/" + need;
@@ -453,8 +456,29 @@ final class Treasure implements Listener {
         });
         b.name(Text.c(text));
         b.progress((float) Math.max(0, Math.min(1, 1 - dist / 700)));
-        if (dist < 40) {
-            cross(p, surface(p.getWorld(), s[0], s[1]));
+        if (top != null) {
+            beam(p, top);
+            if (dist < 40) {
+                cross(p, top);
+            }
+        }
+    }
+
+    /** 宝藏比人高还是低，差得不多就不说。 */
+    static String height(double dy) {
+        int n = (int) Math.round(dy);
+        return Math.abs(n) < 4 ? "" : n > 0 ? "&f，比你高 &e" + n + " &f格" : "&f，比你低 &e" + -n + " &f格";
+    }
+
+    /** 从地面往上一根金色光柱，只有拿着图的人看得到。 */
+    private static void beam(Player p, Location c) {
+        Particle.DustOptions gold = new Particle.DustOptions(Color.fromRGB(0xFFC83C), 3f);
+        int high = Math.max(48, (int) (p.getLocation().getY() - c.getY()) + 24);
+        for (int y = 0; y < Math.min(high, 160); y += 2) {
+            p.spawnParticle(Particle.DUST, c.getX(), c.getY() + y, c.getZ(), 2, 0.08, 0.6, 0.08, 0, gold, true);
+            if (y % 6 == 0) {
+                p.spawnParticle(Particle.END_ROD, c.getX(), c.getY() + y, c.getZ(), 1, 0.05, 1, 0.05, 0, null, true);
+            }
         }
     }
 
@@ -939,9 +963,9 @@ final class Treasure implements Listener {
         for (int i = 0; i < 4; i++) {
             all &= n[i] > 0;
             spare += Math.max(0, n[i] - 1);
-            inv.setItem(at[i], n[i] > 0
+            inv.setItem(at[i], Look.tile(n[i] > 0
                     ? Text.icon(Material.GLOBE_BANNER_PATTERN, "&e残片 · " + SIDES[i], List.of("&f背包里有 &a" + n[i] + " &f张"), true)
-                    : Text.icon(Material.GRAY_DYE, "&7残片 · " + SIDES[i], List.of("&c还没有"), false));
+                    : Text.icon(Material.GRAY_DYE, "&7残片 · " + SIDES[i], List.of("&c还没有"), false), "残片" + SIDES[i]));
         }
         inv.setItem(22, Text.icon(all ? Material.FILLED_MAP : Material.MAP, all ? "&a&l拼成藏宝图" : "&7还拼不起来",
                 all ? List.of("&f四张各用掉一张", "&f可能拼出普通、稀有或传说藏宝图", "", "&e▶ 点击拼图") : List.of("&f东、南、西、北各要一张"), all));
@@ -951,13 +975,16 @@ final class Treasure implements Listener {
                 "", spare >= need ? "&e▶ 点击兑换" : "&c还不够"), spare >= need));
         h.slots.put(25, "tr:exchange");
         List<String> odds = new ArrayList<>(List.of("&71. 钓鱼、打杀戮尖塔的怪会掉残片，精英掉得多", "&72. 东南西北四张拼成一张图",
-                "&73. 到资源世界拿着图右键，宝藏就在几百格内", "&74. 走到红叉往下挖，打完守卫开箱", "", "&f图分三档："));
+                "&73. 到资源世界拿着图右键，宝藏就在几百格内", "&74. 走到红叉往下挖，打完守卫开箱", "",
+                "&f每天捡满 " + cfg.getInt("pieces.soft-cap", 8) + " 张残片后，再捡就难多了",
+                "&f守卫要在 " + cfg.getLong("hunt.time-limit", 360) / 60 + " 分钟内打完，离开或倒下超过 " + cfg.getLong("hunt.leave-seconds", 90) + " 秒算失败",
+                "&f没打过图还在；宝箱 " + cfg.getLong("hunt.chest-seconds", 180) / 60 + " 分钟没开会自动收进背包", "", "&f图分三档："));
         int sum = tiers.values().stream().mapToInt(Tier::weight).sum();
         for (Tier t : tiers.values()) {
             odds.add(t.name + " &7" + t.weight * 100 / sum + "% &f金币 &6" + Text.num(t.minMoney) + "~" + Text.num(t.maxMoney) + " &f加 " + t.rolls + " 样东西");
         }
         odds.add("");
-        odds.add("&f帮别人打守卫也能分到金币");
+        odds.add("&f帮别人打守卫，伤害占到 " + Math.round(cfg.getDouble("helper-min-share", 0.1) * 100) + "% 以上也能分到金币");
         inv.setItem(4, Text.icon(Material.KNOWLEDGE_BOOK, "&6&l怎么玩", odds, false));
         List<String> top = new ArrayList<>();
         ConfigurationSection f = pl.state.getConfigurationSection("treasure.found");
@@ -970,7 +997,7 @@ final class Treasure implements Listener {
         h.slots.put(36, "main");
         inv.setItem(44, Text.icon(Material.BARRIER, "&c&l关闭", List.of(), false));
         h.slots.put(44, "close");
-        p.openInventory(inv);
+        p.openInventory(Look.dress(p, h, inv, "藏宝图", "rz_cangbao", Map.of()));
     }
 
     void click(Player p, String act) {

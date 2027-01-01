@@ -434,7 +434,7 @@ public final class YewaiPlugin extends JavaPlugin implements Listener {
         String name = mobs.getString(id + ".name", id);
         String tag = affix == null ? "" : getConfig().getString("affix.types." + affix + ".name", "") + "·";
         msg(p, lead + (tag.isEmpty() ? "&e" : tag + "&e") + name + "&f！打倒它有杀戮尖塔的战利品");
-        p.playSound(p.getLocation(), Sound.ENTITY_EVOKER_PREPARE_SUMMON, 0.7f, 0.9f);
+        p.playSound(p.getLocation(), Sound.ENTITY_EVOKER_PREPARE_SUMMON, 0.21f, 0.9f);
         return true;
     }
 
@@ -610,7 +610,7 @@ public final class YewaiPlugin extends JavaPlugin implements Listener {
         for (Player q : t.getBoolean("broadcast") ? new ArrayList<Player>(Bukkit.getOnlinePlayers()) : players()) {
             msg(q, text);
             if (allowed(q.getWorld())) {
-                q.playSound(q.getLocation(), Sound.EVENT_RAID_HORN, 60f, 1f);
+                q.playSound(q.getLocation(), Sound.EVENT_RAID_HORN, 0.3f, 1f);
             }
         }
     }

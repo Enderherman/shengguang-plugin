@@ -1,0 +1,288 @@
+  good_wheat:
+    name: 优质小麦
+    category: farm
+    unit: 1
+    price: 5
+    quota: 100
+    decay: false
+    icon: WHEAT
+    mythic:
+    - id: SG_Good_WHEAT
+      material: WHEAT
+      name: 优质小麦
+  good_carrot:
+    name: 优质胡萝卜
+    category: farm
+    unit: 1
+    price: 5
+    quota: 100
+    decay: false
+    icon: CARROT
+    mythic:
+    - id: SG_Good_CARROT
+      material: CARROT
+      name: 优质胡萝卜
+  good_potato:
+    name: 优质马铃薯
+    category: farm
+    unit: 1
+    price: 5
+    quota: 100
+    decay: false
+    icon: POTATO
+    mythic:
+    - id: SG_Good_POTATO
+      material: POTATO
+      name: 优质马铃薯
+  good_beetroot:
+    name: 优质甜菜
+    category: farm
+    unit: 1
+    price: 5
+    quota: 100
+    decay: false
+    icon: BEETROOT
+    mythic:
+    - id: SG_Good_BEETROOT
+      material: BEETROOT
+      name: 优质甜菜
+  good_cocoa_beans:
+    name: 优质可可豆
+    category: farm
+    unit: 1
+    price: 5
+    quota: 100
+    decay: false
+    icon: COCOA_BEANS
+    mythic:
+    - id: SG_Good_COCOA_BEANS
+      material: COCOA_BEANS
+      name: 优质可可豆
+  good_nether_wart:
+    name: 优质地狱疣
+    category: farm
+    unit: 1
+    price: 5
+    quota: 100
+    decay: false
+    icon: NETHER_WART
+    mythic:
+    - id: SG_Good_NETHER_WART
+      material: NETHER_WART
+      name: 优质地狱疣
+  cai_jinsui:
+    name: 金穗麦
+    category: farm
+    unit: 1
+    price: 40
+    quota: 100
+    decay: false
+    icon: WHEAT
+    mythic:
+    - id: SG_Cai_jinsui
+      material: WHEAT
+      name: 金穗麦
+  cai_yueguang:
+    name: 月光麦
+    category: farm
+    unit: 1
+    price: 40
+    quota: 100
+    decay: false
+    icon: WHEAT
+    mythic:
+    - id: SG_Cai_yueguang
+      material: WHEAT
+      name: 月光麦
+  cai_jiusui:
+    name: 九穗麦王
+    category: farm
+    unit: 1
+    price: 400
+    quota: 100
+    decay: false
+    icon: WHEAT
+    mythic:
+    - id: SG_Cai_jiusui
+      material: WHEAT
+      name: 九穗麦王
+  cai_shuijing:
+    name: 水晶萝卜
+    category: farm
+    unit: 1
+    price: 40
+    quota: 100
+    decay: false
+    icon: CARROT
+    mythic:
+    - id: SG_Cai_shuijing
+      material: CARROT
+      name: 水晶萝卜
+  cai_renshen:
+    name: 人参萝卜
+    category: farm
+    unit: 1
+    price: 40
+    quota: 100
+    decay: false
+    icon: CARROT
+    mythic:
+    - id: SG_Cai_renshen
+      material: CARROT
+      name: 人参萝卜
+  cai_qianjin:
+    name: 千斤萝卜
+    category: farm
+    unit: 1
+    price: 400
+    quota: 100
+    decay: false
+    icon: CARROT
+    mythic:
+    - id: SG_Cai_qianjin
+      material: CARROT
+      name: 千斤萝卜
+  cai_ziyu:
+    name: 紫玉土豆
+    category: farm
+    unit: 1
+    price: 40
+    quota: 100
+    decay: false
+    icon: POTATO
+    mythic:
+    - id: SG_Cai_ziyu
+      material: POTATO
+      name: 紫玉土豆
+  cai_xinxing:
+    name: 心形土豆
+    category: farm
+    unit: 1
+    price: 40
+    quota: 100
+    decay: false
+    icon: POTATO
+    mythic:
+    - id: SG_Cai_xinxing
+      material: POTATO
+      name: 心形土豆
+  cai_dawang:
+    name: 土豆大王
+    category: farm
+    unit: 1
+    price: 400
+    quota: 100
+    decay: false
+    icon: POTATO
+    mythic:
+    - id: SG_Cai_dawang
+      material: POTATO
+      name: 土豆大王
+  cai_manao:
+    name: 玛瑙甜菜
+    category: farm
+    unit: 1
+    price: 40
+    quota: 100
+    decay: false
+    icon: BEETROOT
+    mythic:
+    - id: SG_Cai_manao
+      material: BEETROOT
+      name: 玛瑙甜菜
+  cai_xuetang:
+    name: 雪糖甜菜
+    category: farm
+    unit: 1
+    price: 40
+    quota: 100
+    decay: false
+    icon: BEETROOT
+    mythic:
+    - id: SG_Cai_xuetang
+      material: BEETROOT
+      name: 雪糖甜菜
+  cai_zhixin:
+    name: 甜菜之心
+    category: farm
+    unit: 1
+    price: 400
+    quota: 100
+    decay: false
+    icon: BEETROOT
+    mythic:
+    - id: SG_Cai_zhixin
+      material: BEETROOT
+      name: 甜菜之心
+  cai_baiyu:
+    name: 白玉可可
+    category: farm
+    unit: 1
+    price: 40
+    quota: 100
+    decay: false
+    icon: COCOA_BEANS
+    mythic:
+    - id: SG_Cai_baiyu
+      material: COCOA_BEANS
+      name: 白玉可可
+  cai_xiangcao:
+    name: 香草可可
+    category: farm
+    unit: 1
+    price: 40
+    quota: 100
+    decay: false
+    icon: COCOA_BEANS
+    mythic:
+    - id: SG_Cai_xiangcao
+      material: COCOA_BEANS
+      name: 香草可可
+  cai_juguo:
+    name: 可可巨果
+    category: farm
+    unit: 1
+    price: 400
+    quota: 100
+    decay: false
+    icon: COCOA_BEANS
+    mythic:
+    - id: SG_Cai_juguo
+      material: COCOA_BEANS
+      name: 可可巨果
+  cai_youlan:
+    name: 幽蓝疣
+    category: farm
+    unit: 1
+    price: 40
+    quota: 100
+    decay: false
+    icon: NETHER_WART
+    mythic:
+    - id: SG_Cai_youlan
+      material: NETHER_WART
+      name: 幽蓝疣
+  cai_huowen:
+    name: 火纹疣
+    category: farm
+    unit: 1
+    price: 40
+    quota: 100
+    decay: false
+    icon: NETHER_WART
+    mythic:
+    - id: SG_Cai_huowen
+      material: NETHER_WART
+      name: 火纹疣
+  cai_lianyu:
+    name: 炼狱疣王
+    category: farm
+    unit: 1
+    price: 400
+    quota: 100
+    decay: false
+    icon: NETHER_WART
+    mythic:
+    - id: SG_Cai_lianyu
+      material: NETHER_WART
+      name: 炼狱疣王

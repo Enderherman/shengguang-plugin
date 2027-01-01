@@ -1,0 +1,5 @@
+items:
+  - name: 新手引导开关
+    text: 新手引导可以自己开关。关掉后屏幕上方和聊天框都不再提示，第一章做到了奖励照样自动发；新手页下面正中也有开关。
+    cmd: /xinshou off
+    short: 输入 /xinshou on 或 off

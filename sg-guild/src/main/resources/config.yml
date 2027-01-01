@@ -153,3 +153,8 @@ weekly:
     cangbao: { name: 寻宝小队, icon: FILLED_MAP, per: 1, unit: 个, hint: 挖出藏宝图的宝藏，帮忙打守卫也算, plugin: SG-Quest, min-version: 1.5.1 }
     jingying: { name: 荒野猎手, icon: WITHER_SKELETON_SKULL, per: 3, unit: 只, hint: 打倒资源世界的野外精英, plugin: SG-Yewai, min-version: 1.0.1 }
     worldboss: { name: 讨伐世界首领, icon: DRAGON_HEAD, per: 2, unit: 场, hint: 参与打倒世界 BOSS, plugin: SG-RPG, min-version: 1.9.0 }
+
+# ---------- 界面外观 ----------
+# 专属外观：要配合服务器材质包（shengguang-caizhi-8 起）才开；没装包的玩家看到的还是原来的样子
+gui:
+  look: false

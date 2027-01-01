@@ -1,0 +1,14 @@
+# 这些世界的盔甲架不让玩家动（OP 不受限）。领地和地皮另外按主人、成员判断。
+locked-worlds: [zhucheng, shuaguai, shenyuan]
+# 杂货铺老板：世界 x y z 朝向。留空就不放。
+npc: zhucheng 44.5 65 -3.5 0
+npc-name: '&6&l杂货铺 &f装饰头颅'
+# 跑步铺地 /pudi：疾跑时把手里的方块铺到脚下空的地方。open-price 开一次的价（整数），ahead 往前多铺几格
+pave:
+  enabled: false
+  open-price: 100
+  ahead: 2
+
+# 专属外观：要配合服务器材质包（shengguang-caizhi-10 起）才开
+gui:
+  look: false

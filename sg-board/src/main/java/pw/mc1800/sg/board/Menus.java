@@ -23,6 +23,7 @@ import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import pw.mc1800.sg.board.land.LandHook;
+import pw.mc1800.sg.look.Look;
 
 /** /ggl 菜单、选牌子、确认页、我的告示牌（B6）。 */
 final class Menus implements Listener {
@@ -92,10 +93,10 @@ final class Menus implements Listener {
         String no = BoardPlugin.two(s.no);
         Settings c = plugin.settings();
         if (s.isEmpty()) {
-            return item(forPick ? Material.LIME_STAINED_GLASS_PANE : Material.GRAY_STAINED_GLASS_PANE,
+            return Look.mark(item(forPick ? Material.LIME_STAINED_GLASS_PANE : Material.GRAY_STAINED_GLASS_PANE,
                     no + " 号 · 空位招租", forPick ? NamedTextColor.GREEN : NamedTextColor.GRAY,
                     List.of(Signs.fmt(c.price()) + " 金币 / " + c.days() + " 天",
-                            forPick ? "点这里租下这块" : "到你的店门口输入 /ggl zu"), false);
+                            forPick ? "点这里租下这块" : "到你的店门口输入 /ggl zu"), false), forPick ? "可租" : "空位");
         }
         boolean mine = viewer.getUniqueId().equals(s.owner);
         String title = s.hasText() ? s.line(0) : s.ownerName + " 的店";
@@ -109,13 +110,13 @@ final class Menus implements Listener {
         }
         lore.add(plugin.signs().label(s));
         if (forPick) {
-            return item(Material.RED_STAINED_GLASS_PANE, no + " 号 · " + title, NamedTextColor.RED, lore, false);
+            return Look.mark(item(Material.RED_STAINED_GLASS_PANE, no + " 号 · " + title, NamedTextColor.RED, lore, false), "有主");
         }
         boolean bad = s.isGrace() || s.closed || s.warpBad != null;
         if (bad) {
             lore.add(s.isGrace() ? "已到期" : s.closed ? "打烊中" : "传送点失效");
             lore.add("右键详情");
-            return item(Material.RED_STAINED_GLASS_PANE, no + " 号 · " + title, NamedTextColor.RED, lore, mine);
+            return Look.mark(item(Material.RED_STAINED_GLASS_PANE, no + " 号 · " + title, NamedTextColor.RED, lore, mine), "停业");
         }
         lore.add(plugin.teleports().whereDenied(viewer) == null ? "左键传送 · 右键详情" : "回主城才能传送 · 右键详情");
         if (mine) {
@@ -126,7 +127,7 @@ final class Menus implements Listener {
 
     void openMain(Player p) {
         Holder h = new Holder(Kind.MAIN, 0, null);
-        Inventory inv = Bukkit.createInventory(h, 54, Component.text("公告栏 · 告示亭"));
+        Inventory inv = Bukkit.createInventory(h, 54, Look.title(Component.text("公告栏 · 告示亭"), "gg"));
         h.inv = inv;
         boolean only = onlyOpen.contains(p.getUniqueId());
         for (int no = 1; no <= 24; no++) {
@@ -134,6 +135,7 @@ final class Menus implements Listener {
             if (only && (s.isEmpty() || s.isGrace() || s.closed || s.warpBad != null)) {
                 inv.setItem(index(no), item(Material.LIGHT_GRAY_STAINED_GLASS_PANE, BoardPlugin.two(no) + " 号",
                         NamedTextColor.DARK_GRAY, List.of(), false));
+                inv.setItem(index(no), Look.mark(inv.getItem(index(no)), "空位"));
             } else {
                 inv.setItem(index(no), slotIcon(p, s, false));
             }
@@ -151,24 +153,26 @@ final class Menus implements Listener {
         inv.setItem(49, item(only ? Material.LIME_DYE : Material.GRAY_DYE, only ? "只看营业中：开" : "只看营业中：关",
                 NamedTextColor.GREEN, List.of("点一下切换"), false));
         inv.setItem(53, item(Material.BARRIER, "关闭", NamedTextColor.RED, List.of(), false));
+        Look.auto(p, inv);
         p.openInventory(inv);
     }
 
     void openPick(Player p, LandHook.Claim claim) {
         Holder h = new Holder(Kind.PICK, 0, claim);
-        Inventory inv = Bukkit.createInventory(h, 54, Component.text("选一块空牌子"));
+        Inventory inv = Bukkit.createInventory(h, 54, Look.title(Component.text("选一块空牌子"), "gg_zu"));
         h.inv = inv;
         for (int no = 1; no <= 24; no++) {
             inv.setItem(index(no), slotIcon(p, plugin.slot(no), true));
         }
         inv.setItem(49, item(Material.COMPASS, "传送点", NamedTextColor.AQUA, List.of(claim.where()), false));
         inv.setItem(53, item(Material.BARRIER, "取消", NamedTextColor.RED, List.of(), false));
+        Look.auto(p, inv);
         p.openInventory(inv);
     }
 
     void openConfirm(Player p, int no, LandHook.Claim claim) {
         Holder h = new Holder(Kind.CONFIRM, no, claim);
-        Inventory inv = Bukkit.createInventory(h, 27, Component.text("确认租 " + BoardPlugin.two(no) + " 号"));
+        Inventory inv = Bukkit.createInventory(h, 27, Look.title(Component.text("确认租 " + BoardPlugin.two(no) + " 号"), "queren"));
         h.inv = inv;
         Settings c = plugin.settings();
         long until = System.currentTimeMillis() + c.days() * c.dayMillis();
@@ -178,6 +182,7 @@ final class Menus implements Listener {
         inv.setItem(11, item(Material.LIME_CONCRETE, "确认租下", NamedTextColor.GREEN,
                 List.of("扣 " + Signs.fmt(c.price()) + " 金币"), false));
         inv.setItem(15, item(Material.RED_CONCRETE, "取消", NamedTextColor.RED, List.of(), false));
+        Look.auto(p, inv);
         p.openInventory(inv);
     }
 
@@ -188,7 +193,7 @@ final class Menus implements Listener {
             return;
         }
         Holder h = new Holder(Kind.MINE, s.no, null);
-        Inventory inv = Bukkit.createInventory(h, 27, Component.text("我的告示牌 · " + BoardPlugin.two(s.no) + " 号"));
+        Inventory inv = Bukkit.createInventory(h, 27, Look.title(Component.text("我的告示牌 · " + BoardPlugin.two(s.no) + " 号"), "gg_wo"));
         h.inv = inv;
         Settings c = plugin.settings();
         boolean res = Slot.KIND_RES.equals(s.warpKind);
@@ -208,6 +213,7 @@ final class Menus implements Listener {
                 List.of("只在主城里能用"), false));
         inv.setItem(16, item(Material.TNT, "退租", NamedTextColor.RED, List.of("潜行左键确认 · 不退钱"), false));
         inv.setItem(22, item(Material.ARROW, "返回", NamedTextColor.GRAY, List.of(), false));
+        Look.auto(p, inv);
         p.openInventory(inv);
     }
 

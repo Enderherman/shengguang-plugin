@@ -65,3 +65,7 @@ display:
 
 messages:
   prefix: "<gold>[公告栏]</gold> "
+
+# 专属外观：要配合服务器材质包（shengguang-caizhi-10 起）才开
+gui:
+  look: false

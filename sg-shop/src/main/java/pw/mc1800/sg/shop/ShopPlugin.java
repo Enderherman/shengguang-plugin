@@ -34,6 +34,11 @@ public final class ShopPlugin extends JavaPlugin implements Listener {
     private ChatPrompt prompt;
     private final List<BukkitTask> tasks = new ArrayList<>();
 
+    /** 商店、回收界面的专属外观（gui.look）。 */
+    boolean look() {
+        return getConfig().getBoolean("gui.look", false);
+    }
+
     @Override
     public void onEnable() {
         saveDefaultConfig();

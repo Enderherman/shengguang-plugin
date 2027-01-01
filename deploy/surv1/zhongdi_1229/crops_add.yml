@@ -1,0 +1,19 @@
+# ---------- 种地收集品 ----------
+# 亲手收成熟庄稼才掉，不用等食肆。物品是 MythicMobs 的 SG_Cai_编号（Items/shengguang_cai.yml），回收价在 SG-Shop recycle.yml
+# 写法：珍品「名字 rare [day|night|rain]」，作物王「名字 king 最轻 最重」（斤）。编号上线后不能改
+crops:
+  enabled: true
+  cooldown-minutes: 10          # 同一格地隔这么久才又算一次，防催熟连刷；优质作物也按这个算
+  rare-chance: 0.01
+  king-chance: 0.0005
+  week-money: 2000              # 每种作物每周最重的那个人给多少金币
+  reward:
+    one: {text: '&d自选宝石袋 ×1&f、&5技能经验券·中 ×1', commands: ['dh givegem {player} zixuan 1', 'dh giveticket {player} zhong 1']}
+    all: {text: '&f称号 &a&l[神农]&f、&d自选宝石袋 ×3', commands: ['sgtitle give {player} shennong', 'dh givegem {player} zixuan 3']}
+  list:
+    xiaomai: {name: 小麦, block: WHEAT, icon: WHEAT, finds: {jinsui: '金穗麦 rare day', yueguang: '月光麦 rare night', jiusui: '九穗麦王 king 3 12'}}
+    huluobo: {name: 胡萝卜, block: CARROTS, icon: CARROT, finds: {shuijing: '水晶萝卜 rare', renshen: '人参萝卜 rare night', qianjin: '千斤萝卜 king 100 1000'}}
+    malingshu: {name: 马铃薯, block: POTATOES, icon: POTATO, finds: {ziyu: '紫玉土豆 rare', xinxing: '心形土豆 rare rain', dawang: '土豆大王 king 20 120'}}
+    tiancai: {name: 甜菜, block: BEETROOTS, icon: BEETROOT, finds: {manao: '玛瑙甜菜 rare', xuetang: '雪糖甜菜 rare rain', zhixin: '甜菜之心 king 15 80'}}
+    keke: {name: 可可豆, block: COCOA, icon: COCOA_BEANS, finds: {baiyu: '白玉可可 rare', xiangcao: '香草可可 rare night', juguo: '可可巨果 king 5 30'}}
+    diyuyou: {name: 地狱疣, block: NETHER_WART, icon: NETHER_WART, finds: {youlan: '幽蓝疣 rare', huowen: '火纹疣 rare', lianyu: '炼狱疣王 king 8 40'}}
