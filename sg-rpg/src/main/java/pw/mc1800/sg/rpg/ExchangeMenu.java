@@ -16,6 +16,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.ArmorMeta;
 import org.bukkit.inventory.meta.ItemMeta;
+import pw.mc1800.sg.look.Look;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -43,6 +44,8 @@ final class ExchangeMenu implements Listener {
         int tier;
         final Map<Integer, Integer> tierSlots = new HashMap<>();
         final Map<Integer, GearCatalog.Piece> pieces = new HashMap<>();
+        /** 每行最左边那格 → 第几档。 */
+        final Map<Integer, Integer> rowTiers = new HashMap<>();
         GearCatalog.Piece target;
         int salvageSlot = -1;
 
@@ -149,8 +152,8 @@ final class ExchangeMenu implements Listener {
         GearItems.refresh(cat, p);
         Holder h = new Holder();
         h.tier = page;
-        h.inv = Bukkit.createInventory(h, 54, GearItems.c("&8战利品兑换 · "
-                + (page == PAGE_WEAPON ? "&c武器" : page == PAGE_TOOL ? "&9护甲·工具" : "&6道具")));
+        h.inv = Bukkit.createInventory(h, 54, title(plugin, "&8战利品兑换 · "
+                + (page == PAGE_WEAPON ? "&c武器" : page == PAGE_TOOL ? "&9护甲·工具" : "&6道具"), "duihuan"));
         tabs(h.inv, page);
         for (int i = 0; i < TABS.length; i++) {
             h.tierSlots.put(TABS[i], i);
@@ -183,7 +186,41 @@ final class ExchangeMenu implements Listener {
                     List.of("&7给王者、圣光装备镶宝石", "&7合成、拆卸也在这里", "&e点击打开")));
         }
         border(h.inv, pane(page == PAGE_WEAPON ? "&c" : page == PAGE_TOOL ? "&9" : "&6"));
+        if (plugin.look()) {
+            Map<Integer, String> marks = tabMarks(page);
+            marks.put(INFO_SLOT, "dh_shuoming");
+            marks.put(RECOVER_SLOT, "dh_zhaohui");
+            if (page != PAGE_ITEM) {
+                marks.put(SALVAGE_SLOT, "dh_fenjie");
+            }
+            if (gemSlot(page) >= 0) {
+                marks.put(gemSlot(page), "dh_baoshi");
+            }
+            marks.keySet().removeIf(s -> h.pieces.containsKey(s) || isPane(h.inv.getItem(s)));
+            h.rowTiers.forEach((s, t) -> marks.put(s, "dh_d" + t));
+            Look.dress(p, h.inv, 0, 54, marks);
+        }
         p.openInventory(h.inv);
+    }
+
+    /** 开了专属外观就用材质包底图，字写在左上角；没开就是原来的标题。 */
+    static net.kyori.adventure.text.Component title(RpgPlugin plugin, String legacy, String back) {
+        return plugin.look() ? Look.title(GearItems.c(legacy), back, strip(legacy)) : GearItems.c(legacy);
+    }
+
+    /** 四页共用的页签和关闭的外观标记。 */
+    static Map<Integer, String> tabMarks(int page) {
+        String[] ids = {"dh_wuqi", "dh_hujia", "dh_daoju", "dh_jineng"};
+        Map<Integer, String> marks = new HashMap<>();
+        for (int i = 0; i < TABS.length; i++) {
+            marks.put(TABS[i], (i == page ? "!" : "") + ids[i]);
+        }
+        marks.put(CLOSE_SLOT, "guanbi");
+        return marks;
+    }
+
+    private static boolean isPane(ItemStack it) {
+        return it == null || it.getType().name().endsWith("_STAINED_GLASS_PANE");
     }
 
     /** 宝石台按钮在哪格：武器页正中，护甲·工具页的 47。没开宝石的区没有。 */
@@ -213,6 +250,7 @@ final class ExchangeMenu implements Listener {
                 info.addAll(GearItems.setEffects(cat, t.level()));
             }
             h.inv.setItem(row * 9, icon(pane(t.color()), t.color() + "&l" + t.name(), info));
+            h.rowTiers.put(row * 9, t.level());
             for (GearCatalog.Piece pc : cat.piecesOf(t.level())) {
                 Integer col = FIGHT_COLUMNS.get(pc.slot());
                 if (col == null || pc.slot().weapon() != weapons) {
@@ -362,11 +400,15 @@ final class ExchangeMenu implements Listener {
         h.mode = Mode.CONFIRM_BUY;
         h.tier = backTier;
         h.target = piece;
-        h.inv = Bukkit.createInventory(h, 27, GearItems.c("&8确认兑换"));
+        h.inv = Bukkit.createInventory(h, 27, title(plugin, "&8确认兑换", "queren"));
         h.inv.setItem(11, icon(Material.LIME_CONCRETE, "&a&l确认兑换", List.of("&7扣掉材料，得到 " + GearItems.displayName(cat(), piece))));
         h.inv.setItem(13, display(p, piece, true));
         h.inv.setItem(15, icon(Material.RED_CONCRETE, "&c&l取消", List.of("&7返回")));
         fill(h.inv);
+        if (plugin.look()) {   // 13 号格是装备本身，不动
+            Look.dress(p, h.inv, 0, 13, Map.of(11, "queding"));
+            Look.dress(p, h.inv, 14, 27, Map.of(15, "quxiao"));
+        }
         p.openInventory(h.inv);
     }
 
@@ -395,7 +437,7 @@ final class ExchangeMenu implements Listener {
         h.tier = backTier;
         h.target = piece;
         h.salvageSlot = p.getInventory().getHeldItemSlot();
-        h.inv = Bukkit.createInventory(h, 27, GearItems.c("&8确认分解"));
+        h.inv = Bukkit.createInventory(h, 27, title(plugin, "&8确认分解", "queren"));
         List<String> lore = new ArrayList<>();
         lore.add("&7分解后得到：");
         for (Map.Entry<String, Integer> e : GearItems.salvage(cat, piece).entrySet()) {
@@ -409,6 +451,10 @@ final class ExchangeMenu implements Listener {
         h.inv.setItem(13, hand.clone());
         h.inv.setItem(15, icon(Material.RED_CONCRETE, "&c&l取消", List.of("&7返回")));
         fill(h.inv);
+        if (plugin.look()) {   // 13 号格是装备本身，不动
+            Look.dress(p, h.inv, 0, 13, Map.of(11, "queding"));
+            Look.dress(p, h.inv, 14, 27, Map.of(15, "quxiao"));
+        }
         p.openInventory(h.inv);
     }
 

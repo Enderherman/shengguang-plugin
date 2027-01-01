@@ -74,6 +74,11 @@ public final class RpgPlugin extends JavaPlugin implements Predicate<EntityDamag
         return shenqiStore;
     }
 
+    /** /dh 的专属外观（config.yml 的 gui.look）。 */
+    boolean look() {
+        return getConfig().getBoolean("gui.look", false);
+    }
+
     @Override
     public void onEnable() {
         saveDefaultConfig();

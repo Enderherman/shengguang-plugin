@@ -16,6 +16,7 @@ import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
+import pw.mc1800.sg.look.Look;
 
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -285,8 +286,10 @@ final class ShopMenu implements Listener {
     }
 
     private void build(Player p, Holder h, String title, List<Offer> list, int page) {
-        h.inv = Bukkit.createInventory(h, 54, Text.color(Text.fill(
-                plugin.getConfig().getString("gui.shop-title", "&8系统商店 &7» &0{category}"), "{category}", title)));
+        var plainTitle = Text.color(Text.fill(
+                plugin.getConfig().getString("gui.shop-title", "&8系统商店 &7» &0{category}"), "{category}", title));
+        h.inv = Bukkit.createInventory(h, 54,
+                plugin.look() ? Look.title(plainTitle, "shangdian", "系统商店 · " + title) : plainTitle);
         Category cur = h.category == null ? null : categories.get(h.category);
         Material accent = cur == null ? Material.LIGHT_BLUE_STAINED_GLASS_PANE : cur.pane();
 
@@ -392,7 +395,29 @@ final class ShopMenu implements Listener {
         h.inv.setItem(S_SELL, RecycleGui.icon(Material.CHEST, "&a&l打开回收箱",
                 List.of("&f把东西放进去，关掉就卖掉", "&f在主城卖免手续费", "", "&e▶ 点击打开 &f(/hs)")));
         h.inv.setItem(S_MENU, RecycleGui.icon(Material.CLOCK, "&f返回主菜单", List.of("&e▶ 点击返回")));
+        if (plugin.look()) {
+            dress(p, h);
+        }
         p.openInventory(h.inv);
+    }
+
+    /** 专属外观：分类、小类、工具栏打标记，商品保持原样。 */
+    private static void dress(Player p, Holder h) {
+        Map<Integer, String> marks = new LinkedHashMap<>(Map.of(S_PREV, "shang", S_SEARCH, "sousuo", S_PRICES, "jiamu",
+                S_BAL, "yue", S_SELL, "xiangzi", S_MENU, "fanhui", S_NEXT, "xia"));
+        h.catSlots.forEach((s, c) -> marks.put(s, (c.equals(h.category) ? "!" : "") + "sd_" + c));
+        h.subSlots.forEach((s, c) -> marks.put(s, (c.equals(h.sub) ? "!" : "") + "sd_" + h.category + "_" + c));
+        if (h.search != null) {
+            marks.put(13, "sousuo");
+        }
+        // 翻不了页时 45、53 是玻璃片，不当按钮画
+        for (int s : new int[]{S_PREV, S_NEXT}) {
+            if (h.inv.getItem(s).getType() != Material.ARROW) {
+                marks.remove(s);
+            }
+        }
+        Look.dress(p, h.inv, 0, 18, marks);
+        Look.dress(p, h.inv, 45, 54, marks);
     }
 
     private static String plain(String s) {
@@ -519,7 +544,8 @@ final class ShopMenu implements Listener {
         h.offer = o;
         h.back = back;
         h.times = Math.max(1, Math.min(maxTimes(o), times));
-        h.inv = Bukkit.createInventory(h, 27, Text.color(plugin.getConfig().getString("gui.confirm-title", "&8确认购买")));
+        var plainTitle = Text.color(plugin.getConfig().getString("gui.confirm-title", "&8确认购买"));
+        h.inv = Bukkit.createInventory(h, 27, plugin.look() ? Look.title(plainTitle, "goumai", "确认购买") : plainTitle);
         for (int i = 0; i < 27; i++) {
             h.inv.setItem(i, pane(Material.WHITE_STAINED_GLASS_PANE, " "));
         }
@@ -552,6 +578,14 @@ final class ShopMenu implements Listener {
         h.inv.setItem(21, RecycleGui.icon(Material.LIME_CONCRETE, "&a&l✔ 确认购买",
                 List.of("&f共 &e" + Catalog.fmt(cost) + " &f金币")));
         h.inv.setItem(23, RecycleGui.icon(Material.RED_CONCRETE, "&c&l✖ 返回", List.of("&f不买了，回到商品列表")));
+        if (plugin.look()) {
+            Map<Integer, String> marks = new LinkedHashMap<>(Map.of(13, "shuliang", 21, "queding", 23, "quxiao"));
+            for (int i = 0; i < DELTAS.length && maxTimes(o) > 1; i++) {
+                marks.put(DELTA_SLOTS[i], (DELTAS[i] < 0 ? "shu_jian" : "shu_jia") + Math.abs(DELTAS[i]));
+            }
+            Look.dress(p, h.inv, 0, 4, marks);
+            Look.dress(p, h.inv, 5, 27, marks);
+        }
         p.openInventory(h.inv);
     }
 

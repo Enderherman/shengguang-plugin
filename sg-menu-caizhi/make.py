@@ -3,7 +3,7 @@
 按钮用 custom_model_data 标记 sg:cd_*，没装包的看到原版物品。"""
 import hashlib, io, json, sys, zipfile
 from PIL import Image
-import menu, renwu
+import jiemian, menu, renwu
 JAR, OLD = zipfile.ZipFile(sys.argv[1]), zipfile.ZipFile(sys.argv[2])
 J = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':')).encode()
 files = {n: OLD.read(n) for n in OLD.namelist() if not n.endswith('/')}
@@ -13,26 +13,30 @@ def png(im):
     b = io.BytesIO(); im.save(b, 'PNG'); return b.getvalue()
 
 
-def font(name, im):
+def font(name, im, text=False):
     """底图切成四块（一个字最大 256 像素），用自定义字拼回去；返回标题要写的那串字。"""
     w, hh = im.width // 2, im.height // 2
-    UP = menu.UP; prov = []; chars = '\U0010e101\U0010e102\U0010e103\U0010e104'; SP = '\U0010e110\U0010e111\U0010e112'
+    UP = menu.UP; prov = []; chars = '\U0010e101\U0010e102\U0010e103\U0010e104'; SP = '\U0010e110\U0010e111\U0010e112\U0010e113'
     for i, ch in enumerate(chars):
         tile = im.crop((i % 2 * w, i // 2 * hh, i % 2 * w + w, i // 2 * hh + hh))
         files['assets/sg/textures/font/%s_%d.png' % (name, i)] = png(tile)
         # 标题写在 y=6，基线再往下 7
         prov.append({'type': 'bitmap', 'file': 'sg:font/%s_%d.png' % (name, i), 'height': hh // 2, 'ascent': 13 + UP - i // 2 * (hh // 2), 'chars': [ch]})
     half = w // 2
-    prov.append({'type': 'space', 'advances': {SP[0]: -8, SP[1]: -1, SP[2]: -2 * half - 1}})
+    prov.append({'type': 'space', 'advances': {SP[0]: -8, SP[1]: -1, SP[2]: -2 * half - 1, SP[3]: 7 - 2 * half}})
     # 单独一个字体，不放进默认字体：装了换字体模组的人，默认字体会先用他自己的字，空格字被顶掉就错位（12-31 出过）
     files['assets/sg/font/%s.json' % name] = J({'providers': prov})
-    return SP[0] + chars[0] + SP[1] + chars[1] + SP[2] + chars[2] + SP[1] + chars[3]
+    # text：后面还要接着写字（服务器写的分类名、页码），画完退回标题开头的位置
+    return SP[0] + chars[0] + SP[1] + chars[1] + SP[2] + chars[2] + SP[1] + chars[3] + SP[3] * text
 
 
 title = font('caidan', menu.back()); title2 = font('renwu', renwu.back())
+jiemian.JAR = JAR
+# 二级界面：zMenu 的标题（尖塔电梯、拍卖行）各用 sg.名字；插件画的（商店、回收、兑换）共用 sg.jm，第一个参数是原来的标题，第二个是底图加字
+JM = {'sg.ta': '%s', 'sg.paimai': '%s', 'sg.jm': '%2$s', **{'sg.%s.tu' % k: font(k, f(), True) for k, f in jiemian.BACK.items()}}
 for lang in ('en_us', 'zh_cn'):
     # 标题写的是：没装包的字 + 用 sg:caidan 字体的 sg.caidan.tu；装了包才会显示后面那个。任务总界面（SG-Quest 的 Look.java）同理
-    files['assets/sg/lang/%s.json' % lang] = J({'sg.caidan': '%s', 'sg.caidan.tu': title, 'sg.renwu': '%s', 'sg.renwu.tu': title2})
+    files['assets/sg/lang/%s.json' % lang] = J({'sg.caidan': '%s', 'sg.caidan.tu': title, 'sg.renwu': '%s', 'sg.renwu.tu': title2, **JM})
 
 MAT = {0: 'sunflower', 4: 'writable_book', 8: 'compass', 10: 'grass_block', 11: 'wooden_hoe', 12: 'beacon', 13: 'diamond_pickaxe', 14: 'enchanting_table',
        19: 'iron_sword', 20: 'ender_eye', 21: 'paper', 22: 'knowledge_book', 23: 'diamond_sword', 28: 'firework_rocket', 29: 'emerald', 30: 'hopper', 31: 'chest',
@@ -77,6 +81,13 @@ HOST = {'jindu': 'experience_bottle', 'biaoti': 'writable_book', 'bangzhu': 'kno
         'fishing': 'fishing_rod', 'link_nongshu': 'wheat', 'treasure': 'filled_map', 'menu': 'arrow', 'all': 'minecart chest_minecart', 'close': 'barrier'}
 for k, items in HOST.items():
     for it in items.split() + ['gray_dye'] * k.startswith('ch_'): cases.setdefault(it, []).append(('rw_' + k, RW[k]))
+# ---- 常用二级界面：标记 sg:jm_*，第二个是 sg:jm_xuan 的是正在看的页签 ----
+for k, (im, on, items) in jiemian.tiles().items():
+    m = flat('jm_' + k, im)
+    if on: m = {'type': 'minecraft:select', 'property': 'minecraft:custom_model_data', 'index': 1, 'cases': [{'when': 'sg:jm_xuan', 'model': flat('jm_%s_xuan' % k, on)}], 'fallback': m}
+    for it in items: cases.setdefault(it, []).append(('jm_' + k, m))
+for c in 'white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black'.split():
+    cases.setdefault(c + '_stained_glass_pane', []).append(('jm_kong', {'type': 'minecraft:empty'}))
 for item, cs in cases.items():
     p = 'assets/minecraft/items/%s.json' % item
     d = json.loads(files[p] if p in files else JAR.read(p)); new = [{'when': 'sg:' + k, 'model': m} for k, m in cs]

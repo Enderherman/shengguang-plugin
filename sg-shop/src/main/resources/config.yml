@@ -75,6 +75,8 @@ gui:
   confirm-title: "&8确认购买"
   # 「返回主菜单」按钮执行的指令（玩家身份）
   menu-command: caidan
+  # 专属外观：要配合服务器材质包（shengguang-caizhi-7 起）才开
+  look: false
 
 # 主城告示牌柜台：右键后在聊天框输入数量
 prompt:

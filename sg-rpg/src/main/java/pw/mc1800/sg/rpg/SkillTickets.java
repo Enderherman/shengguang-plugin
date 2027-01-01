@@ -189,7 +189,7 @@ final class SkillTickets implements Listener {
 
     void openExchange(Player p) {
         Holder h = new Holder();
-        h.inv = Bukkit.createInventory(h, 54, GearItems.c("&8战利品兑换 · &2技能"));
+        h.inv = Bukkit.createInventory(h, 54, ExchangeMenu.title(plugin, "&8战利品兑换 · &2技能", "duihuan"));
         ExchangeMenu.tabs(h.inv, ExchangeMenu.PAGE_SKILL);
         for (Recipe r : recipes) {
             ItemStack it = create(r.ticket().id(), r.amount());
@@ -222,6 +222,12 @@ final class SkillTickets implements Listener {
                 "&7多出来的杀戮尖塔战利品可以换成券", "&7券拿在手里右键，选想升的技能",
                 "&7技能到了军衔上限就用不了，先升军衔", "&7券不吃经验倍率，可以交易")));
         ExchangeMenu.border(h.inv, Material.GREEN_STAINED_GLASS_PANE);
+        if (plugin.look()) {
+            Map<Integer, String> marks = ExchangeMenu.tabMarks(ExchangeMenu.PAGE_SKILL);
+            marks.put(ExchangeMenu.INFO_SLOT, "dh_shuoming");
+            marks.keySet().removeAll(h.recipes.keySet());
+            pw.mc1800.sg.look.Look.dress(p, h.inv, 0, 54, marks);
+        }
         p.openInventory(h.inv);
     }
 

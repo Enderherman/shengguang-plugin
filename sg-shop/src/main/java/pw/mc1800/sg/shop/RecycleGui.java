@@ -13,6 +13,7 @@ import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import pw.mc1800.sg.look.Look;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -66,7 +67,8 @@ final class RecycleGui implements Listener {
         String title = plugin.getConfig().getString(h.remote ? "gui.sell-title-remote" : "gui.sell-title",
                 h.remote ? "&8回收箱 &c(远程，手续费 {fee}%)" : "&8回收箱 &7(放入后关闭即出售)");
         title = Text.fill(title, "{fee}", Catalog.fmt(plugin.recycler().remoteFee(p) * 100));
-        h.inv = Bukkit.createInventory(h, 54, Text.color(title));
+        h.inv = Bukkit.createInventory(h, 54, plugin.look()
+                ? Look.title(Text.color(title), "huishou", plain(title)) : Text.color(title));
         p.openInventory(h.inv);
     }
 
@@ -173,8 +175,10 @@ final class RecycleGui implements Listener {
         String catName = cur == null ? "" : plain(cur.name());
         PriceHolder h = new PriceHolder();
         h.category = category;
-        h.inv = Bukkit.createInventory(h, 54, Text.color(Text.fill(
-                plugin.getConfig().getString("gui.price-title", "&8回收价目表 &7» &0{category}"), "{category}", catName)));
+        var plainTitle = Text.color(Text.fill(
+                plugin.getConfig().getString("gui.price-title", "&8回收价目表 &7» &0{category}"), "{category}", catName));
+        h.inv = Bukkit.createInventory(h, 54,
+                plugin.look() ? Look.title(plainTitle, "jiamu", "回收价目表 · " + catName) : plainTitle);
         for (int i = 0; i < 9; i++) {
             h.catSlots.add(null);
         }
@@ -228,6 +232,23 @@ final class RecycleGui implements Listener {
                 List.of("&e" + Catalog.fmt(Math.floor(plugin.economy().balance(p))) + " &f金币", "",
                         "&f点回收物，在聊天框输入数量出售", "&f回收价固定，不限量")));
         h.inv.setItem(51, icon(Material.EMERALD, "&b&l系统商店", List.of("&f买东西去这里", "", "&e▶ 点击打开 &f(/sd)")));
+        if (plugin.look()) {
+            Map<Integer, String> marks = new java.util.HashMap<>(Map.of(47, "xiangzi", 49, "yue", 51, "shangdian"));
+            for (int i = 0; i < 9; i++) {
+                String c = h.catSlots.get(i);
+                if (c != null) {
+                    marks.put(i, (c.equals(h.category) ? "!" : "") + "hs_" + c);
+                }
+            }
+            if (h.page > 0) {
+                marks.put(45, "shang");
+            }
+            if (h.page < pages - 1) {
+                marks.put(53, "xia");
+            }
+            Look.dress(p, h.inv, 0, 18, marks);
+            Look.dress(p, h.inv, 45, 54, marks);
+        }
         p.openInventory(h.inv);
     }
 
