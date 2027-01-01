@@ -8,3 +8,4 @@ run/
 __pycache__/
 deploy/review_1224/jars/
 target/
+材质包/.cache/
