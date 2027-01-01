@@ -313,7 +313,7 @@ final class Fleet {
         Group crew = r.crewAmount() > 0 ? plugin.group(r.crew()) : null;
         boolean fed = crew == null || crew.count(p) >= r.crewAmount();
         if (crew != null) {
-            go.add("&f船员口粮：" + (fed ? "&a" : "&c") + crew.name() + " " + Math.min(crew.count(p), r.crewAmount()) + " / " + r.crewAmount());
+            go.add("&f" + crew.name() + "：" + (fed ? "&a" : "&c") + Math.min(crew.count(p), r.crewAmount()) + " / " + r.crewAmount());
             crew.text().forEach(t -> go.add("&7" + t));
             go.add("");
         }

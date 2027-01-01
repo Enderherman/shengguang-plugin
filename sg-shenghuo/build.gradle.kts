@@ -1,10 +1,10 @@
-// SG-Shenghuo：生存一区「共建桃花源」和「农夫厨房」。玩家交材料一截一截盖起主城新建筑，盖好就开放新玩法。
-version = "1.7.1"
+// SG-Shenghuo：生存一区「桃源生活」，远航商队、茶馆牌桌、桃源来客、小伙伴。四样互不影响，可以单独关。
+version = "1.0.0"
 
 repositories {
 }
 
-sourceSets.main { java.srcDirs("../shared/yaml/src", "../shared/look/src", "../shared/look/src") }
+sourceSets.main { java.srcDirs("../shared/yaml/src", "../shared/look/src") }
 
 dependencies {
     compileOnly("dev.aurelium:auraskills-api-bukkit:${property("auraSkillsApiVersion")}")

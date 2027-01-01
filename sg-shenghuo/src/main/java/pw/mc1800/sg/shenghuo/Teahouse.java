@@ -42,6 +42,7 @@ final class Teahouse implements Listener {
         g.set(22, Material.CHERRY_PRESSURE_PLATE, "&e开一桌", List.of("&f选玩什么、几个人、加不加机器人。", "&f人不够可以加机器人陪练。", "", !ready ? "&c牌桌还没摆好" : in ? "&a点击开桌或加入" : "&c要先到茶馆里"), t -> {
             if (ready && in) {
                 p.closeInventory();
+                toTable(p);
                 p.performCommand("3dgames menu");
             }
         });
@@ -51,6 +52,26 @@ final class Teahouse implements Listener {
             p.performCommand("3dgames resume");
         });
         g.open();
+    }
+
+    /** 站到最近的空桌位。已经坐着的、桌位都有人的就不动。 */
+    private void toTable(Player p) {
+        if (p.isInsideVehicle()) {
+            return;
+        }
+        Location at = p.getLocation();
+        Location best = null;
+        for (String s : plugin.getConfig().getStringList("teahouse.tables")) {
+            String[] v = s.trim().split("\\s+");
+            Location l = new Location(p.getWorld(), Double.parseDouble(v[0]), Double.parseDouble(v[1]), Double.parseDouble(v[2]), at.getYaw(), at.getPitch());
+            boolean taken = p.getWorld().getPlayers().stream().anyMatch(o -> o != p && o.getLocation().distanceSquared(l) < 9);
+            if (!taken && (best == null || l.distanceSquared(at) < best.distanceSquared(at))) {
+                best = l;
+            }
+        }
+        if (best != null) {
+            p.teleport(best, PlayerTeleportEvent.TeleportCause.PLUGIN);
+        }
     }
 
     private void go(Player p) {

@@ -15,8 +15,8 @@ for u in range(1, W):
 for u in (7, 8, 9):                                   # 大门三格宽，中间不留柱子
     for y in range(2, 6): L.put(u, y, 0, "air")
     L.put(u, 6, 0, "dark_oak_planks")
-for cu in (3, 8, 13):                                  # 六个桌位：地板换色，和走道一样平
-    for cv in (3, 7):
+for cu in (4, 8, 12):                                  # 六个桌位：地板换色，和走道一样平；四人麻将的椅子离桌心远，要离墙四格
+    for cv in (4, 8):
         for a in (-1, 0, 1):
             for b in (-1, 0, 1): L.put(cu + a, 1, cv + b, "dark_oak_planks")
         L.put(cu, 1, cv, "stripped_cherry_wood[axis=y]")
