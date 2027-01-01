@@ -85,8 +85,7 @@ def back():
     # 标题
     for i in range(26): d.line((12, T + 5 + i, 339, T + 5 + i), fill=tuple(int(a + (b - a) * (1 - i / 26) * .8) for a, b in zip(NAVY1, NAVY3)))
     wing(d, 176, T + 6, -1); wing(d, 176, T + 6, 1); sun(d, 176, T + 6, 11)
-    text(im, (18, T + 10), '圣光之城', 12, GH, NAVY0)
-    text(im, (334 - 48, T + 10), '生存一区', 12, GH, NAVY0)
+    text(im, (18, T + 10), '圣光之城·生存一区', 12, GH, NAVY0)   # 右上角别放字：装了 JEI 之类模组的人，那里有按钮会挡住
     # 第一行：任务横幅
     y = SY(0)
     d.polygon([(SX(1) + 12, y + 3), (SX(7) + 24, y + 3), (SX(8) - 4, y + 18), (SX(7) + 24, y + 33), (SX(1) + 12, y + 33), (SX(1) + 4, y + 18)], fill=GD)

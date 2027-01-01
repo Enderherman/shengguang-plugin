@@ -56,7 +56,7 @@ def back():
             for i in range(9): d.line((x, y + sy * i, x + sx * (8 - i), y + sy * i), fill=GL if i % 3 else GD)
     for i in range(26): d.line((12, T + 5 + i, 339, T + 5 + i), fill=tuple(int(a + (b - a) * (1 - i / 26) * .8) for a, b in zip(NAVY1, NAVY3)))
     wing(d, 176, T + 6, -1); wing(d, 176, T + 6, 1); sun(d, 176, T + 6, 11)
-    text(im, (18, T + 10), '圣光之城', 12, GH, NAVY0); text(im, (334 - 48, T + 10), '生存任务', 12, GH, NAVY0)
+    text(im, (18, T + 10), '圣光之城·生存任务', 12, GH, NAVY0)   # 右上角别放字：装了 JEI 之类模组的人，那里有按钮会挡住
     # 第一行：怎么看这一页
     y = SY(0); d.rectangle((SX(1) + 2, y + 5, SX(8) - 4, y + 30), fill=NAVY0, outline=GD)
     dot = badge('ling').crop((17, 0, 32, 15)); im.alpha_composite(dot, (SX(1) + 9, y + 10)); text(im, (SX(1) + 28, y + 13), '有奖励能领', 10, h('ffc9bd'))
