@@ -781,6 +781,57 @@ def r_band(x, y):                                 # 雪糖甜菜的粉色糖纹
     return hyp(x / 9.4, (y + 3) / 8.2) < .97 and abs(math.sin((y + x * .35) * .62)) < .2
 
 
+# —— 镶嵌宝石：六种形状、颜色都不同；一级是小原石，二级大一圈有银托，三级最大、金托带星光，下面的小点数就是等级 ——
+def _drop(x, y):                                  # 火苗 / 水滴
+    k = (y + 9) / 19
+    return 0 <= k <= 1 and abs(x) < 8.2 * math.sin(pi * min(1, k * .93 + .07) ** .62) ** .85
+
+
+GEMS = {  # 形状（半径约 9 的范围里）、颜色、中间的记号
+    'chiyan': (lambda x, y: _drop(x - max(0, y) ** 2 * .035, y) or 0 < y < 6.5 and abs(x + 5.2 - y * .1) < (6.5 - y) * .42,
+               P('6e0a04', 'b81e08', 'ee4a14', 'ff8c2c', 'ffe48a'), lambda x, y: _drop(x * 2.1, (y + 3.6) * 2.1)),
+    'lieshou': (lambda x, y: abs(x) < 7 and y < 9.5 - abs(x) * .9 and y > -9.5 + abs(x) * 1.25,
+                P('2c0a4c', '5c1c94', '8c3cd0', 'bc78f4', 'f0d4ff'),
+                lambda x, y: 2.4 < hyp(x, y) < 3.7 or (abs(x) < .7 or abs(y) < .7) and 2.4 < hyp(x, y) < 5.6),
+    'shengming': (lambda x, y: heart(x, y, 9.6), P('06441c', '0e7a30', '22b44c', '66e080', 'd4ffd8'),
+                  lambda x, y: heart(x, y - .4, 4)),
+    'jifeng': (lambda x, y: abs(x - y * .55) < 5.4 and abs(y) < 9 - abs(x - y * .55) * .35,
+               P('0c4a70', '1884b0', '34c0e4', '8ceafa', 'eaffff'),
+               lambda x, y: any(abs(y - c - math.sin((x - y * .55) * .8) * 1.1) < .75 and abs(x - y * .55) < 3.9 for c in (-4, 0, 4))),
+    'huichun': (lambda x, y: hyp(x, y) < 8.9 and max(abs(x), abs(y)) < 8.2, P('74144c', 'b83080', 'ec64ac', 'ffa4d0', 'ffeaf6'),
+                lambda x, y: min(abs(x), abs(y)) < 1.5 and max(abs(x), abs(y)) < 4.7),
+    'shengyou': (lambda x, y: abs(x) < 8 and y < 8.4 - abs(abs(x) - 4) * .25 and abs(x) < (8 if y > -1 else 8 * (1 - ((-1 - y) / 9) ** 1.7) if y > -10 else 0),
+                 P('7c4a04', 'c48410', 'f0bc28', 'ffe470', 'fffbd8'), lambda x, y: star(x, y - .3, 5, 4, .36) is not None),
+}
+
+
+def gem(kind, lv):
+    shape, pal, mark = GEMS[kind]
+    k = (.78, 1, 1.18)[lv - 1]
+    metal = (None, GREY, GOLD)[lv - 1]
+
+    def f(x, y):
+        for n in range(lv):                       # 等级点
+            if abs(x - ((0,), (-3, 3), (-5, 0, 5))[lv - 1][n]) < 1 and abs(y + 14) < 1:
+                return GOLD[3]
+        y -= 2.6
+        u, v = x / k, y / k
+        if shape(u, v):
+            if lv > 1 and mark(u, v):
+                return pal[4]
+            if shape(u * 1.55, v * 1.55):         # 中间的台面
+                return pal[4] if u < -1 and v > 1.5 and u - v < -4 and u - v > -6 else pal[3 if v - u > 0 else 2]
+            a = int((math.atan2(v, u) + pi) / (pi / 4)) % 8    # 四周的切面，左上亮右下暗
+            return pal[(1, 1, 0, 0, 1, 2, 3, 2)[a] if lv > 1 else (1, 1, 1, 1, 2, 2, 2, 2)[a]]
+        if metal and shape(x / (k + .21), y / (k + .21)):
+            return metal[3 if y > x else 1]
+        if lv == 3:
+            for a, b in ((-13.5, 8.5), (13.5, 9.5), (14, -6.5), (-13.5, -6.5)):
+                if abs(x - a) + abs(y - b) < 1.7:
+                    return pal[4]
+    return f
+
+
 # 贴图名 -> (画法, 哪种物品, 名字, 名字颜色, 是否粗体)。按名字认（材质包直接看物品的 custom_name），所以服务器上什么都不用改，
 # 老的掉落物也一起变样，新旧照常叠在一起。名字、颜色、粗体要和 MythicMobs 的 Display 完全一样，改名字要同时改这里
 ICONS = {n: (f, item, name, color, bold) for n, f, item, name, color, bold in [
@@ -812,10 +863,17 @@ for _item, _three in {'wheat': 'jinsui 金穗麦 yueguang 月光麦 jiusui 九�
     for _i in range(3):
         ICONS['cai_' + _w[_i * 2]] = (CROP[_w[_i * 2]], _item, _w[_i * 2 + 1], 'gold' if _i == 2 else 'aqua', _i == 2)
 
+# 镶嵌宝石的名字由三段组成（名字、点、等级），见 SG-RPG 的 Gems.item；物品种类是 gems.yml 里的 model
+for _id, _name, _c, _item in [('chiyan', '赤焰石', 'red', 'fire_charge'), ('lieshou', '猎首石', 'dark_purple', 'amethyst_shard'),
+                              ('shengming', '生命石', 'green', 'emerald'), ('jifeng', '疾风石', 'aqua', 'prismarine_crystals'),
+                              ('huichun', '回春石', 'light_purple', 'ghast_tear'), ('shengyou', '圣佑石', 'yellow', 'raw_gold')]:
+    for _lv in (1, 2, 3):
+        ICONS['bs_%s_%d' % (_id, _lv)] = (gem(_id, _lv), _item, (_name, '一二三'[_lv - 1] + '级'), _c, 1)
+
 if __name__ == '__main__':                        # python loot.py 预览.png
     import sys
-    o = Image.new('RGB', (10 * 140, 6 * 140), (139, 139, 139))
-    for n, v in enumerate(ICONS.values()):
+    o = Image.new('RGB', (10 * 140, 8 * 140), (139, 139, 139))
+    for n, v in enumerate(list(ICONS.values())[::-1][:18][::-1] if len(sys.argv) > 2 else ICONS.values()):
         im = draw(v[0])
         o.paste(im.resize((128, 128), 0), (n % 10 * 140 + 6, n // 10 * 140 + 6), im.resize((128, 128), 0))
     o.save(sys.argv[1])
